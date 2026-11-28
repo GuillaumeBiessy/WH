@@ -255,6 +255,9 @@ time_arm <- function(fun, reps) {
   list(res = res, t = t)
 }
 
+# Définitions seules quand un autre script source celui-ci (checks_lambda.R)
+if (!identical(Sys.getenv("PROTO_LAMBDA_DEFS_ONLY"), "1")) {
+
 # Cas ----
 sim2 <- function(n1, n2, seed = 1) {   # repris de dev/bench/bench.R
   set.seed(seed)
@@ -333,3 +336,4 @@ options(width = 250)
 print(res[, c("case", "arm", "lambda", "d_crit", "grad_max", "sum_edf", "d_edf", "at_edge", "iter", "fits",
               "chol", "taka", "status", "fallback", "ms")], digits = 4, row.names = FALSE)
 write.csv(res, file.path(out_dir, "proto_lambda_results.csv"), row.names = FALSE)
+}

@@ -1,0 +1,14 @@
+== 1. Grilles simulées : ajustement de Nelder-Mead contre minimum de Newton, distance à la vraie surface
+60x30 | NM lambda = 2.292e+11 / 857.8, edf 9.771, REML 1034.4921, RMSE vraie surface 0.01739
+60x30 | Newton lambda = 479200 / 966.7, edf 13.019, REML 1034.4413, RMSE vraie surface 0.01947
+60x30 | max |dy_hat| = 0.0373, max |dy_hat| / std_y_hat = 0.671, médiane = 0.168
+100x40 | NM lambda = 2.326e+12 / 1454, edf 19.534, REML 2010.3774, RMSE vraie surface 0.00937
+100x40 | Newton lambda = 6.863e+10 / 1448, edf 19.591, REML 2010.3803, RMSE vraie surface 0.00940
+100x40 | max |dy_hat| = 0.0001, max |dy_hat| / std_y_hat = 0.008, médiane = 0.005
+== 2. Fellner-Schall mené à convergence serrée (tol 1e-14, 2 000 itérations au plus)
+mort_ml  | FS : 29 itérations, stalled_or_edge, lambda = 9385.63 | gradient complet 0.0093 | sans dW/drho -3.2e-09 | edf FS - edf Newton = -9.58e-03
+LTC_ml   | FS : 39 itérations, stalled_or_edge, lambda = 1196.18 / 1.09107 | gradient complet 0.023, -0.06 | sans dW/drho -7e-11, -9.8e-10 | edf FS - edf Newton = 9.62e-02
+LTC_reg  | FS : 24 itérations, converged, lambda = 752.641 / 1.25854 | gradient complet 1.7e-06, -2.1e-06 | sans dW/drho 1.7e-06, -2.1e-06 | edf FS - edf Newton = 1.85e-06
+== 2 bis. Fellner-Schall de WHfull installé (outer, euristic = "fs"), même critère
+mort_ml  | WHfull 0.1.0, FS : lambda = 9353.01
+LTC_ml   | WHfull 0.1.0, FS : lambda = 1228.83 / 0.838911
