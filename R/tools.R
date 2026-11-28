@@ -217,6 +217,131 @@ get_pred_grid <- function(data, newdata) {
        keep = sort(unique(k)) - k_min + 1)
 }
 
+# Exact 1D extrapolation. Beyond the observations, the posterior of the fit is a random walk of order q
+# started at the boundary. With the state x = (y, its backward differences of order 1 to q - 1) at the
+# last observed position, each new position adds an innovation of variance 1 / lambda to the difference of
+# order q - 1, which cumulates upwards: x' = U x + 1 e, U upper triangular of ones. The mean continues the
+# fit as a polynomial of degree q - 1, the variance grows by U C U' + 1 1' / lambda. Only the observed
+# system is used: no system is solved on the new positions, whose conditioning would grow with their
+# number. The left side is the right side of the reversed series, whose penalty is the same.
+
+# coefficients of the backward differences of order 0 to q - 1 at the last of q positions (q x q)
+boundary_diff_coef <- function(q) {
+
+  Tm <- matrix(0, q, q)
+  for (k in 0:(q - 1)) Tm[(q - k):q, k + 1] <- rev((-1) ^ (0:k) * choose(k, 0:k))
+  Tm
+}
+
+# bottom-right q x q block of an upper band Cholesky factor of bandwidth q in compact storage
+compact_tail_block <- function(R, q) {
+
+  p <- ncol(R)
+  B <- matrix(0, q, q)
+  for (j in seq_len(q)) for (i in seq_len(j)) B[i, j] <- R[q + 1 + i - j, p - q + j]
+  B
+}
+
+# state of the fit at its last position, and its covariance T' A^-1 T = G' G with G = R^-T T. T lives on
+# the last q rows, and so does G: only the bottom-right block of R is involved (O(q^3))
+boundary_state <- function(R, y_hat, q) {
+
+  p <- length(y_hat)
+  Tm <- boundary_diff_coef(q)
+  G <- backsolve(compact_tail_block(R, q), Tm, transpose = TRUE)
+  list(x = drop(crossprod(Tm, y_hat[(p - q + 1):p])), C = crossprod(G), G = G)
+}
+
+# band Cholesky factor of the observed system of a 1D fit, on the reversed series
+reversed_factor_1d <- function(object) {
+
+  A <- combine_lambda_P(object$lambda, create_P_compact_cpp(length(object$wt), object$q))
+  A[nrow(A), ] <- A[nrow(A), ] + rev(c(object$wt))
+  cholesky_or_singular(A)
+}
+
+# state at the right (last) or left (first) boundary of a 1D fit, oriented outwards, with its factor
+boundary_state_1d <- function(object, side) {
+
+  y_hat <- unname(c(object$y_hat))
+  R <- if (side == "right") object$R else reversed_factor_1d(object)
+  c(boundary_state(R, if (side == "right") y_hat else rev(y_hat), object$q), list(R = R))
+}
+
+# m x q coefficients of the walk on the state: the value t steps away is a_t' x, a_t,l = choose(t + l - 2, l - 1)
+walk_coef <- function(m, q) {
+
+  t <- seq_len(m)
+  a <- vapply(seq_len(q), \(l) choose(t + l - 2, l - 1), numeric(m))
+  dim(a) <- c(m, q)
+  a
+}
+
+# values and variances of the m positions of the walk from a boundary state. The innovation of step k
+# reaches the value of step t with the coefficient choose(t - k + q - 1, q - 1): O(m q^2), memory O(m q)
+extrapolate_walk <- function(state, lambda, m) {
+
+  q <- length(state$x)
+  a <- walk_coef(m, q)
+  innov <- cumsum(choose(seq_len(m) - 1 + q - 1, q - 1) ^ 2) / lambda
+  list(y = drop(a %*% state$x), v = rowSums((a %*% state$C) * a) + innov)
+}
+
+# m x m covariance of the cumulated innovations of the walk, times lambda:
+# Q[s, s + d] = sum_{j = 0}^{s - 1} c_j c_{j + d}, c_j = choose(j + q - 1, q - 1), in O(m^2)
+walk_innov_cov <- function(m, q) {
+
+  cj <- choose(seq_len(m) - 1 + q - 1, q - 1)
+  Q <- matrix(0, m, m)
+  for (d in 0:(m - 1)) {
+    s <- seq_len(m - d)
+    v <- cumsum(cj[s] * cj[s + d])
+    Q[cbind(s, s + d)] <- v
+    Q[cbind(s + d, s)] <- v
+  }
+  Q
+}
+
+# full covariance of a predicted 1D fit, on its whole grid (left positions, observed, right positions), from
+# the covariance V of the observed positions. With x_0 the state of a side and S = Cov(y, x_0) = A^-1 T,
+# computed as R^-1 G by one band backward substitution:
+#   Cov(observed, side step t) = S a_t ; Cov(step s, step t) = a_s' C a_t + Q[s, t] / lambda ;
+#   Cov(left step s, right step t) = a_s' T_left' A^-1 T_right a_t, the innovations of the two sides
+#   being independent. Dense by construction, as vcov()
+vcov_pred_1d <- function(object, V) {
+
+  q <- object$q; n <- ncol(V); n_pred <- object$n_pred
+  n_tot <- n + sum(n_pred)
+  obs <- n_pred[["left"]] + seq_len(n)
+  out <- matrix(0, n_tot, n_tot)
+  out[obs, obs] <- V
+
+  sides <- list()
+  for (side in names(n_pred)[n_pred > 0]) {
+    m <- n_pred[[side]]
+    st <- boundary_state_1d(object, side)
+    B <- matrix(0, n, q); B[(n - q + 1):n, ] <- st$G
+    S <- backsolve_mat_compact_lapack(st$R, B)            # side orientation
+    if (side == "left") S <- S[n:1, , drop = FALSE]       # data orientation
+    a <- walk_coef(m, q)
+    rows <- if (side == "right") n_pred[["left"]] + n + seq_len(m) else rev(seq_len(m))
+    out[obs, rows] <- S %*% t(a)
+    out[rows, obs] <- t(out[obs, rows])
+    out[rows, rows] <- a %*% st$C %*% t(a) + walk_innov_cov(m, q) / object$lambda
+    sides[[side]] <- list(a = a, rows = rows, st = st)
+  }
+  if (length(sides) == 2) {
+    # T_left' A^-1 T_right = (R^-T T_left)' G_right, R the factor of the right orientation: one forward
+    # substitution from the first rows, where T_left lives
+    T_left <- matrix(0, n, q); T_left[q:1, ] <- boundary_diff_coef(q)
+    H <- backsolve_mat_compact_lapack(object$R, T_left, transpose = TRUE)[(n - q + 1):n, , drop = FALSE]
+    cross <- sides$left$a %*% crossprod(H, sides$right$st$G) %*% t(sides$right$a)
+    out[sides$left$rows, sides$right$rows] <- cross
+    out[sides$right$rows, sides$left$rows] <- t(cross)
+  }
+  out
+}
+
 extend_vector <- function(v, dims) {
 
   if (length(v) < dims) c(v, rep(v[[length(v)]], dims - 1)) else v
