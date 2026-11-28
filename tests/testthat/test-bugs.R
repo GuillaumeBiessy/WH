@@ -384,7 +384,12 @@ qr_conditional_2d <- function(fit, n_add) {
   V[obs, obs] <- V11; V[obs, - obs] <- V12; V[- obs, obs] <- t(V12); V[- obs, - obs] <- M %*% (- V12) + tcrossprod(K)
   list(obs = obs, y = - drop(M %*% c(fit$y_hat)), sd = sqrt(diag(V)[- obs]), V = V)
 }
-TOL_2D <- 1e-7
+# Tolerance 1e-6: ten times the largest gap of these expectations to the QR measured under R 4.6.2 with OpenBLAS,
+# R 4.6.2 and R-devel with the reference LAPACK (9.9e-8, values, q = 3, 30 durations; dev/audit/point8_2d_marges.R),
+# which is the noise of the reference itself: under the reference BLAS the QR of LINPACK (used here) and that of
+# LAPACK differ from each other by 1.1e-7 on these values, and predict() is 1.5e-8 from the second
+# (dev/audit/resultats/point8_2d_conditionnel-apres-R-4.6.2-ref-2026-11-28.txt). Before the fix: off by 1.2e-5 to 2.1e-3
+TOL_2D <- 1e-6
 newdata_2d <- function(fit, n_add) mapply(\(x, k) x[[1]]:(x[[length(x)]] + k),
                                           lapply(dimnames(fit$wt), as.numeric), n_add, SIMPLIFY = FALSE)
 

@@ -1,0 +1,107 @@
+# dev/audit/bench_predict_2d.R on installed copies (dev at 32e3dc2 / branch claude/wh21-predict-2d), point8_2d_marges.R on dev (red) and under the reference R builds, and dev/test_installed.R under R-devel r90926 and R 4.6.2 with the reference LAPACK, one job, 2026-11-28
+##### timing, installed copies
+dev    | predict far 1.330 s | big 2.360 s | q3 0.560 s
+QR     | predict far 0.580 s | big 2.090 s | q3 0.270 s
+dev    | predict far 1.030 s | big 2.850 s | q3 0.440 s
+QR     | predict far 0.580 s | big 2.120 s | q3 0.410 s
+dev    | predict far 1.160 s | big 2.960 s | q3 0.450 s
+QR     | predict far 0.530 s | big 1.810 s | q3 0.280 s
+##### red on dev (tree of origin/dev, the tests of the branch)
+Rblas.dll 51064539 bytes | Rlapack.dll 51064539 bytes | R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from C:/Users/Guillaume Biessy/AppData/Local/Temp/claude/wh21-2d/avant-dev 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               2.1e-03
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          1.1e-05
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         2.3e-05
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   1.8e-05
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             4.3e-09
+  (4.9 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               6.6e-05
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          5.8e-07
+  (2.5 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               6.7e-04
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.9e-07
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            1.2e-05
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       1.0e-08
+  (16.8 s)
+##### too far case
+too far: goes through, finite TRUE, sd range 4.25e-01 3.35e+07 
+##### reference R builds
+=== R-devel-ref: install
+=== R-devel-ref: marges
+Rblas.dll 203776 bytes | Rlapack.dll 2983936 bytes | R Under development (unstable) (2026-11-17 r90926 ucrt) | WH 2.0.0.9000 from installed 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               9.9e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          7.2e-09
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         1.2e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   1.2e-10
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             7.2e-09
+  (6.2 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               2.5e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          4.5e-11
+  (1.9 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               5.6e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.8e-10
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            9.4e-08
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       6.4e-12
+  (15.4 s)
+=== R-devel-ref: suite
+R Under development (unstable) (2026-11-17 r90926 ucrt) | WH 2.0.0.9000 from C:/Users/Guillaume Biessy/R-prive/lib-R-devel 
+Rblas.dll : 203776 bytes, md5 f21cefd2986a04ebb43dfbb90f5dbf33 
+Rlapack.dll : 2983936 bytes, md5 ef49534599dac1fb2c0a62dfe223fc6b 
+test-1D.R                      37 expectations, 0 failed, 0 errors, 0 skipped
+test-2D.R                      39 expectations, 0 failed, 0 errors, 0 skipped
+test-bugs.R                   223 expectations, 0 failed, 0 errors, 0 skipped
+test-convergence.R             40 expectations, 0 failed, 0 errors, 0 skipped
+test-inputs.R                  49 expectations, 0 failed, 0 errors, 0 skipped
+test-kernels.R                 41 expectations, 0 failed, 0 errors, 0 skipped
+test-methods.R                 35 expectations, 0 failed, 0 errors, 0 skipped
+test-reference.R               81 expectations, 0 failed, 0 errors, 0 skipped
+test-roxygen-exports.R         10 expectations, 0 failed, 0 errors, 0 skipped
+TOTAL 555 expectations, 0 problems
+suite rc=0
+=== R-4.6.2-ref: install
+=== R-4.6.2-ref: marges
+Rblas.dll 203776 bytes | Rlapack.dll 2983936 bytes | R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from installed 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               9.9e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          7.2e-09
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         1.2e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   1.2e-10
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             7.2e-09
+  (6.4 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               2.5e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          4.5e-11
+  (2.1 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               5.6e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.8e-10
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            9.4e-08
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       6.4e-12
+  (14.6 s)
+=== R-4.6.2-ref: suite
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from C:/Users/Guillaume Biessy/R-prive/lib-R-4.6.2 
+Rblas.dll : 203776 bytes, md5 1ac857113ac6b4739a500054d7e61b04 
+Rlapack.dll : 2983936 bytes, md5 9acf0cbdf3a02f9839c1abdb9cb59efc 
+test-1D.R                      37 expectations, 0 failed, 0 errors, 0 skipped
+test-2D.R                      39 expectations, 0 failed, 0 errors, 0 skipped
+test-bugs.R                   223 expectations, 0 failed, 0 errors, 0 skipped
+test-convergence.R             40 expectations, 0 failed, 0 errors, 0 skipped
+test-inputs.R                  49 expectations, 0 failed, 0 errors, 0 skipped
+test-kernels.R                 41 expectations, 0 failed, 0 errors, 0 skipped
+test-methods.R                 35 expectations, 0 failed, 0 errors, 0 skipped
+test-reference.R               81 expectations, 0 failed, 0 errors, 0 skipped
+test-roxygen-exports.R         10 expectations, 0 failed, 0 errors, 0 skipped
+TOTAL 555 expectations, 0 problems
+suite rc=0
+ALL_DONE
