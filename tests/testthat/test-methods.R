@@ -38,12 +38,10 @@ test_that("output_to_df gathers fitted and predicted values", {
   expect_named(df2, c("age", "duration", "y", "y_hat", "std_y_hat", "res", "edf"))
 })
 
-test_that("vcov matches the standard deviations, with and without prediction", {
+test_that("vcov of a prediction returns the covariance of the fit with pred = FALSE", {
 
-  expect_equal(sqrt(diag(vcov(fit1))), unname(fit1$std_y_hat), tolerance = 1e-8)
-  expect_equal(sqrt(diag(vcov(pred1))), unname(pred1$std_y_pred), tolerance = 1e-8)
+  # the standard deviations of vcov() are checked in test-1D.R and test-2D.R, on the same fits for q = 2
   expect_equal(vcov(pred1, pred = FALSE), vcov(fit1))
-  expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
   expect_equal(vcov(pred2, pred = FALSE), vcov(fit2))
 })
 

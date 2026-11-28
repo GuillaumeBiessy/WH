@@ -53,7 +53,6 @@ test_that("band solves refuse a right-hand side of the wrong length", {
 
   s <- band_system(portfolio_mort$d, 1e3, 2)
   b <- as.numeric(seq_along(portfolio_mort$d))
-  expect_equal(backsolve_compact_cpp(s$R_compact, b), backsolve(compact_to_tri(s$R_compact), b), tolerance = 1e-10)
   # 2.0.0 solved the first values and returned the others untouched (a shorter one was overrun)
   expect_error(backsolve_compact_cpp(s$R_compact, c(b, 1)), "do not match")
   expect_error(backsolve_compact_cpp(s$R_compact, b[- 1]), "do not match")

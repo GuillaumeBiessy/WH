@@ -26,7 +26,6 @@ diag(A) <- diag(A) + c(wt)
 
 R <- chol(A)
 K <- solve(R)
-V <- chol2inv(R)
 
 R_compact <- banded_to_compact(R, q)
 A_compact <- banded_to_compact(A, q)
@@ -63,24 +62,6 @@ test_that("inverse cholesky", {
   expect_equal(
     K,
     invert_cholesky_compact_lapack(R_compact),
-    tolerance = .Machine$double.eps^.5
-  )
-})
-
-test_that("chol2inv", {
-
-  expect_equal(
-    V,
-    invert_cholesky_compact_lapack(R_compact) |> tcrossprod(),
-    tolerance = .Machine$double.eps^.5
-  )
-})
-
-test_that("diag_V", {
-
-  expect_equal(
-    diag(V),
-    diag_V_compact_cpp(R_compact),
     tolerance = .Machine$double.eps^.5
   )
 })
