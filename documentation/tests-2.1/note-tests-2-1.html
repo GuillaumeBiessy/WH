@@ -211,7 +211,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN</h1></div><p class="lede">326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#ce-que-contient-la-suite">Ce que contient la suite</a></li><li><a href="#couverture">Couverture</a></li><li><a href="#les-contrôles-du-cran">Les contrôles du CRAN</a></li><li><a href="#pour-laudit">Pour l’audit</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN</h1></div><p class="lede">326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. Au CRAN, un test échoue encore sous R-devel.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#ce-que-contient-la-suite">Ce que contient la suite</a></li><li><a href="#couverture">Couverture</a></li><li><a href="#les-contrôles-du-cran">Les contrôles du CRAN</a></li><li><a href="#pour-laudit">Pour l’audit</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
 <p>Avant de soumettre la 2.1 au CRAN, deux questions : que vérifie réellement la suite de tests de la version de développement (branche <code>dev</code>, version <code>2.0.0.9000</code>) et où sont ses trous ; et passe-t-elle les contrôles additionnels du CRAN, ceux qui ont fait échouer WH sous MKL en 2023 et en 2024. Les verdicts déjà obtenus sur la 2.0.0 (note <code>documentation/cran-tests/note-cran-tests.html</code>, 25 octobre) ne se rejouent pas : seule la 2.1 passe au banc.</p>
 <p>Les mesures portent sur <code>origin/dev</code> au commit <code>aa19b79</code>, sous R 4.6.2. Elles se relancent par <code>dev/couverture/inventaire.R</code>, sous le verrou machine, en deux minutes environ.</p>
 <h2 id="ce-que-contient-la-suite"><span class="num">2</span>Ce que contient la suite</h2>
@@ -409,98 +409,162 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 </tbody>
 </table></div>
 <h3 id="un-test-qui-casse-sur-une-copie-installée">Un test qui casse sur une copie installée</h3>
-<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>test-roxygen-exports.R échoue dès qu'on teste le paquet installé hors du CRAN</div><div class="cb"><p>Sa garde, <code>skip_if_not(dir.exists("R") &amp;&amp; file.exists("NAMESPACE"))</code>, doit le sauter quand les sources manquent. Mais un paquet installé a lui aussi un dossier <code>R/</code> (sous forme compilée, sans fichiers <code>.R</code>) et un <code>NAMESPACE</code>. Lancé par <code>covr</code> avec <code>NOT_CRAN=true</code>, le test lit zéro bloc roxygen et déclare perdus les exports du <code>NAMESPACE</code> : 1 échec, mesuré le 28 novembre. Sur le CRAN, <code>skip_on_cran()</code> le saute, sans conséquence pour la soumission. Sous <code>R CMD check</code>, le dossier du test ne contient pas de <code>R/</code> : il se saute aussi <span class="pastille hyp">hypothèse</span>, à constater dans la ligne testthat du banc. Le fichier est une copie identique dans sept dépôts R : sa correction vaut pour les sept.</p></div></div>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>test-roxygen-exports.R échoue dès qu'on teste le paquet installé hors du CRAN</div><div class="cb"><p>Sa garde, <code>skip_if_not(dir.exists("R") &amp;&amp; file.exists("NAMESPACE"))</code>, doit le sauter quand les sources manquent. Mais un paquet installé a lui aussi un dossier <code>R/</code> (sous forme compilée, sans fichiers <code>.R</code>) et un <code>NAMESPACE</code>. Lancé par <code>covr</code> avec <code>NOT_CRAN=true</code>, le test lit zéro bloc roxygen et déclare perdus les exports du <code>NAMESPACE</code> : 1 échec, mesuré le 28 novembre. Sur le CRAN, <code>skip_on_cran()</code> le saute, sans conséquence pour la soumission. Sous <code>R CMD check</code>, le dossier du test ne contient pas de <code>R/</code> : il se saute aussi, comme le montrent les 5 blocs sautés de chaque contrôle du banc. Le fichier est une copie identique dans sept dépôts R : sa correction vaut pour les sept.</p></div></div>
 <h3 id="doublons">Doublons</h3>
 <p>Un seul, bénin : la diagonale de la variance (<code>diag_V_compact_cpp</code>) se vérifie trois fois contre la même formule dense, dans <code>test-1D.R</code>, <code>test-2D.R</code> et <code>test-kernels.R</code>, pour moins de 0,2 s. Les ajustements de <code>test-1D.R</code> et <code>test-2D.R</code> (contre l’algèbre dense) et ceux de <code>test-reference.R</code> (contre la 2.0.0) se complètent : ils ne vérifient pas la même chose.</p>
 <h2 id="les-contrôles-du-cran"><span class="num">4</span>Les contrôles du CRAN</h2>
-<p>Le banc rejoue sur <code>dev</code> les configurations qui peuvent faire échouer un paquet R avec du code compilé (choix et substituts justifiés dans la note du 25 octobre). Ce qu’on attend, écrit avant de lire les verdicts :</p>
-<ul>
-<li>une seule NOTE partout, « Version contains large components (2.0.0.9000) », que <code>R CMD check --as-cran</code> émet pour toute version de développement ; la NOTE du <code>CLAUDE.md</code> de la 2.0.0 disparaît, ce fichier étant passé au <code>.Rbuildignore</code> ;</li>
-<li>la même ligne testthat dans chaque configuration, 316 attentes passées et les 5 blocs du contrôle roxygen sautés ;</li>
-<li><code>Rlapack.dll</code>, et elle seule, importée par le paquet compilé sous Windows.</li>
-</ul>
+<p>Le banc rejoue les configurations qui peuvent faire échouer un paquet R avec du code compilé (choix et substituts justifiés dans la note du 25 octobre), après mise à jour de ses copies le 28 novembre : R 4.6.2 en version stable et 4.6.1 en version précédente, R-devel du 17 novembre, MKL 2026.2, la version que le CRAN utilise aujourd’hui. Il porte sur <code>dev</code> à <code>db35ad5</code>, qui inclut les deux correctifs de la session d’optimisation (<code>d6d844f</code>, <code>d3ead77</code>) : la suite y compte 339 attentes, 329 hors du contrôle roxygen.</p>
+<p>Ce qui était attendu, écrit avant de lire les verdicts : une seule NOTE partout, « Version contains large components (2.0.0.9000) », que <code>R CMD check --as-cran</code> émet pour toute version de développement ; la même ligne testthat dans chaque configuration, les 5 blocs du contrôle roxygen sautés ; <code>Rlapack.dll</code>, et elle seule, importée par le paquet compilé. Les trois se vérifient, sauf la ligne testthat, qui diffère entre R stable et R-devel.</p>
 <div class="scroll"><table>
 
 <thead>
 <tr>
-<th>Étage</th>
 <th>Configuration</th>
-<th>2.1</th>
-<th>2.0.0, 25 octobre (non re-mesuré)</th>
+<th>Bibliothèque annoncée</th>
+<th>Statut</th>
+<th>Tests</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>banc local</td>
-<td>R-oldrel, BLAS et LAPACK de R</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>—</td>
+<td>R-oldrel (4.6.1), BLAS et LAPACK de R</td>
+<td>reference</td>
+<td>1 NOTE</td>
+<td>329 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
-<td>R-release, BLAS et LAPACK de R</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 NOTE, 76 / 76</td>
+<td>R-release (4.6.2), BLAS et LAPACK de R</td>
+<td>reference</td>
+<td>1 NOTE</td>
+<td>329 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
 <td>R-devel, BLAS et LAPACK de R</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>—</td>
+<td>reference</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
-<td>noSuggests</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 NOTE, 76 / 76</td>
+<td>R-devel, noSuggests</td>
+<td>reference</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
-<td>OpenBLAS 0.3.29, un fil</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 NOTE, 76 / 76</td>
+<td>R-devel, OpenBLAS 0.3.29, un fil</td>
+<td>Core: Haswell</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
-<td>MKL 2026.1, série, AVX2 et AVX-512</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 NOTE, 76 / 76</td>
+<td>R-devel, MKL 2026.2, série, AVX-512</td>
+<td>oneMKL 2026 Update 2 AVX-512</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>banc local</td>
-<td>MKL 2023.2, série, AVX2 et AVX</td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 NOTE, 76 / 76</td>
+<td>R-devel, MKL 2026.2, série, AVX2</td>
+<td>oneMKL 2026 Update 2 AVX2</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>R-hub</td>
-<td><code>gcc-asan</code>, <code>clang-asan</code>, <code>clang-ubsan</code></td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>aucun signalement, 76 / 76</td>
+<td>R-devel, MKL 2023.2, série, AVX2</td>
+<td>oneMKL 2023.0 Update 2 AVX2</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 <tr>
-<td>R-hub</td>
-<td><code>nold</code>, <code>macos-arm64</code>, <code>lto</code>, <code>clang23</code>, <code>gcc16</code></td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>1 à 2 NOTE, 76 / 76</td>
-</tr>
-<tr>
-<td>R-hub</td>
-<td><code>valgrind</code></td>
-<td><span class="pastille hyp">en attente</span></td>
-<td>sans verdict, annulé après 6 h</td>
+<td>R-devel, MKL 2023.2, série, AVX</td>
+<td>oneMKL 2023.0 Update 2 AVX</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
 </tr>
 </tbody>
 </table></div>
-<p>Le banc porte sur <code>dev</code> tel qu’il est le 28 novembre. Ce que les sessions d’optimisation et d’audit changeront ensuite dans <code>R/</code> ou <code>src/</code> impose de le rejouer sur l’archive finale, avant la soumission.</p>
+<p>L’ERROR est partout le même test : <code>test-bugs.R:123</code>. Aucune bibliothèque d’algèbre linéaire ne fait échouer un test qui passe sous le BLAS de référence : <strong>sous MKL et OpenBLAS, la 2.1 se comporte comme sous le BLAS de référence.</strong> Dans chaque contrôle, le paquet compilé n’importe que <code>Rlapack.dll</code>.</p>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Un test échoue sous R-devel : la soumission est bloquée en l'état</div><div class="cb"><p><code>test-bugs.R:123</code> compare la partie observée d’une prédiction 2D à l’ajustement : <code>expect_equal(pred2$y_pred[as.character(70:99), as.character(0:14)], fit2$y_hat)</code>. Sous R-devel, <code>fit2$y_hat</code> porte des noms sur ses dimensions (<code>names(dim())</code> vaut <code>age</code>, <code>duration</code>), que la sous-matrice extraite n’a pas, et <code>expect_equal</code> compare cet attribut. R 4.6.2 ne pose pas ces noms. Les valeurs sont égales. Le CRAN contrôle sous R-devel : en l’état, la 2.1 y serait refusée. La cause exacte, côté R-devel, n’est pas identifiée <span class="pastille hyp">non vérifié</span>.</p></div></div>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Le gate du dépôt ne voit pas la LAPACK de référence du CRAN</div><div class="cb"><p>Le R de production de cette machine (<code>C:\Program Files\R\R-4.6.2</code>) a OpenBLAS à la place de <strong>la LAPACK</strong> autant que du BLAS : ses <code>Rblas.dll</code> et <code>Rlapack.dll</code> sont la même DLL d’OpenBLAS 0.3.29 (même empreinte). Le gate <code>dev/run_tests_staged.R</code>, l’inventaire et la couverture de cette note y ont tourné. Sur <code>dev</code> avant les correctifs (<code>cc3c6c4</code>), le banc a fait échouer <code>test-bugs.R:56</code> sous la LAPACK de référence de R 4.6.1, 4.6.2 et R-devel (« LAPACK dpbtrf failed with info = 449 » pendant la sélection), alors que le gate était vert. Le correctif <code>d6d844f</code> l’a fait passer. Un gate vert ne vaut donc que pour OpenBLAS : seul le banc dit ce que voit le CRAN sous Windows et Debian.</p></div></div>
+<h3 id="la-calibration-du-banc">La calibration du banc</h3>
+<p>Avant tout verdict, le banc vérifie qu’il voit un défaut connu : WH 1.0.6, refusé au CRAN sous MKL en 2023, doit rater des tests sous MKL 2023.2 en AVX et les passer tous sous le MKL du jour. Le 28 novembre, ce contrôle automatique a échoué, et le banc n’a rendu aucun verdict. Les bibliothèques annoncées étaient pourtant les bonnes : c’est le témoin qui varie d’un passage à l’autre.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>WH 1.0.6 sous</th>
+<th class="n">Échecs mesurés le 28 novembre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MKL 2023.2, série, AVX</td>
+<td class="n">0, puis 4 au second passage</td>
+</tr>
+<tr>
+<td>MKL 2023.2, série, AVX2</td>
+<td class="n">3</td>
+</tr>
+<tr>
+<td>MKL 2026.2, série, AVX2 (processeur du CRAN)</td>
+<td class="n">0</td>
+</tr>
+<tr>
+<td>MKL 2026.2, série, AVX-512 (processeur de cette machine)</td>
+<td class="n">7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le banc voit bien les échecs que MKL provoque, et MKL 2026.2 sur le processeur du CRAN ne fait rien échouer, ce qui est la réponse connue. Les configurations de la 2.1 ont donc été lancées sans la calibration automatique, celle-ci ayant été refaite à la main ci-dessus. Le contrôle automatique est trop fragile : il ne fait qu’un tirage, et il juge le « sans échec » sur les noyaux AVX-512 de cette machine, que le CRAN n’a pas.</p>
+<h3 id="sur-r-hub">Sur R-hub</h3>
+<p>Lancé avec ton accord sur <code>dev</code> à <code>db35ad5</code> (exécution 46154578957 du flux <code>rhub.yaml</code>). Un premier passage, sur <code>cc3c6c4</code>, avant les correctifs, avait rendu le même échec de <code>test-bugs.R</code> sous R-devel sur 7 plates-formes, et aucun signalement des sanitizers ; il a été annulé.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Plate-forme R-hub</th>
+<th>Statut</th>
+<th>Tests</th>
+<th>Sanitizer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gcc-asan</code>, <code>clang-asan</code>, <code>clang-ubsan</code></td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
+<td>aucun signalement</td>
+</tr>
+<tr>
+<td><code>nold</code>, <code>macos-arm64</code>, <code>clang23</code>, <code>gcc16</code> (R-devel)</td>
+<td><span class="pastille ko">1 ERROR</span></td>
+<td>328 / 329</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>lto</code> (R stable)</td>
+<td>1 NOTE</td>
+<td>329 / 329</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>valgrind</code></td>
+<td><span class="pastille hyp">en cours</span> : sans verdict à la rédaction</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>L’ERROR est partout <code>test-bugs.R:123</code>, comme au banc local. Les sanitizers ne signalent rien dans le code C++.</p>
+<p>Ce que le banc ne rejoue pas : BLIS, la LAPACK 3.12.0 de Fedora sous OpenBLAS, l’ordre d’installation de Fedora.</p>
 <h2 id="pour-laudit"><span class="num">5</span>Pour l’audit</h2>
-<p>Gestes proposés, à valider dans la session d’audit. Aucun ne touche au comportement du paquet, sauf le deuxième.</p>
-<ol type="1">
+<p>Gestes proposés, à valider dans la session d’audit. Le premier conditionne la soumission.</p>
+<ol start="0" type="1">
+<li>Faire passer <code>test-bugs.R:123</code> sous R-devel : comparer sans l’attribut des noms de dimensions, ou ne pas les poser sur <code>y_hat</code>, après avoir établi d’où R-devel les tire. Puis rejouer <code>/cran-tests</code> sur l’archive finale.</li>
 <li>Retirer le code mort : <code>get_omega_pos</code>, la branche <code>dims == 1</code> de <code>R/main.R:906</code>, l’avertissement de <code>R/main.R:725</code>, les colonnes <code>d</code> et <code>ec</code> d’<code>output_to_df</code>. Ses 12 lignes retirées, la couverture du R passe d’environ 87 % à 89 %.</li>
 <li>Trancher si le retour du PIRLS à l’estimation de départ (<code>R/main.R:723</code>) est un avertissement de convergence, donc émis quel que soit <code>verbose</code>, puis le tester.</li>
 <li>Ajouter un bloc à <code>test-methods.R</code> : <code>WH()</code> à λ fixé et sélectionné, avec <code>verbose = 1</code> et <code>2</code>, sous <code>expect_output</code> ou <code>expect_message</code>. Environ 6 attentes, moins d’une seconde.</li>
 <li>Ajouter à <code>test-inputs.R</code> un tableau de cas <code>expect_error</code> pour les messages de validation, l’extrapolation non équidistante, <code>p == q</code> et l’avertissement <code>q &gt; 3</code>. Environ 30 attentes, moins d’une demi-seconde.</li>
 <li>Dans <code>test-roxygen-exports.R</code>, faire porter la garde sur la présence de fichiers <code>R/*.R</code> et non du dossier <code>R/</code>, puis propager la correction aux sept dépôts qui en ont la copie.</li>
+<li>Faire tourner le gate du dépôt, ou au moins <code>test-bugs.R</code>, sous une LAPACK de référence (copie privée <code>R-prive/R-4.6.2-ref</code>), puisque le R de production a celle d’OpenBLAS.</li>
 </ol>
 <footer><span>WH — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
 

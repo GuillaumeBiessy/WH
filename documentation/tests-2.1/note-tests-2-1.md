@@ -1,6 +1,6 @@
 ---
 title: "La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN"
-subtitle: "326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée."
+subtitle: "326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. Au CRAN, un test échoue encore sous R-devel."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH — novembre 2026"
@@ -90,7 +90,7 @@ Sa garde, `skip_if_not(dir.exists("R") && file.exists("NAMESPACE"))`, doit le sa
 paquet installé a lui aussi un dossier `R/` (sous forme compilée, sans fichiers `.R`) et un `NAMESPACE`. Lancé par `covr`
 avec `NOT_CRAN=true`, le test lit zéro bloc roxygen et déclare perdus les exports du `NAMESPACE` : 1 échec, mesuré le 28 novembre.
 Sur le CRAN, `skip_on_cran()` le saute, sans conséquence pour la soumission. Sous `R CMD check`, le dossier du test ne
-contient pas de `R/` : il se saute aussi [hypothèse]{.pastille .hyp}, à constater dans la ligne testthat du banc. Le
+contient pas de `R/` : il se saute aussi, comme le montrent les 5 blocs sautés de chaque contrôle du banc. Le
 fichier est une copie identique dans sept dépôts R : sa correction vaut pour les sept.
 :::
 
@@ -103,35 +103,92 @@ chose.
 
 ## Les contrôles du CRAN
 
-Le banc rejoue sur `dev` les configurations qui peuvent faire échouer un paquet R avec du code compilé (choix et
-substituts justifiés dans la note du 25 octobre). Ce qu'on attend, écrit avant de lire les verdicts :
+Le banc rejoue les configurations qui peuvent faire échouer un paquet R avec du code compilé (choix et substituts
+justifiés dans la note du 25 octobre), après mise à jour de ses copies le 28 novembre : R 4.6.2 en version stable et
+4.6.1 en version précédente, R-devel du 17 novembre, MKL 2026.2, la version que le CRAN utilise aujourd'hui. Il porte
+sur `dev` à `db35ad5`, qui inclut les deux correctifs de la session d'optimisation (`d6d844f`, `d3ead77`) : la suite y
+compte 339 attentes, 329 hors du contrôle roxygen.
 
-- une seule NOTE partout, « Version contains large components (2.0.0.9000) », que `R CMD check --as-cran` émet pour
-  toute version de développement ; la NOTE du `CLAUDE.md` de la 2.0.0 disparaît, ce fichier étant passé au
-  `.Rbuildignore` ;
-- la même ligne testthat dans chaque configuration, 316 attentes passées et les 5 blocs du contrôle roxygen sautés ;
-- `Rlapack.dll`, et elle seule, importée par le paquet compilé sous Windows.
+Ce qui était attendu, écrit avant de lire les verdicts : une seule NOTE partout, « Version contains large components
+(2.0.0.9000) », que `R CMD check --as-cran` émet pour toute version de développement ; la même ligne testthat dans chaque
+configuration, les 5 blocs du contrôle roxygen sautés ; `Rlapack.dll`, et elle seule, importée par le paquet compilé.
+Les trois se vérifient, sauf la ligne testthat, qui diffère entre R stable et R-devel.
 
-| Étage | Configuration | 2.1 | 2.0.0, 25 octobre (non re-mesuré) |
+| Configuration | Bibliothèque annoncée | Statut | Tests |
 |---|---|---|---|
-| banc local | R-oldrel, BLAS et LAPACK de R | [en attente]{.pastille .hyp} | — |
-| banc local | R-release, BLAS et LAPACK de R | [en attente]{.pastille .hyp} | 1 NOTE, 76 / 76 |
-| banc local | R-devel, BLAS et LAPACK de R | [en attente]{.pastille .hyp} | — |
-| banc local | noSuggests | [en attente]{.pastille .hyp} | 1 NOTE, 76 / 76 |
-| banc local | OpenBLAS 0.3.29, un fil | [en attente]{.pastille .hyp} | 1 NOTE, 76 / 76 |
-| banc local | MKL 2026.1, série, AVX2 et AVX-512 | [en attente]{.pastille .hyp} | 1 NOTE, 76 / 76 |
-| banc local | MKL 2023.2, série, AVX2 et AVX | [en attente]{.pastille .hyp} | 1 NOTE, 76 / 76 |
-| R-hub | `gcc-asan`, `clang-asan`, `clang-ubsan` | [en attente]{.pastille .hyp} | aucun signalement, 76 / 76 |
-| R-hub | `nold`, `macos-arm64`, `lto`, `clang23`, `gcc16` | [en attente]{.pastille .hyp} | 1 à 2 NOTE, 76 / 76 |
-| R-hub | `valgrind` | [en attente]{.pastille .hyp} | sans verdict, annulé après 6 h |
+| R-oldrel (4.6.1), BLAS et LAPACK de R | reference | 1 NOTE | 329 / 329 |
+| R-release (4.6.2), BLAS et LAPACK de R | reference | 1 NOTE | 329 / 329 |
+| R-devel, BLAS et LAPACK de R | reference | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, noSuggests | reference | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, OpenBLAS 0.3.29, un fil | Core: Haswell | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, MKL 2026.2, série, AVX-512 | oneMKL 2026 Update 2 AVX-512 | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, MKL 2026.2, série, AVX2 | oneMKL 2026 Update 2 AVX2 | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, MKL 2023.2, série, AVX2 | oneMKL 2023.0 Update 2 AVX2 | [1 ERROR]{.pastille .ko} | 328 / 329 |
+| R-devel, MKL 2023.2, série, AVX | oneMKL 2023.0 Update 2 AVX | [1 ERROR]{.pastille .ko} | 328 / 329 |
 
-Le banc porte sur `dev` tel qu'il est le 28 novembre. Ce que les sessions d'optimisation et d'audit changeront ensuite
-dans `R/` ou `src/` impose de le rejouer sur l'archive finale, avant la soumission.
+L'ERROR est partout le même test : `test-bugs.R:123`. Aucune bibliothèque d'algèbre linéaire ne fait échouer un test
+qui passe sous le BLAS de référence : **sous MKL et OpenBLAS, la 2.1 se comporte comme sous le BLAS de référence.** Dans chaque contrôle,
+le paquet compilé n'importe que `Rlapack.dll`.
+
+::: {.ecart titre="Un test échoue sous R-devel : la soumission est bloquée en l'état"}
+`test-bugs.R:123` compare la partie observée d'une prédiction 2D à l'ajustement :
+`expect_equal(pred2$y_pred[as.character(70:99), as.character(0:14)], fit2$y_hat)`. Sous R-devel, `fit2$y_hat` porte des
+noms sur ses dimensions (`names(dim())` vaut `age`, `duration`), que la sous-matrice extraite n'a pas, et `expect_equal`
+compare cet attribut. R 4.6.2 ne pose pas ces noms. Les valeurs sont égales. Le CRAN contrôle sous R-devel : en l'état,
+la 2.1 y serait refusée. La cause exacte, côté R-devel, n'est pas identifiée [non vérifié]{.pastille .hyp}.
+:::
+
+::: {.ecart titre="Le gate du dépôt ne voit pas la LAPACK de référence du CRAN"}
+Le R de production de cette machine (`C:\Program Files\R\R-4.6.2`) a OpenBLAS à la place de **la LAPACK** autant que du
+BLAS : ses `Rblas.dll` et `Rlapack.dll` sont la même DLL d'OpenBLAS 0.3.29 (même empreinte). Le gate
+`dev/run_tests_staged.R`, l'inventaire et la couverture de cette note y ont tourné. Sur `dev` avant les correctifs
+(`cc3c6c4`), le banc a fait échouer `test-bugs.R:56` sous la LAPACK de référence de R 4.6.1, 4.6.2 et R-devel
+(« LAPACK dpbtrf failed with info = 449 » pendant la sélection), alors que le gate était vert. Le correctif `d6d844f`
+l'a fait passer. Un gate vert ne vaut donc que pour OpenBLAS : seul le banc dit ce que voit le CRAN sous Windows et Debian.
+:::
+
+### La calibration du banc
+
+Avant tout verdict, le banc vérifie qu'il voit un défaut connu : WH 1.0.6, refusé au CRAN sous MKL en 2023, doit
+rater des tests sous MKL 2023.2 en AVX et les passer tous sous le MKL du jour. Le 28 novembre, ce contrôle automatique a
+échoué, et le banc n'a rendu aucun verdict. Les bibliothèques annoncées étaient pourtant les bonnes : c'est le témoin
+qui varie d'un passage à l'autre.
+
+| WH 1.0.6 sous | Échecs mesurés le 28 novembre |
+|---|--:|
+| MKL 2023.2, série, AVX | 0, puis 4 au second passage |
+| MKL 2023.2, série, AVX2 | 3 |
+| MKL 2026.2, série, AVX2 (processeur du CRAN) | 0 |
+| MKL 2026.2, série, AVX-512 (processeur de cette machine) | 7 |
+
+Le banc voit bien les échecs que MKL provoque, et MKL 2026.2 sur le processeur du CRAN ne fait rien échouer, ce qui
+est la réponse connue. Les configurations de la 2.1 ont donc été lancées sans la calibration automatique, celle-ci ayant
+été refaite à la main ci-dessus. Le contrôle automatique est trop fragile : il ne fait qu'un tirage, et il juge le
+« sans échec » sur les noyaux AVX-512 de cette machine, que le CRAN n'a pas.
+
+### Sur R-hub
+
+Lancé avec ton accord sur `dev` à `db35ad5` (exécution 46154578957 du flux `rhub.yaml`). Un premier passage, sur
+`cc3c6c4`, avant les correctifs, avait rendu le même échec de `test-bugs.R` sous R-devel sur 7 plates-formes, et
+aucun signalement des sanitizers ; il a été annulé.
+
+| Plate-forme R-hub | Statut | Tests | Sanitizer |
+|---|---|---|---|
+| `gcc-asan`, `clang-asan`, `clang-ubsan` | [1 ERROR]{.pastille .ko} | 328 / 329 | aucun signalement |
+| `nold`, `macos-arm64`, `clang23`, `gcc16` (R-devel) | [1 ERROR]{.pastille .ko} | 328 / 329 | — |
+| `lto` (R stable) | 1 NOTE | 329 / 329 | — |
+| `valgrind` | [en cours]{.pastille .hyp} : sans verdict à la rédaction | — | — |
+
+L'ERROR est partout `test-bugs.R:123`, comme au banc local. Les sanitizers ne signalent rien dans le code C++.
+
+Ce que le banc ne rejoue pas : BLIS, la LAPACK 3.12.0 de Fedora sous OpenBLAS, l'ordre d'installation de Fedora.
 
 ## Pour l'audit
 
-Gestes proposés, à valider dans la session d'audit. Aucun ne touche au comportement du paquet, sauf le deuxième.
+Gestes proposés, à valider dans la session d'audit. Le premier conditionne la soumission.
 
+0. Faire passer `test-bugs.R:123` sous R-devel : comparer sans l'attribut des noms de dimensions, ou ne pas les
+   poser sur `y_hat`, après avoir établi d'où R-devel les tire. Puis rejouer `/cran-tests` sur l'archive finale.
 1. Retirer le code mort : `get_omega_pos`, la branche `dims == 1` de `R/main.R:906`, l'avertissement de `R/main.R:725`,
    les colonnes `d` et `ec` d'`output_to_df`. Ses 12 lignes retirées, la couverture du R passe d'environ 87 % à 89 %.
 2. Trancher si le retour du PIRLS à l'estimation de départ (`R/main.R:723`) est un avertissement de convergence, donc
@@ -142,3 +199,5 @@ Gestes proposés, à valider dans la session d'audit. Aucun ne touche au comport
    équidistante, `p == q` et l'avertissement `q > 3`. Environ 30 attentes, moins d'une demi-seconde.
 5. Dans `test-roxygen-exports.R`, faire porter la garde sur la présence de fichiers `R/*.R` et non du dossier `R/`,
    puis propager la correction aux sept dépôts qui en ont la copie.
+6. Faire tourner le gate du dépôt, ou au moins `test-bugs.R`, sous une LAPACK de référence (copie privée
+   `R-prive/R-4.6.2-ref`), puisque le R de production a celle d'OpenBLAS.
