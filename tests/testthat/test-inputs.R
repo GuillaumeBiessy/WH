@@ -72,8 +72,6 @@ test_that("every validation message of WH() and predict() is reachable", {
     list(quote(WH(m, mec, lambda_start_ratio = 1)), "lambda_start_ratio should be a number strictly between 0 and 1"),
     list(quote(predict(fit1, newdata = "a")), "newdata should be a vector"),
     list(quote(predict(fit2, newdata = list(70:110))), "newdata should be a list with two elements"),
-    list(quote(predict.WH_1d(fit2, newdata = 1)), "object must be of class WH_1d"),
-    list(quote(predict.WH_2d(fit1, newdata = list(1, 1))), "object must be of class WH_2d"),
     list(quote(output_to_df(1)), "object must be of class WH_1d or WH_2d"),
     list(quote(output_to_df(fit1, dim1 = c("a", "b"))), "should be of length 1"))
   for (cs in cases) expect_error(eval(cs[[1]]), cs[[2]], info = deparse(cs[[1]]))

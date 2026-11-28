@@ -254,7 +254,6 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
 #' @export
 predict.WH_1d <- function(object, newdata = NULL, ...) {
 
-  if (!inherits(object, "WH_1d")) stop("object must be of class WH_1d")
   if (!is.numeric(newdata)) stop("newdata should be a vector containing the names of the predicted values")
 
   # Requires the following elements from object: lambda, q, wt, R, y_hat, std_y_hat
@@ -317,7 +316,6 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
 
   # Requires the following elements from object: lambda, q, wt, tXWz, R, y_hat, std_y_hat
 
-  if (!inherits(object, "WH_2d")) stop("object must be of class WH_2d")
   if (length(newdata) != 2 || !is.numeric(newdata[[1]]) || !is.numeric(newdata[[2]])) stop(
     "newdata should be a list with two elements containing the row names and column names for predicted values")
 
@@ -531,8 +529,6 @@ output_to_df <- function(object, dim1 = "x", dim2 = "z") {
 #' @export
 print.WH_1d <- function(x, ...) {
 
-  if (!inherits(x, "WH_1d")) stop("x must be of class WH_1d")
-
   cat("An object fitted using the WH function\n")
   cat("Initial data contains", length(x$y), "data points:\n")
   cat("  Observation positions: ", as.numeric(names(x$y)[[1]]), " to ",as.numeric(names(x$y)[[length(x$y)]]), "\n")
@@ -553,8 +549,6 @@ print.WH_1d <- function(x, ...) {
 #'
 #' @export
 print.WH_2d <- function(x, ...) {
-
-  if (!inherits(x, "WH_2d")) stop("x must be of class WH_2d")
 
   cat("An object fitted using the WH function\n")
   cat("Initial data contains", prod(dim(x$y)), "data points:\n")
@@ -590,7 +584,6 @@ print.WH_2d <- function(x, ...) {
 #' @export
 plot.WH_1d <- function(x, what = "fit", trans, ...) {
 
-  if (!inherits(x, "WH_1d")) stop("x must be of class WH_1d")
   whats <- c("fit", "res", "edf")
   if (length(what) != 1 || !(what %in% whats)) stop(
     "what should be one of ", paste(whats, collapse = ", "))
@@ -641,7 +634,6 @@ plot.WH_1d <- function(x, what = "fit", trans, ...) {
 #' @export
 plot.WH_2d <- function(x, what = "y_hat", trans, ...) {
 
-  if (!inherits(x, "WH_2d")) stop("x must be of class WH_2d")
   whats <- c("y_hat", "std_y_hat", "res", "edf")
   if (length(what) != 1 || !(what %in% whats)) stop(
     "what should be one of ", paste(whats, collapse = ", "))
