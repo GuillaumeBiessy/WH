@@ -1,4 +1,6 @@
-# WH (development version)
+# WH 3.0.0
+
+This version fixes the defects found in 2.0.0, makes extrapolation accurate however far it goes, in 1D and 2D, refuses numerically singular systems instead of returning inaccurate fits, and speeds up the computation of variances on large 2D tables. The interface of `WH()` is unchanged.
 
 ## Bug fixes
 
@@ -12,7 +14,7 @@
 
 * `predict()` on a 2D fit keeps its accuracy far from the observations, and `vcov()` of a predicted 2D fit with it. The extrapolation itself is unchanged: conditional on the observed fit, on the grid asked. The penalty restricted to the new cells was factorized by a Cholesky decomposition, which loses precision as its conditioning grows with the distance to the table: at `q = 3` with the selected smoothing parameters, 30 durations beyond `portfolio_LTC`, the extrapolated values were off by 2.1e-3 and their standard errors by 1.1e-5 (same in 2.0.0), and further away the extrapolation stopped on a raw LAPACK error. The factor now comes from a banded QR decomposition of the square root of that penalty, in the same banded storage: against a dense QR solution, values agree within 1e-7, which is the gap between the two QR algorithms of R on that problem, and standard errors within 1e-8. A prediction grid inside the observed one returns the fit, without solving anything.
 
-* The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale) and whatever the number of cells with a zero weight (it failed on a table with about 80 % of them or more): when the targeted share of each observation in its own fitted value is out of reach, the selection starts, as in ebmcd, from the smallest smoothing parameter of the search interval, and the starting values are otherwise unchanged. A selection that cannot start because the system is singular at its starting values says so, instead of stopping on the error of the optimizer.
+* The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale) and whatever the number of cells with a zero weight (it failed on a table with about 80 % of them or more): when the targeted share of each observation in its own fitted value is out of reach, the selection starts from the smallest smoothing parameter of the search interval, and the starting values are otherwise unchanged. A selection that cannot start because the system is singular at its starting values says so, instead of stopping on the error of the optimizer.
 
 * A numerically singular penalized system is refused with an explicit error instead of being solved: with weights scaled down by 1e-15, the fitted values used to be off by 1e-2 without any message, and by 1e-20 the fit stopped on a raw LAPACK error. The test reads, on each position of positive weight, how precisely the system determines it, which does not depend on the order of the data (reversing a series gives the same verdict), and admits errors up to about 6e-4; it may refuse a fixed smoothing parameter at the upper end of the search interval (1e12 at unit weights). Positions of positive weight too few to determine the polynomial trend left free by the penalty (fewer than `q` in 1D, or for instance all on a single row of a 2D table) are refused with an explicit message. `predict()` does not apply this test to its 2D extrapolation, and solves no new system in 1D.
 
@@ -44,7 +46,7 @@
 
 * The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables.
 
-* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 goes from about 20 s to under 3 s.
+* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 goes from about 17 s to about 3 s.
 
 ## Documentation
 
