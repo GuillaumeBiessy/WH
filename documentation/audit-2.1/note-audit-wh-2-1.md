@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut de même nature, plus faible, hérité de la 2.0.0 : sa correction attend ta décision."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine, fausse elle aussi en 2.0.0, est maintenant exacte, et `predict()` 2D n'est pas plus lent."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -15,15 +15,12 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 ## La réponse
 
-Tous les défauts relevés par l'audit sont corrigés dans le code. Le dernier, l'extrapolation 1D lointaine, l'est
-par une méthode nouvelle et exacte (section « L'écart-type d'une extrapolation 1D très lointaine ») ; sa mesure a fait
-apparaître en 2D un défaut de même nature, plus faible, hérité de la 2.0.0. Quatre choses séparent donc `dev` de la soumission :
+Tous les défauts relevés par l'audit sont corrigés dans le code. Les deux derniers, les extrapolations 1D et 2D lointaines, fausses aussi en 2.0.0, le sont par des méthodes exactes (sections « L'écart-type d'une extrapolation 1D très lointaine » et « L'extrapolation 2D lointaine »). Trois choses séparent donc `dev` de la soumission :
 
-1. ta décision sur l'extrapolation 2D lointaine (section « Ce qui reste à décider ») ;
-2. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
+1. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
    NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
-3. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
-4. ta validation de la promotion de `dev` vers `master`.
+2. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
+3. ta validation de la promotion de `dev` vers `master`.
 
 ## Ce que l'audit a corrigé
 
@@ -120,19 +117,73 @@ s'écartent entre elles jusqu'à 7,7e-9 sur ces valeurs, et la QR pivotée de LA
 des deux côtés à la fois. Mesures : `dev/audit/point8_predict_qr.R` et `point8_marche_prototype.R`, sorties dans
 `dev/audit/resultats/`.
 
-**Et en 2D.** La même mesure, contre une référence dense écrite pour le 2D, révèle un défaut de même nature, plus
-faible, hérité de la 2.0.0 (section « Ce qui reste à décider »). En 2D, la prédiction garde l'ajustement observé et extrapole
-conditionnellement à lui : la référence est donc la loi conditionnelle des cellules nouvelles, calculée par QR de la
-pénalité restreinte à elles. Calibrée sur une petite extension (10 âges et 5 durées de plus : 1,8e-10), elle donne :
+### L'extrapolation 2D lointaine
 
-| `portfolio_LTC` (30 × 15) | valeurs | écarts-types | écart des deux QR entre elles (valeurs) |
-|---|--:|--:|--:|
-| $q = 2$, λ sélectionné, 40 âges de plus | 5,0e-9 | 4,1e-11 | 7,6e-12 |
-| $q = 2$, λ sélectionné, 30 durées de plus | 1,2e-5 | 1,0e-8 | 8,0e-9 |
-| $q = 3$, λ sélectionné, 30 durées de plus | 2,1e-3 | 1,1e-5 | 1,6e-8 |
-| $q = 3$, λ sélectionné, 25 âges et 15 durées de plus | 6,7e-4 | 8,9e-7 | 2,6e-9 |
+En 2D, `predict()` garde l'ajustement observé et extrapole conditionnellement à lui, sur la grille demandée : les
+valeurs nouvelles sont celles que la pénalité rend les plus lisses une fois les cellules observées fixées, et leur
+variance ajoute à l'incertitude de l'ajustement, propagée, celle que la pénalité laisse aux cellules nouvelles. Cette
+loi dépend de l'horizon de projection ; elle n'a pas changé. La mesure faite pour le 1D, reprise contre une référence
+dense écrite pour le 2D, a montré que son calcul se dégradait avec la distance à la table, en 2.0.0 comme sur `dev`.
+À la question « Faut-il corriger l'extrapolation 2D lointaine avant la soumission de la 2.1 ? », tu as répondu le
+28 novembre « Oui, l'instruire », puis précisé : « Attention on ne passe pas sur l'extrapolation à l'infini de ebmcd,
+elle n'est pas encore publiée. On reste sur une extrapolation dépend de l'horizon de projection comme maintenant
+mais on l'optimiser ».
 
-Mesure : `dev/audit/point8_2d_conditionnel.R`. Rien n'a été changé en 2D.
+**La cause.** Les valeurs nouvelles résolvent un système dont la matrice est la pénalité restreinte aux cellules
+nouvelles, $P_{22}$. Loin de la table, ce système est très mal conditionné : son conditionnement atteint 5e12 à
+$q = 3$ avec 30 durées ajoutées à `portfolio_LTC`. La 2.0.0 et `dev` factorisaient $P_{22}$ par Cholesky, qui perd
+conditionnement × ε, soit 1,2e-3 attendu sur ce cas, 2,1e-3 mesuré. Le diagnostic, étape par étape, écarte le second
+membre et le stockage bande : une factorisation de Cholesky dense se trompe autant. Raffiner la solution corrige les
+valeurs, pas les écarts-types.
+
+**La méthode.** La pénalité s'écrit $P = X'X$, où $X$ empile les différences d'ordre $q$ le long des âges et le long
+des durées, multipliées par $\lambda^{1/2}$ ; restreinte aux cellules nouvelles, $P_{22} = X_2'X_2$, où $X_2$ garde
+les colonnes de ces cellules. Une décomposition QR de $X_2$ donne un facteur triangulaire $R$ avec $R'R = P_{22}$,
+qui ne perd que la racine du conditionnement, multipliée par ε. Ce facteur a la bande de celui de Cholesky : il se
+range dans le même stockage compact, et les résolutions bande, l'inverse sélective et `vcov()` le reçoivent sans
+changement. Il se construit ligne par ligne, par des rotations de Givens : les lignes de $X_2$, triées par leur
+première cellule nouvelle, s'ajoutent tour à tour dans une fenêtre de la largeur de la bande. La mémoire reste en
+O(cellules nouvelles × bande), sans matrice dense. Les cellules nouvelles sont numérotées le long de la dimension la
+plus courte de la grille, ce qui rétrécit la bande (de 160 à 80 sur une grille de 80 × 40) et paie la QR.
+
+Écart à la QR dense de LINPACK, valeurs et écarts-types des cellules nouvelles, R 4.6.2 de production :
+
+| `portfolio_LTC` (30 × 15) | valeurs, avant | valeurs, après | écarts-types, avant | écarts-types, après | écart des deux QR entre elles (valeurs) |
+|---|--:|--:|--:|--:|--:|
+| $q = 2$, λ sélectionné, 40 âges de plus | 5,0e-9 | 4,2e-13 | 4,1e-11 | 1,3e-13 | 7,6e-12 |
+| $q = 2$, λ sélectionné, 30 durées de plus | 1,2e-5 | 2,2e-8 | 1,0e-8 | 5,6e-12 | 8,0e-9 |
+| $q = 2$, λ sélectionné, 25 âges et 15 durées de plus | 5,2e-8 | 6,5e-10 | 9,5e-10 | 4,7e-13 | 1,4e-10 |
+| $q = 3$, λ sélectionné, 40 âges de plus | 9,8e-6 | 6,6e-9 | 2,7e-8 | 7,2e-12 | 5,3e-10 |
+| $q = 3$, λ sélectionné, 30 durées de plus | 2,1e-3 | 1,1e-8 | 1,1e-5 | 7,2e-9 | 1,6e-8 |
+| $q = 3$, λ sélectionné, 25 âges et 15 durées de plus | 6,7e-4 | 1,1e-8 | 8,9e-7 | 8,8e-10 | 2,6e-9 |
+
+Les valeurs sont au bruit de la référence. Sous la LAPACK de référence, l'écart monte à 9,9e-8 : c'est celui des deux
+QR de R entre elles sous ce BLAS (1,1e-7), et `predict()` est à 1,5e-8 de la QR de LAPACK. Le reste de l'écart des
+écarts-types, 7,2e-9 au plus, vient de l'inverse sélective de Takahashi (mesuré : à facteur égal, une résolution
+triangulaire directe donne 7e-11) ; la remplacer coûterait une résolution par cellule nouvelle, et `predict()`
+ralentirait. Pour ce même cas à 30 durées, `vcov()` d'un objet prédit, qui reposait sur la même factorisation,
+passe de 2,3e-5 à 3e-12 sur la matrice entière et de 1,8e-5 à 4e-11 sur le bloc croisé. Le cas $q = 3$ à 40 âges perd
+un peu avec la nouvelle numérotation (4,2e-10 avec l'ancienne, 6,6e-9 avec la nouvelle), sans sortir du bruit des
+valeurs lointaines.
+
+Les tests confrontent valeurs, écarts-types et `vcov()` à cette QR, écrite en base R dans le test, sur trois
+extensions (plus ou moins de cellules nouvelles qu'observées, les deux dimensions à la fois), avec une tolérance de
+1e-6 : dix fois l'écart le plus grand sous les trois R du banc. Avant le correctif, ils s'écartent de 1,2e-5 à
+2,1e-3. Une extension que la factorisation de Cholesky refusait comme numériquement singulière (400 âges au-delà
+d'une table de 10 × 6, paramètres de lissage à 16 ordres de grandeur l'un de l'autre) passe maintenant, avec des
+valeurs finies ; sa précision n'est pas mesurée.
+
+`predict()` sur copies installées, R 4.6.2 de production, machine chargée, trois tours dans le même job, médiane de
+cinq appels par tour :
+
+| `predict()` | `dev` avant | après |
+|---|--:|--:|
+| `portfolio_LTC`, λ = (1 000, 1), étendue à 80 × 40 (2 750 cellules nouvelles) | 1,0 à 1,3 s | 0,53 à 0,58 s |
+| table de 100 × 40 étendue à 110 × 45 (950 cellules nouvelles) | 2,4 à 3,0 s | 1,8 à 2,1 s |
+| `portfolio_LTC`, $q = 3$, 25 âges et 15 durées de plus | 0,44 à 0,56 s | 0,27 à 0,41 s |
+
+Mesures : `dev/audit/point8_2d_diagnostic.R`, `point8_2d_conditionnel.R`, `point8_2d_marges.R` et
+`bench_predict_2d.R`, sorties dans `dev/audit/resultats/`.
 
 ### predict() en 2D, quand l'extrapolation dépasse largement la table
 
@@ -259,9 +310,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
@@ -290,20 +341,3 @@ pas été rejoués sur le code corrigé.
 | 4. Tester les messages de refus | fait |
 | 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans six autres dépôts : correction lancée dans ebmcd, Linkplots et seriatim (aboutissement non vérifié ici), pas encore dans les trois autres |
 | 6. Tourner sous une LAPACK de référence | fait par `dev/test_installed.R`, à lancer à la main avant un atterrissage qui touche l'algèbre : le gate du dépôt ne l'appelle pas |
-
-## Ce qui reste à décider
-
-### L'extrapolation 2D lointaine
-
-Mesurée contre sa référence dense (section « L'écart-type d'une extrapolation 1D très lointaine »), l'extrapolation
-2D se dégrade avec la distance à la table et avec $q$ : à $q = 3$, paramètre sélectionné, 30 durées ajoutées à
-`portfolio_LTC`, les valeurs s'écartent de 2,1e-3 et les écarts-types de 1,1e-5 ; à $q = 2$, de 1,2e-5 et 1e-8. La
-2.0.0 donne exactement les mêmes écarts (mesuré) : le défaut est hérité. La cause probable, non vérifiée, est celle du 1D : la factorisation de la pénalité
-restreinte aux cellules nouvelles, dont le conditionnement croît avec leur nombre. Le remède du 1D ne se transpose
-pas tel quel : en 2D, les cellules nouvelles d'une même ligne se pénalisent entre elles, et l'extrapolation n'est
-plus un prolongement colonne par colonne. Il faudrait donc instruire une méthode, puis la mesurer comme le 1D.
-
-::: question
-L'extrapolation 2D lointaine : faut-il instruire sa correction avant la soumission de la 2.1, ou la laisser en
-l'état, l'écart documenté dans la NEWS ?
-:::
