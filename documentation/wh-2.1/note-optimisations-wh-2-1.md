@@ -210,6 +210,10 @@ minimum est au bord, il coûte de 5 à 7 fois le temps d'`optim` (deux runs, 4,8
 Remplace-t-on Nelder-Mead par Newton en stockage bande pour la sélection REML en 2D ?
 :::
 
+::: {.note .court titre="Décision de l'auteur, 28 novembre 2026"}
+« Garder optim » : la 2.1 garde Brent en 1D et Nelder-Mead en 2D.
+:::
+
 | Option | Ce qu'elle apporte | Ce qu'elle coûte |
 |---|---|---|
 | **`optim` inchangé** (proposition de la session) | rien à reprendre : le minimum manqué l'est de 1e-6 en critère sur LTC, et sur la grille 60 × 30 l'ajustement de Nelder-Mead est le plus proche de la vraie surface | l'écart au minimum reste, comme en 2.0.0 |
