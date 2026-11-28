@@ -1,0 +1,52 @@
+R version 4.6.2 (2026-10-29 ucrt) | BLAS  | LAPACK  
+threshold: ratio < 1000 p eps
+
+== 1. error against ratio: err * ratio (in p eps) stays below ~2 for the pivots, ~0.6 for rule (a) (exact polynomial targets, fixed lambda)
+1D q=2 p=  30 wt x 1e-08 | err 1.32e-09 | pivots 4.34e+08, err * ratio 0.57 | rule (a) 3.49e+07, err * ratio 0.05, refused FALSE
+1D q=2 p=  30 wt x 1e-11 | err 7.50e-07 | pivots 4.35e+05, err * ratio 0.33 | rule (a) 3.5e+04, err * ratio 0.03, refused FALSE
+1D q=2 p=  30 wt x 1e-13 | err 4.19e-05 | pivots 4.35e+03, err * ratio 0.18 | rule (a) 350, err * ratio 0.01, refused TRUE
+1D q=2 p= 300 wt x 1e-08 | err 8.75e-10 | pivots 1.95e+08, err * ratio 0.17 | rule (a) 9.55e+06, err * ratio 0.01, refused FALSE
+1D q=2 p= 300 wt x 1e-11 | err 1.53e-06 | pivots 4.08e+05, err * ratio 0.62 | rule (a) 2.88e+04, err * ratio 0.04, refused FALSE
+1D q=2 p= 300 wt x 1e-13 | err 1.10e-04 | pivots 4.1e+03, err * ratio 0.45 | rule (a) 290, err * ratio 0.03, refused TRUE
+1D q=2 p=3000 wt x 1e-08 | err 7.59e-10 | pivots 2.03e+07, err * ratio 0.02 | rule (a) 6.66e+05, err * ratio 0.00, refused FALSE
+1D q=2 p=3000 wt x 1e-11 | err 1.51e-07 | pivots 1.1e+05, err * ratio 0.02 | rule (a) 4.44e+03, err * ratio 0.00, refused FALSE
+1D q=2 p=3000 wt x 1e-13 | err 1.42e-05 | pivots 3.18e+03, err * ratio 0.05 | rule (a) 187, err * ratio 0.00, refused TRUE
+1D q=3 p=  30 wt x 1e-08 | err 6.32e-09 | pivots 2.35e+08, err * ratio 1.49 | rule (a) 4.97e+06, err * ratio 0.03, refused FALSE
+1D q=3 p=  30 wt x 1e-11 | err 2.43e-06 | pivots 2.36e+05, err * ratio 0.57 | rule (a) 4.98e+03, err * ratio 0.01, refused FALSE
+1D q=3 p=  30 wt x 1e-13 | err 7.31e-04 | pivots 2.36e+03, err * ratio 1.72 | rule (a) 49.8, err * ratio 0.04, refused TRUE
+1D q=3 p= 300 wt x 1e-08 | err 6.24e-09 | pivots 4.54e+07, err * ratio 0.28 | rule (a) 5.11e+05, err * ratio 0.00, refused FALSE
+1D q=3 p= 300 wt x 1e-11 | err 2.15e-06 | pivots 1.31e+05, err * ratio 0.28 | rule (a) 1.63e+03, err * ratio 0.00, refused FALSE
+1D q=3 p= 300 wt x 1e-13 | err 1.34e-04 | pivots 2.01e+03, err * ratio 0.27 | rule (a) 28.9, err * ratio 0.00, refused TRUE
+1D q=3 p=3000 wt x 1e-08 | err 1.46e-08 | pivots 4.59e+06, err * ratio 0.07 | rule (a) 4.48e+04, err * ratio 0.00, refused FALSE
+1D q=3 p=3000 wt x 1e-11 | err 2.40e-06 | pivots 1.36e+04, err * ratio 0.03 | rule (a) 118, err * ratio 0.00, refused TRUE
+1D q=3 p=3000 wt x 1e-13 | err 3.35e-04 | pivots 288, err * ratio 0.10 | rule (a) 2.5, err * ratio 0.00, refused TRUE
+2D 20x10 wt x 1e-08 | err 1.24e-08 | pivots 3.51e+07, err * ratio 0.43 | rule (a) 1.14e+07, err * ratio 0.14, refused FALSE
+2D 20x10 wt x 1e-11 | err 9.55e-06 | pivots 3.51e+04, err * ratio 0.34 | rule (a) 1.14e+04, err * ratio 0.11, refused FALSE
+2D 20x10 wt x 1e-13 | err 1.20e-03 | pivots 351, err * ratio 0.42 | rule (a) 114, err * ratio 0.14, refused TRUE
+2D 60x30 wt x 1e-08 | err 5.14e-09 | pivots 3.01e+07, err * ratio 0.15 | rule (a) 6.74e+06, err * ratio 0.03, refused FALSE
+2D 60x30 wt x 1e-11 | err 1.30e-06 | pivots 3.03e+04, err * ratio 0.04 | rule (a) 6.77e+03, err * ratio 0.01, refused FALSE
+2D 60x30 wt x 1e-13 | err 2.28e-04 | pivots 303, err * ratio 0.07 | rule (a) 67.7, err * ratio 0.02, refused TRUE
+2D 100x40 wt x 1e-08 | err 8.14e-09 | pivots 2.83e+07, err * ratio 0.23 | rule (a) 5.91e+06, err * ratio 0.05, refused FALSE
+2D 100x40 wt x 1e-11 | err 3.02e-06 | pivots 2.97e+04, err * ratio 0.09 | rule (a) 6.14e+03, err * ratio 0.02, refused FALSE
+2D 100x40 wt x 1e-13 | err 3.34e-04 | pivots 297, err * ratio 0.10 | rule (a) 61.4, err * ratio 0.02, refused TRUE
+
+== 2. ratio to the largest diagonal entry instead: weights over 10 decades, well conditioned
+lambda 0.001 | own diagonal 2.84e+12 p eps, largest diagonal 1.52e+05 p eps, rule (a) 1.39e+11 | err vs dense 1.7e-14
+lambda 1 | own diagonal 2.5e+12 p eps, largest diagonal 1.5e+08 p eps, rule (a) 6.22e+08 | err vs dense 1.6e-12
+
+== 3. zero weight rows: accurate systems with small pivots there
+predict q=3, 50 positions each side | max|y_pred - y_hat| observed 8.2e-09 | pivots: all rows 1.08e+06, weighted rows 1.55e+12 | rule (a) 7.89e+08 | refused: pivots FALSE, rule (a) FALSE
+predict q=3, 200 positions each side | max|y_pred - y_hat| observed 3.1e-06 | pivots: all rows 540, weighted rows 5.06e+11 | rule (a) 2.57e+08 | refused: pivots TRUE, rule (a) FALSE
+regression q=3, tail of 100 zero weights | max|y_hat - fit without tail| 2.4e-09 | pivots: all rows 4.56e+04, weighted rows 1.59e+12 | rule (a) 1.81e+09 | refused: pivots FALSE, rule (a) FALSE
+regression q=3, tail of 200 zero weights | max|y_hat - fit without tail| 1.4e-07 | pivots: all rows 982, weighted rows 9.41e+11 | rule (a) 1.07e+09 | refused: pivots TRUE, rule (a) FALSE
+
+== 4. tiny weights with zero weight rows closing the elimination order: which rule sees it?
+1D, 30 weighted then 20 zero weights, wt x 1 | err 2.4e-13 | pivots: all rows 3.12e+10, weighted rows 8.11e+13 | rule (a) 7.56e+13 | refused: pivots FALSE, rule (a) FALSE
+1D, 30 weighted then 20 zero weights, wt x 1e-10 | err 7.6e-07 | pivots: all rows 4.35e+05, weighted rows 1.5e+13 | rule (a) 2.1e+05 | refused: pivots FALSE, rule (a) FALSE
+1D, 30 weighted then 20 zero weights, wt x 1e-15 | err 1.8e-02 | pivots: all rows 4.34, weighted rows 1.5e+13 | rule (a) 2.09 | refused: pivots TRUE, rule (a) TRUE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1 | err 1.4e-13 | pivots: all rows 1.47e+10, weighted rows 2.41e+12 | rule (a) 2.1e+12 | refused: pivots FALSE, rule (a) FALSE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1e-10 | err 6.9e-07 | pivots: all rows 1.13e+05, weighted rows 4.69e+11 | rule (a) 5.73e+04 | refused: pivots FALSE, rule (a) FALSE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1e-15 | err 7.2e-02 | pivots: all rows 1.12, weighted rows 4.69e+11 | rule (a) 0.565 | refused: pivots TRUE, rule (a) TRUE
+
+== 5. every system solved by the 34 reference fits (tests/testthat/helper-reference.R): refusals of rule (a)
+1590 systems | refused by rule (a): 0 | smallest ratio: pivots 1.19e+09, rule (a) 3.99e+07
