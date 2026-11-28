@@ -241,6 +241,13 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
 #'   observations; they need not be contiguous.
 #' @param ... Not used
 #'
+#' @details On the observed positions, the prediction is the fit itself. Beyond
+#'   them, the fitted values are continued as a polynomial of degree `q - 1`,
+#'   and their variance is that of a random walk of order `q` started at the
+#'   nearest boundary, with innovations of variance `1 / lambda`. Both are
+#'   computed from the fit alone, at a cost linear in the number of new
+#'   positions, and keep their accuracy however far the extrapolation goes.
+#'
 #' @returns An object of class `"WH_1d"` with additional components for model
 #'   prediction.
 #'
@@ -256,31 +263,36 @@ predict.WH_1d <- function(object, newdata = NULL, ...) {
   if (!inherits(object, "WH_1d")) stop("object must be of class WH_1d")
   if (!is.numeric(newdata)) stop("newdata should be a vector containing the names of the predicted values")
 
-  # Requires the following elements from object: lambda, q, wt, tXWz
+  # Requires the following elements from object: lambda, q, wt, R, y_hat, std_y_hat
   data <- as.numeric(names(object$wt))
 
   grid <- get_pred_grid(data, newdata)
-  n_tot <- length(grid$grid)
   ind_fit <- grid$ind_fit
+  n <- length(ind_fit)
+  n_pred <- c(left = ind_fit[[1]] - 1, right = length(grid$grid) - ind_fit[[n]])
 
-  P <- create_P_compact_cpp(n_tot, object$q)
-  lambda_P <- combine_lambda_P(object$lambda, P)
+  # observed positions: the fit itself; new positions: the random walk of order q from each boundary, on
+  # the observed system only (extrapolate_walk). 2.0.0 solved the extended system instead, whose
+  # conditioning grows with the extension: values off by 98 % and standard errors by 65 % at q = 3 for
+  # 1 000 new positions (dev/audit/point8_predict_qr.R)
+  y_pred <- std_y_pred <- numeric(length(grid$grid))
+  y_pred[ind_fit] <- object$y_hat
+  std_y_pred[ind_fit] <- object$std_y_hat
+  for (side in names(n_pred)[n_pred > 0]) {
+    m <- n_pred[[side]]
+    walk <- extrapolate_walk(boundary_state_1d(object, side), object$lambda, m)
+    rows <- if (side == "right") ind_fit[[n]] + seq_len(m) else rev(seq_len(m))
+    y_pred[rows] <- walk$y
+    std_y_pred[rows] <- sqrt(walk$v)
+  }
 
-  wt <- tXWz <- rep(0, n_tot)
-  wt[ind_fit] <- object$wt
-  tXWz[ind_fit] <- object$tXWz
-
-  fit <- fit_pen_reg(wt, tXWz, lambda_P, check_pivots = FALSE)
-  diag_V_pred <- diag_V_compact_cpp(fit$R)
-
-  y_pred <- fit$y_hat[grid$keep]
-  std_y_pred <- sqrt(diag_V_pred)[grid$keep]
-
+  y_pred <- y_pred[grid$keep]
+  std_y_pred <- std_y_pred[grid$keep]
   names(y_pred) <- names(std_y_pred) <- grid$grid[grid$keep]
 
   object$y_pred <- y_pred
   object$std_y_pred <- std_y_pred
-  object$R_pred <- fit$R
+  object$n_pred <- n_pred
   object$ind_keep <- grid$keep
 
   return(object)
@@ -330,7 +342,7 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   lambda_P <- list(object$lambda[[1]] * P[[1]], object$lambda[[2]] * P[[2]])
   P_pred <- combine_P_compact(lambda_P)
   # far from the observations the penalty of the new cells alone is no longer positive definite in double
-  # precision: same classed error as the 1D extrapolation, not the raw LAPACK one
+  # precision: a classed error, not the raw LAPACK one
   R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_or_singular(what = "extrapolation")
 
   y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit)
@@ -384,10 +396,9 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
 #' @export
 vcov.WH_1d <- function(object, pred = TRUE, ...) {
 
-  pred <- pred && !is.null(object$R_pred)
-  R <- if (pred) object$R_pred else object$R
-  V <- invert_cholesky_compact_lapack(R) |> tcrossprod()
-  if (pred) V[object$ind_keep, object$ind_keep] else V
+  V <- invert_cholesky_compact_lapack(object$R) |> tcrossprod()
+  if (!pred || is.null(object$n_pred)) return(V)
+  vcov_pred_1d(object, V)[object$ind_keep, object$ind_keep]
 }
 
 #' Compute variance-covariance matrix of fitted 1D WH model
@@ -657,14 +668,14 @@ plot.WH_2d <- function(x, what = "y_hat", trans, ...) {
 
 # Fit functions----
 
-fit_pen_reg <- function(wt, tXWz, lambda_P, check_pivots = TRUE) {
+fit_pen_reg <- function(wt, tXWz, lambda_P) {
 
   lambda_P[nrow(lambda_P), ] <- lambda_P[nrow(lambda_P), ] + wt
   diag_A <- lambda_P[nrow(lambda_P), ]
-  R <- cholesky_or_singular(lambda_P, what = if (check_pivots) "fit" else "extrapolation")
+  R <- cholesky_or_singular(lambda_P)
   # A weighted row determined too loosely for double precision is the same numerical singularity as a
-  # failed factorization (wh_pivot_tol). predict() skips this test: its system extends a fit that passed it
-  if (check_pivots && is_numerically_singular(R, wt, diag_A)) stop_singular_system()
+  # failed factorization (wh_pivot_tol)
+  if (is_numerically_singular(R, wt, diag_A)) stop_singular_system()
   y_hat <- backsolve2(R, tXWz) # O(p ^ 2) cost, much faster than inverting Psi
   dim(y_hat) <- dim(wt)
 

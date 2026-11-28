@@ -1,0 +1,16 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0 from installed 
+ml  q=3 lambda 1.93e+05 left 1000 right    0 | extrapolated vs QR: y 1.0e+00 / 1.0e+00, sd 6.8e-01 / 6.8e-01 | observed: y_pred vs y_hat 1.9e-04, sd 5.6e-03 / 5.6e-03 | vcov (max |dV| / max V) 8.9e-01 / 8.9e-01, cross block -, diag(vcov) vs sd^2 4.6e-11 | QRs between them: y 2.9e-10, sd 2.7e-10
+ml  q=3 lambda 1.93e+05 left    0 right 1000 | extrapolated vs QR: y 2.3e+00 / 2.3e+00, sd 6.7e-01 / 6.7e-01 | observed: y_pred vs y_hat 5.2e-04, sd 5.0e-03 / 5.0e-03 | vcov (max |dV| / max V) 8.8e-01 / 8.8e-01, cross block -, diag(vcov) vs sd^2 1.6e-10 | QRs between them: y 7.0e-09, sd 1.4e-09
+ml  q=2 lambda 9.33e+03 left    0 right 2000 | extrapolated vs QR: y 2.3e-03 / 2.3e-03, sd 2.6e-04 / 2.6e-04 | observed: y_pred vs y_hat 7.1e-07, sd 1.1e-06 / 1.1e-06 | vcov (max |dV| / max V) 5.2e-04 / 5.2e-04, cross block -, diag(vcov) vs sd^2 1.9e-12 | QRs between them: y 9.1e-11, sd 5.6e-11
+ml  q=2 lambda 1e+03 left    0 right 2000 | extrapolated vs QR: y 2.1e-05 / 2.1e-05, sd 3.7e-06 / 3.7e-06 | observed: y_pred vs y_hat 3.1e-09, sd 7.3e-09 / 7.3e-09 | vcov (max |dV| / max V) 7.3e-06 / 7.3e-06, cross block -, diag(vcov) vs sd^2 2.0e-12 | QRs between them: y 2.8e-11, sd 1.7e-11
+ml  q=2 lambda 1e+03 left 1000 right    0 | extrapolated vs QR: y 5.6e-13 / 2.5e-11, sd 1.2e-11 / 1.1e-11 | observed: y_pred vs y_hat 9.0e-10, sd 4.2e-15 / 3.6e-15 | vcov (max |dV| / max V) 1.8e-11 / 2.9e-11, cross block -, diag(vcov) vs sd^2 6.7e-12 | QRs between them: y 2.5e-11, sd 2.4e-11
+reg q=3 lambda 1.92e+05 left 1000 right 1000 | extrapolated vs QR: y 3.7e+00 / 3.7e+00, sd 1.1e+00 / 1.1e+00 | observed: y_pred vs y_hat 5.5e-04, sd 1.8e-02 / 1.8e-02 | vcov (max |dV| / max V) 3.3e+00 / 3.3e+00, cross block 2.2e+00 / 2.2e+00, diag(vcov) vs sd^2 5.6e-10 | QRs between them: y 1.8e-07, sd 1.1e-09
+ml  q=3 lambda 1.93e+05 left  300 right  300 | extrapolated vs QR: y 5.4e-02 / 5.4e-02, sd 4.5e-03 / 4.5e-03 | observed: y_pred vs y_hat 1.3e-05, sd 1.5e-04 / 1.5e-04 | vcov (max |dV| / max V) 8.7e-03 / 8.7e-03, cross block 1.6e-02 / 1.6e-02, diag(vcov) vs sd^2 6.5e-12 | QRs between them: y 6.9e-09, sd 1.5e-11
+ml  q=1 lambda 40.8 left  300 right  300 | extrapolated vs QR: y 2.1e-13 / 2.2e-13, sd 9.8e-14 / 9.9e-14 | observed: y_pred vs y_hat 1.4e-16, sd 9.5e-16 / 9.5e-16 | vcov (max |dV| / max V) 1.9e-13 / 1.9e-13, cross block 2.2e-13 / 1.0e+00, diag(vcov) vs sd^2 5.7e-14 | QRs between them: y 1.1e-14, sd 2.7e-14
+reg q=2 lambda 1e+03 left 1500 right 1500 | extrapolated vs QR: y 1.7e-05 / 1.7e-05, sd 7.0e-06 / 7.0e-06 | observed: y_pred vs y_hat 6.8e-09, sd 1.6e-08 / 1.6e-08 | vcov (max |dV| / max V) 1.4e-05 / 1.4e-05, cross block 1.5e-05 / 8.5e-03, diag(vcov) vs sd^2 1.5e-11 | QRs between them: y 2.0e-10, sd 5.4e-11
+time predict() q=2,  1000 positions on the right: 0.000 s
+time predict() q=2,  8000 positions on the right: 0.240 s
+time predict() q=2, 50000 positions on the right: 0.010 s (fails)
+time predict() q=3,  1000 positions on the right: 0.000 s
+time predict() q=3,  8000 positions on the right: 0.270 s
+time predict() q=3, 50000 positions on the right: 10.500 s

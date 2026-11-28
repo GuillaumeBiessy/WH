@@ -74,8 +74,8 @@ test_that("a PIRLS that finds no improving step says so, whatever verbose", {
   # perturbation that the penalty rejects at every fraction of the step (before: message under verbose
   # only, converged = TRUE)
   solve_orig <- fit_pen_reg; n_solve <- 0
-  local_mocked_bindings(fit_pen_reg = function(wt, tXWz, lambda_P, check_pivots = TRUE) {
-    out <- solve_orig(wt, tXWz, lambda_P, check_pivots)
+  local_mocked_bindings(fit_pen_reg = function(wt, tXWz, lambda_P) {
+    out <- solve_orig(wt, tXWz, lambda_P)
     n_solve <<- n_solve + 1
     if (n_solve > 2) out$y_hat <- out$y_hat + rep_len(c(- 5, 5), length(out$y_hat))
     out

@@ -1,0 +1,23 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from C:/Users/Guillaume Biessy/R-prive/lib-R-4.6.2 
+Rblas.dll : 203776 bytes, md5 1ac857113ac6b4739a500054d7e61b04 
+Rlapack.dll : 2983936 bytes, md5 9acf0cbdf3a02f9839c1abdb9cb59efc 
+test-1D.R                      37 expectations, 0 failed, 0 errors, 0 skipped
+test-2D.R                      39 expectations, 0 failed, 0 errors, 0 skipped
+test-bugs.R                   210 expectations, 0 failed, 0 errors, 0 skipped
+test-convergence.R             40 expectations, 0 failed, 0 errors, 0 skipped
+test-inputs.R                  49 expectations, 0 failed, 0 errors, 0 skipped
+test-kernels.R                 25 expectations, 0 failed, 0 errors, 0 skipped
+An object fitted using the WH function
+Initial data contains 450 data points:
+  First dimension:  70  to  99 
+  Second dimension:  0  to  14 
+Smoothing parameters selected: 1211.4    1.1 
+Associated degrees of freedom: 47 
+
+PIRLS step divider reached 1024. Reverting to initial parameter estimate
+PIRLS step divider reached 1024. Reverting to initial parameter estimate
+PIRLS step divider reached 1024. Reverting to initial parameter estimate
+test-methods.R                 35 expectations, 0 failed, 0 errors, 0 skipped
+test-reference.R               81 expectations, 0 failed, 0 errors, 0 skipped
+test-roxygen-exports.R         10 expectations, 0 failed, 0 errors, 0 skipped
+TOTAL 526 expectations, 0 problems
