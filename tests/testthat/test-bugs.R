@@ -186,6 +186,15 @@ test_that("a 2D extrapolation too far for double precision fails with the classe
   }
 })
 
+test_that("the standard error of a far 1D extrapolation agrees with vcov()", {
+
+  # 1050 positions extrapolated to the left at q = 3: the selected inverse drifted along the run of zero
+  # weights (relative gap 1.3e-6 to vcov(), 7e-11 in 2.0.0); the extrapolated rows are now computed one by one
+  fit <- WH(portfolio_mort$d, portfolio_mort$ec, q = 3, lambda = 1e3, verbose = 0)
+  pred <- predict(fit, newdata = -1000:94)
+  expect_equal(unname(pred$std_y_pred), unname(sqrt(diag(vcov(pred)))), tolerance = 1e-9)
+})
+
 test_that("2D predict handles a grid whose two compact penalties have the same size", {
 
   # 30 x 30 grid with q = (2, 2): mapply() bound the two penalties into one matrix (2.0.0 failed too)

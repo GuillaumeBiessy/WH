@@ -51,14 +51,18 @@ for (q in c(2, 3)) {
 }
 
 cat("\n== time per call, ms: selected inverse on all p rows against rows by forward substitution on the m extrapolated rows\n")
-f <- WH(portfolio_mort$d, portfolio_mort$ec, q = 3, lambda = 1e3, verbose = 0)
-for (nd in list(-1000:94, -2000:94, 50:1094, 50:2094, -5000:94, -10000:94)) {
-  p <- tryCatch(predict(f, newdata = nd), error = function(e) conditionMessage(e))
-  if (is.character(p)) { cat("newdata", paste0(range(nd), collapse = ":"), "predict() error:", p, "\n"); next }
-  R <- p$R_pred; ext <- ext_rows(nd)
-  t_tak <- per_call_ms(function() ns$diag_V_compact_cpp(R))
-  t_rows <- per_call_ms(function() ns$diag_V_rows_compact_cpp(R, ext))
-  t_pred <- per_call_ms(function() predict(f, newdata = nd))
-  cat(sprintf("newdata %-11s p=%5d m=%5d | selected inverse %8.2f ms | rows on extrapolated %9.2f ms | whole predict() today %8.2f ms\n",
-              paste0(range(nd), collapse = ":"), ncol(R), length(ext), t_tak, t_rows, t_pred))
+cat("   (gap = max relative gap of the selected inverse to the rows by forward substitution, extrapolated rows)\n")
+for (q in c(3, 2)) {
+  f <- WH(portfolio_mort$d, portfolio_mort$ec, q = q, lambda = 1e3, verbose = 0)
+  for (nd in list(-500:94, -1000:94, -2000:94, -4000:94, -8000:94, 50:1094, 50:2094)) {
+    p <- tryCatch(predict(f, newdata = nd), error = function(e) conditionMessage(e))
+    if (is.character(p)) { cat(sprintf("q=%d newdata %-11s predict() error: %s\n", q, paste0(range(nd), collapse = ":"), p)); next }
+    R <- p$R_pred; ext <- ext_rows(nd)
+    t_tak <- per_call_ms(function() ns$diag_V_compact_cpp(R))
+    t_rows <- per_call_ms(function() ns$diag_V_rows_compact_cpp(R, ext))
+    t_pred <- per_call_ms(function() predict(f, newdata = nd))
+    gap <- rel(sqrt(ns$diag_V_compact_cpp(R)[ext]), sqrt(ns$diag_V_rows_compact_cpp(R, ext)))
+    cat(sprintf("q=%d newdata %-11s p=%5d m=%5d | selected inverse %7.2f ms | rows on extrapolated %8.2f ms | whole predict() today %7.2f ms | gap %.1e\n",
+                q, paste0(range(nd), collapse = ":"), ncol(R), length(ext), t_tak, t_rows, t_pred, gap))
+  }
 }

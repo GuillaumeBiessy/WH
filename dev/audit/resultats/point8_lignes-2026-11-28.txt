@@ -1,0 +1,26 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 
+
+== accuracy: max relative gap of std_y_pred to sqrt(diag(vcov())), extrapolated rows | observed rows
+q=2 -1000:94      p=1095 m=1050 | selected inverse 1.7e-10 | 3.6e-16 || rows on extrapolated 7.5e-13 | 3.6e-16 || rows everywhere 7.5e-13 | 5.0e-16
+q=2 50:1094       p=1045 m=1000 | selected inverse 4.2e-10 | 4.0e-12 || rows on extrapolated 2.4e-12 | 4.0e-12 || rows everywhere 2.4e-12 | 8.3e-15
+q=2 -1000:1100    p=2101 m=2056 | selected inverse 1.7e-10 | 1.5e-12 || rows on extrapolated 2.4e-12 | 1.5e-12 || rows everywhere 2.4e-12 | 8.3e-15
+q=3 -1000:94      p=1095 m=1050 | selected inverse 1.3e-06 | 1.2e-15 || rows on extrapolated 2.7e-10 | 1.2e-15 || rows everywhere 2.7e-10 | 4.1e-16
+q=3 50:1094       predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=3 -1000:1100    predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+
+== time per call, ms: selected inverse on all p rows against rows by forward substitution on the m extrapolated rows
+   (gap = max relative gap of the selected inverse to the rows by forward substitution, extrapolated rows)
+q=3 newdata -500:94     p=  595 m=  550 | selected inverse    0.05 ms | rows on extrapolated     1.67 ms | whole predict() today    0.46 ms | gap 9.4e-08
+q=3 newdata -1000:94    p= 1095 m= 1050 | selected inverse    0.07 ms | rows on extrapolated     9.80 ms | whole predict() today    0.65 ms | gap 1.3e-06
+q=3 newdata -2000:94    predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=3 newdata -4000:94    predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=3 newdata -8000:94    predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=3 newdata 50:1094     predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=3 newdata 50:2094     predict() error: the extrapolation system is numerically singular: `newdata` extends too far from the observations for double precision
+q=2 newdata -500:94     p=  595 m=  550 | selected inverse    0.02 ms | rows on extrapolated     2.51 ms | whole predict() today    0.57 ms | gap 1.4e-11
+q=2 newdata -1000:94    p= 1095 m= 1050 | selected inverse    0.08 ms | rows on extrapolated    11.90 ms | whole predict() today    1.46 ms | gap 1.7e-10
+q=2 newdata -2000:94    p= 2095 m= 2050 | selected inverse    0.17 ms | rows on extrapolated    55.56 ms | whole predict() today    4.25 ms | gap 1.2e-09
+q=2 newdata -4000:94    p= 4095 m= 4050 | selected inverse    0.51 ms | rows on extrapolated   206.67 ms | whole predict() today    8.77 ms | gap 8.5e-09
+q=2 newdata -8000:94    p= 8095 m= 8050 | selected inverse    0.90 ms | rows on extrapolated   880.00 ms | whole predict() today    7.81 ms | gap 7.6e-08
+q=2 newdata 50:1094     p= 1045 m= 1000 | selected inverse    0.08 ms | rows on extrapolated     6.85 ms | whole predict() today    0.75 ms | gap 4.2e-10
+q=2 newdata 50:2094     p= 2045 m= 2000 | selected inverse    0.12 ms | rows on extrapolated    20.40 ms | whole predict() today    1.67 ms | gap 4.7e-10
