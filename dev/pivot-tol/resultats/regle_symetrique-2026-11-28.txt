@@ -1,0 +1,223 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 
+
+== A. mirrored 1D series, zero weights at the end / at the start (audit case 2), ratios in p eps, refusal under 1000
+   [instrument] QR reference, gap between the two orientations: 2.0e-14 (relative to max |y| observed)
+q=2, 100 zero weights at the end                     piv 3.63e+07  inv_all 6.39e+06  inv_pos 1.12e+10  bound  2.5e+09  | err obs 1.2e-12, zero rows: rel 2.1e-10, /std 1.4e-11
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=2, 100 zero weights at the start                   piv 6.74e+10  inv_all 6.39e+06  inv_pos 1.12e+10  bound  2.5e+09  | err obs 2.1e-13, zero rows: rel 2.7e-12, /std 2.5e-13
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 1.2e-12, zero rows 1.2e-08 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 3.2e-14 (relative to max |y| observed)
+q=2, 150 zero weights at the end                     piv 1.15e+07  inv_all    2e+06  inv_pos 1.12e+10  bound  2.5e+09  | err obs 2.9e-11, zero rows: rel 1.4e-09, /std 2.7e-10
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=2, 150 zero weights at the start                   piv 6.74e+10  inv_all    2e+06  inv_pos 1.12e+10  bound  2.5e+09  | err obs 1.5e-13, zero rows: rel 8.9e-13, /std 1.7e-13
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 2.9e-11, zero rows 2.7e-08 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 2.1e-14 (relative to max |y| observed)
+q=2, 200 zero weights at the end                     piv 5.04e+06  inv_all 8.65e+05  inv_pos 1.12e+10  bound  2.5e+09  | err obs 9.2e-11, zero rows: rel 9.8e-09, /std 1.1e-09
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=2, 200 zero weights at the start                   piv 6.74e+10  inv_all 8.65e+05  inv_pos 1.12e+10  bound  2.5e+09  | err obs 1.4e-13, zero rows: rel 2.1e-12, /std 3.0e-13
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 9.2e-11, zero rows 9.8e-09 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 1.7e-14 (relative to max |y| observed)
+q=2, 250 zero weights at the end                     piv 2.64e+06  inv_all  4.5e+05  inv_pos 1.12e+10  bound  2.5e+09  | err obs 2.6e-10, zero rows: rel 2.9e-08, /std 1.0e-09
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=2, 250 zero weights at the start                   piv 6.74e+10  inv_all  4.5e+05  inv_pos 1.12e+10  bound  2.5e+09  | err obs 1.5e-13, zero rows: rel 3.7e-12, /std 1.3e-13
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 2.6e-10, zero rows 2.9e-08 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 4.3e-13 (relative to max |y| observed)
+q=3, 100 zero weights at the end                     piv 2.25e+04  inv_all  1.3e+03  inv_pos  1.6e+09  bound 7.51e+08  | err obs 6.2e-10, zero rows: rel 3.6e-07, /std 4.2e-09
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=3, 100 zero weights at the start                   piv 3.19e+10  inv_all  1.3e+03  inv_pos  1.6e+09  bound 7.51e+08  | err obs 3.8e-09, zero rows: rel 2.4e-06, /std 2.8e-08
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 3.1e-09, zero rows 2.0e-06 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 1.5e-12 (relative to max |y| observed)
+q=3, 150 zero weights at the end                     piv 3.26e+03  inv_all      180  inv_pos  1.6e+09  bound 7.51e+08  | err obs 3.5e-08, zero rows: rel 2.0e-05, /std 3.7e-07
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+q=3, 150 zero weights at the start                   piv 3.19e+10  inv_all      180  inv_pos  1.6e+09  bound 7.51e+08  | err obs 5.3e-08, zero rows: rel 2.7e-05, /std 5.1e-07
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 8.8e-08, zero rows 4.7e-05 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 1.8e-12 (relative to max |y| observed)
+q=3, 200 zero weights at the end                     piv      811  inv_all     43.6  inv_pos  1.6e+09  bound 7.51e+08  | err obs 3.2e-07, zero rows: rel 5.3e-05, /std 3.5e-06
+      refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows FALSE 
+q=3, 200 zero weights at the start                   piv 3.19e+10  inv_all     43.6  inv_pos  1.6e+09  bound 7.51e+08  | err obs 8.2e-07, zero rows: rel 1.3e-04, /std 8.6e-06
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 5.0e-07, zero rows 4.8e-04 (relative to |value|)
+   [instrument] QR reference, gap between the two orientations: 7.1e-13 (relative to max |y| observed)
+q=3, 250 zero weights at the end                     piv      274  inv_all     14.5  inv_pos  1.6e+09  bound 7.51e+08  | err obs 3.6e-07, zero rows: rel 2.2e-04, /std 1.5e-06
+      refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows FALSE 
+q=3, 250 zero weights at the start                   piv 3.19e+10  inv_all     14.5  inv_pos  1.6e+09  bound 7.51e+08  | err obs 6.1e-07, zero rows: rel 4.1e-04, /std 2.7e-06
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+      Cholesky gap between the two orientations: observed rows 9.7e-07, zero rows 6.3e-04 (relative to |value|)
+
+== E. same series, weights 1e-15 in place of the zeros
+q=3, 100 weights 1e-15 at the end                    piv 2.25e+04  inv_all  1.3e+03  inv_pos  1.3e+03  bound 7.51e-07  | err obs 3.8e-07
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=3, 100 weights 1e-15 at the start                  piv 3.19e+10  inv_all  1.3e+03  inv_pos  1.3e+03  bound 7.51e-07  | err obs 2.4e-06
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+q=3, 200 weights 1e-15 at the end                    piv      811  inv_all     43.6  inv_pos     43.6  bound 7.51e-07  | err obs 5.4e-05
+      refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE 
+q=3, 200 weights 1e-15 at the start                  piv 3.19e+10  inv_all     43.6  inv_pos     43.6  bound 7.51e-07  | err obs 1.3e-04
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows TRUE 
+
+== B. calibration set of dev/pivot-tol (exact polynomial targets): err * ratio for each ratio
+1D q=2 p=  30 wt x 1e-08                             piv 4.34e+08  inv_all 3.49e+07  inv_pos 3.49e+07  bound 1.97e+06  
+      err 1.32e-09 | err * piv 0.57 | err * inv 0.05
+1D q=2 p=  30 wt x 1e-11                             piv 4.35e+05  inv_all  3.5e+04  inv_pos  3.5e+04  bound 1.97e+03  
+      err 7.50e-07 | err * piv 0.33 | err * inv 0.03
+1D q=2 p=  30 wt x 1e-13                             piv 4.35e+03  inv_all      350  inv_pos      350  bound     19.7  
+      err 4.19e-05 | err * piv 0.18 | err * inv 0.01
+1D q=2 p= 300 wt x 1e-08                             piv 1.95e+08  inv_all 9.55e+06  inv_pos 9.55e+06  bound 1.33e+05  
+      err 8.75e-10 | err * piv 0.17 | err * inv 0.01
+1D q=2 p= 300 wt x 1e-11                             piv 4.08e+05  inv_all 2.88e+04  inv_pos 2.88e+04  bound      133  
+      err 1.53e-06 | err * piv 0.62 | err * inv 0.04
+1D q=2 p= 300 wt x 1e-13                             piv  4.1e+03  inv_all      290  inv_pos      290  bound     1.33  
+      err 1.10e-04 | err * piv 0.45 | err * inv 0.03
+1D q=2 p=3000 wt x 1e-08                             piv 2.03e+07  inv_all 6.66e+05  inv_pos 6.66e+05  bound 1.26e+04  
+      err 7.59e-10 | err * piv 0.02 | err * inv 0.00
+1D q=2 p=3000 wt x 1e-11                             piv  1.1e+05  inv_all 4.44e+03  inv_pos 4.44e+03  bound     12.6  
+      err 1.51e-07 | err * piv 0.02 | err * inv 0.00
+1D q=2 p=3000 wt x 1e-13                             piv 3.18e+03  inv_all      187  inv_pos      187  bound    0.126  
+      err 1.42e-05 | err * piv 0.05 | err * inv 0.00
+1D q=3 p=  30 wt x 1e-08                             piv 2.35e+08  inv_all 4.97e+06  inv_pos 4.97e+06  bound  6.4e+05  
+      err 6.32e-09 | err * piv 1.49 | err * inv 0.03
+1D q=3 p=  30 wt x 1e-11                             piv 2.36e+05  inv_all 4.98e+03  inv_pos 4.98e+03  bound      640  
+      err 2.43e-06 | err * piv 0.57 | err * inv 0.01
+1D q=3 p=  30 wt x 1e-13                             piv 2.36e+03  inv_all     49.8  inv_pos     49.8  bound      6.4  
+      err 7.31e-04 | err * piv 1.72 | err * inv 0.04
+1D q=3 p= 300 wt x 1e-08                             piv 4.54e+07  inv_all 5.11e+05  inv_pos 5.11e+05  bound 4.09e+04  
+      err 6.24e-09 | err * piv 0.28 | err * inv 0.00
+1D q=3 p= 300 wt x 1e-11                             piv 1.31e+05  inv_all 1.63e+03  inv_pos 1.63e+03  bound     40.9  
+      err 2.15e-06 | err * piv 0.28 | err * inv 0.00
+1D q=3 p= 300 wt x 1e-13                             piv 2.01e+03  inv_all     28.9  inv_pos     28.9  bound    0.409  
+      err 1.34e-04 | err * piv 0.27 | err * inv 0.00
+1D q=3 p=3000 wt x 1e-08                             piv 4.59e+06  inv_all 4.48e+04  inv_pos 4.48e+04  bound 3.79e+03  
+      err 1.46e-08 | err * piv 0.07 | err * inv 0.00
+1D q=3 p=3000 wt x 1e-11                             piv 1.36e+04  inv_all      118  inv_pos      118  bound     3.79  
+      err 2.40e-06 | err * piv 0.03 | err * inv 0.00
+1D q=3 p=3000 wt x 1e-13                             piv      288  inv_all      2.5  inv_pos      2.5  bound   0.0379  
+      err 3.35e-04 | err * piv 0.10 | err * inv 0.00
+2D 20x10 wt x 1e-08                                  piv 3.51e+07  inv_all 1.14e+07  inv_pos 1.14e+07  bound 3.75e+05  
+      err 1.24e-08 | err * piv 0.43 | err * inv 0.14
+   transposed                                        piv 3.51e+07  inv_all 1.14e+07  inv_pos 1.14e+07  bound 3.75e+05  
+2D 20x10 wt x 1e-11                                  piv 3.51e+04  inv_all 1.14e+04  inv_pos 1.14e+04  bound      375  
+      err 9.55e-06 | err * piv 0.34 | err * inv 0.11
+   transposed                                        piv 3.51e+04  inv_all 1.14e+04  inv_pos 1.14e+04  bound      375  
+2D 20x10 wt x 1e-13                                  piv      351  inv_all      114  inv_pos      114  bound     3.75  
+      err 1.20e-03 | err * piv 0.42 | err * inv 0.14
+   transposed                                        piv      351  inv_all      114  inv_pos      114  bound     3.75  
+2D 60x30 wt x 1e-08                                  piv 3.01e+07  inv_all 6.74e+06  inv_pos 6.74e+06  bound 4.17e+04  
+      err 5.14e-09 | err * piv 0.15 | err * inv 0.03
+   transposed                                        piv 3.01e+07  inv_all 6.74e+06  inv_pos 6.74e+06  bound 4.17e+04  
+2D 60x30 wt x 1e-11                                  piv 3.03e+04  inv_all 6.77e+03  inv_pos 6.77e+03  bound     41.7  
+      err 1.30e-06 | err * piv 0.04 | err * inv 0.01
+   transposed                                        piv 3.03e+04  inv_all 6.77e+03  inv_pos 6.77e+03  bound     41.7  
+2D 60x30 wt x 1e-13                                  piv      303  inv_all     67.7  inv_pos     67.7  bound    0.417  
+      err 2.28e-04 | err * piv 0.07 | err * inv 0.02
+   transposed                                        piv      303  inv_all     67.7  inv_pos     67.7  bound    0.417  
+2D 100x40 wt x 1e-08                                 piv 2.83e+07  inv_all 5.91e+06  inv_pos 5.91e+06  bound 1.88e+04  
+      err 8.14e-09 | err * piv 0.23 | err * inv 0.05
+   transposed                                        piv 2.83e+07  inv_all 5.91e+06  inv_pos 5.91e+06  bound 1.88e+04  
+2D 100x40 wt x 1e-11                                 piv 2.97e+04  inv_all 6.14e+03  inv_pos 6.14e+03  bound     18.8  
+      err 3.02e-06 | err * piv 0.09 | err * inv 0.02
+   transposed                                        piv 2.97e+04  inv_all 6.14e+03  inv_pos 6.14e+03  bound     18.8  
+2D 100x40 wt x 1e-13                                 piv      297  inv_all     61.4  inv_pos     61.4  bound    0.188  
+      err 3.34e-04 | err * piv 0.10 | err * inv 0.02
+   transposed                                        piv      297  inv_all     61.4  inv_pos     61.4  bound    0.188  
+
+== C. portfolio_mort regression q = 3, tail of zero weights at the end / at the start
+tail of 100 zero weights at the end                  piv 4.56e+04  inv_all 2.63e+03  inv_pos 1.81e+09  bound 3.48e+08  | err obs 3.6e-10, zero rows: rel 6.5e-07, /std 1.1e-07
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+tail of 100 zero weights at the start                piv  1.6e+10  inv_all 2.63e+03  inv_pos 1.81e+09  bound 3.48e+08  | err obs 5.1e-10, zero rows: rel 1.2e-06, /std 2.2e-07
+      refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE 
+tail of 200 zero weights at the end                  piv      982  inv_all     52.8  inv_pos 1.07e+09  bound 2.06e+08  | err obs 2.2e-08, zero rows: rel 5.2e-05, /std 9.3e-06
+      refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows FALSE 
+tail of 200 zero weights at the start                piv  9.5e+09  inv_all     52.8  inv_pos 1.07e+09  bound 2.06e+08  | err obs 8.0e-10, zero rows: rel 1.6e-06, /std 3.2e-07
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+tail of 400 zero weights at the end                  piv     18.3  inv_all    0.948  inv_pos  5.9e+08  bound 1.13e+08  | err obs 1.9e-07, zero rows: rel 5.4e-04, /std 1.0e-04
+      refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows FALSE 
+tail of 400 zero weights at the start                piv 5.23e+09  inv_all    0.946  inv_pos  5.9e+08  bound 1.13e+08  | err obs 7.5e-07, zero rows: rel 2.5e-03, /std 4.3e-04
+      refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows FALSE 
+
+== D. tiny weights, zero weight rows closing or opening the elimination order (calibration section 4)
+1D 30 weighted then 20 zeros, wt x 1                 piv 3.12e+10  inv_all 7.08e+09  inv_pos 7.56e+13  bound 5.11e+13  
+      err 2.4e-13 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D 20 zeros then 30 weighted, wt x 1                 piv  1.5e+13  inv_all 7.08e+09  inv_pos 7.56e+13  bound 5.11e+13  
+      err 7.1e-15 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D 30 weighted then 20 zeros, wt x 1e-10             piv 4.35e+05  inv_all 8.25e+04  inv_pos  2.1e+05  bound 1.18e+04  
+      err 7.6e-07 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D 20 zeros then 30 weighted, wt x 1e-10             piv 1.04e+06  inv_all 8.25e+04  inv_pos  2.1e+05  bound 1.18e+04  
+      err 3.9e-07 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D 30 weighted then 20 zeros, wt x 1e-13             piv      436  inv_all     82.5  inv_pos      210  bound     11.8  
+      err 3.0e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+1D 20 zeros then 30 weighted, wt x 1e-13             piv 1.04e+03  inv_all     82.5  inv_pos      210  bound     11.8  
+      err 5.7e-04 | refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows TRUE
+1D 30 weighted then 20 zeros, wt x 1e-15             piv     4.34  inv_all    0.822  inv_pos     2.09  bound    0.118  
+      err 1.8e-02 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+1D 20 zeros then 30 weighted, wt x 1e-15             piv     10.4  inv_all    0.825  inv_pos      2.1  bound    0.118  
+      err 9.5e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty last corner, wt x 1                   piv 1.47e+10  inv_all 5.11e+09  inv_pos  2.1e+12  bound 1.56e+12  
+      err 1.4e-13 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty last corner (transposed), wt x 1      piv 1.47e+10  inv_all 5.11e+09  inv_pos  2.1e+12  bound 1.56e+12  
+      err 3.7e-12 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty first corner, wt x 1                  piv 1.12e+12  inv_all 5.11e+09  inv_pos  2.1e+12  bound 1.56e+12  
+      err 2.4e-14 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty first corner (transposed), wt x 1     piv 1.12e+12  inv_all 5.11e+09  inv_pos  2.1e+12  bound 1.56e+12  
+      err 1.2e-12 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty last corner, wt x 1e-10               piv 1.13e+05  inv_all 2.49e+04  inv_pos 5.73e+04  bound      417  
+      err 6.9e-07 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty last corner (transposed), wt x 1e-10  piv 1.13e+05  inv_all 2.49e+04  inv_pos 5.73e+04  bound      417  
+      err 1.7e-06 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty first corner, wt x 1e-10              piv 2.95e+05  inv_all 2.49e+04  inv_pos 5.73e+04  bound      417  
+      err 4.5e-07 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty first corner (transposed), wt x 1e-10 piv 2.95e+05  inv_all 2.49e+04  inv_pos 5.73e+04  bound      417  
+      err 9.5e-07 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 60x30 empty last corner, wt x 1e-13               piv      113  inv_all     24.9  inv_pos     57.3  bound    0.417  
+      err 5.9e-04 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty last corner (transposed), wt x 1e-13  piv      113  inv_all     24.9  inv_pos     57.3  bound    0.417  
+      err 1.4e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty first corner, wt x 1e-13              piv      296  inv_all     24.9  inv_pos     57.3  bound    0.417  
+      err 3.5e-04 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty first corner (transposed), wt x 1e-13 piv      296  inv_all     24.9  inv_pos     57.3  bound    0.417  
+      err 7.0e-04 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty last corner, wt x 1e-15               piv     1.12  inv_all    0.247  inv_pos    0.565  bound  0.00417  
+      err 7.2e-02 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty last corner (transposed), wt x 1e-15  piv     1.13  inv_all     0.25  inv_pos    0.555  bound  0.00417  
+      err 1.4e-01 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty first corner, wt x 1e-15              piv     2.92  inv_all    0.243  inv_pos    0.561  bound  0.00417  
+      err 6.5e-02 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 60x30 empty first corner (transposed), wt x 1e-15 piv     2.87  inv_all    0.246  inv_pos    0.564  bound  0.00417  
+      err 1.2e-01 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+
+== F. large fixed lambda at unit weights, linear target, 1D p = 30 / 300 and 2D 30 x 15
+1D p=30 unit weights lambda 1e+10                    piv 1.18e+05  inv_all 2.43e+04  inv_pos 2.43e+04  bound  2.5e+03  
+      err 6.2e-06 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D p=30 unit weights lambda 1e+12                    piv 1.18e+03  inv_all      243  inv_pos      243  bound       25  
+      err 3.1e-04 | refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows TRUE
+1D p=30 unit weights lambda 1e+13                    piv      118  inv_all     24.3  inv_pos     24.3  bound      2.5  
+      err 5.0e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+1D p=30 unit weights lambda 1e+14                    piv     11.7  inv_all     2.41  inv_pos     2.41  bound     0.25  
+      err 4.4e-02 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+1D p=300 unit weights lambda 1e+10                   piv 1.13e+05  inv_all 1.92e+04  inv_pos 1.92e+04  bound      250  
+      err 2.5e-06 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+1D p=300 unit weights lambda 1e+12                   piv 1.13e+03  inv_all      192  inv_pos      192  bound      2.5  
+      err 1.6e-04 | refused: pivots FALSE | inverse all rows TRUE | inverse weighted rows TRUE
+1D p=300 unit weights lambda 1e+13                   piv      113  inv_all     19.2  inv_pos     19.2  bound     0.25  
+      err 2.0e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+1D p=300 unit weights lambda 1e+14                   piv     11.3  inv_all     1.92  inv_pos     1.92  bound    0.025  
+      err 5.7e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 30x15 unit weights lambda 1e+10                   piv 1.63e+04  inv_all 4.48e+03  inv_pos 4.48e+03  bound     83.4  
+      err 2.6e-05 | refused: pivots FALSE | inverse all rows FALSE | inverse weighted rows FALSE
+2D 30x15 unit weights lambda 1e+12                   piv      163  inv_all     44.8  inv_pos     44.8  bound    0.834  
+      err 1.7e-03 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 30x15 unit weights lambda 1e+13                   piv     16.3  inv_all     4.46  inv_pos     4.46  bound   0.0834  
+      err 1.7e-02 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+2D 30x15 unit weights lambda 1e+14                   piv     1.71  inv_all    0.416  inv_pos    0.416  bound  0.00834  
+      err 2.8e-01 | refused: pivots TRUE | inverse all rows TRUE | inverse weighted rows TRUE
+
+== G. margins over every system solved by the 34 reference fits and by the test of 2D regression with last ages at zero weight
+34 reference fits: 1590 systems | smallest ratio: pivots 1.19e+09, inverse all rows 3.99e+07, inverse weighted rows 3.99e+07 | cheap bound 152, below 1000 on 5 systems
+2D reg, last 5 ages at zero weight: lambda 691.82,   1.24 failed evals 0 | 68 systems, smallest ratio: pivots 2.69e+10, inverse all 5.23e+09, inverse weighted 6.6e+09, bound below 1000 on 0
+2D reg, last 10 ages at zero weight: lambda 638.768,   0.925 failed evals 0 | 66 systems, smallest ratio: pivots 1.12e+10, inverse all 2.75e+09, inverse weighted 9.58e+09, bound below 1000 on 0
+2D reg, last 14 ages at zero weight: lambda 1186.79,    0.68 failed evals 0 | 70 systems, smallest ratio: pivots 1.57e+09, inverse all 3.3e+08, inverse weighted 1.49e+09, bound below 1000 on 0
+
