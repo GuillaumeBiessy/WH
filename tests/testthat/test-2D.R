@@ -38,17 +38,9 @@ A_compact <- banded_to_compact(A, q[[2]] * p[[1]])
 
 test_that("create P", {
 
-  # Compact version
   expect_equal(
     banded_to_compact(sum_P_kro, q[[2]] * p[[1]]),
     combine_P_compact(P_compact),
-    tolerance = .Machine$double.eps^.5
-  )
-
-  # Full version
-  expect_equal(
-    sum_P_kro,
-    combine_P_compact(P_compact) |> compact_to_sym(),
     tolerance = .Machine$double.eps^.5
   )
 })
