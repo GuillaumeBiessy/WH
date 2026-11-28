@@ -72,17 +72,19 @@ test_that("a 2D selection starts on a table with few observed cells, and says so
   expect_no_error(fit_ml <- suppressWarnings(WH(d0, ec0, verbose = 0)))
   expect_true(all(is.finite(fit_ml$lambda)) && all(is.finite(fit_ml$y_hat)))
 
-  # the targeted share is capped at half the share of observed cells: starting values exist down to a
-  # single observed cell, and are those of 2.0.0 on a table with more than 40 % of observed cells
+  # as in ebmcd, a targeted share out of reach starts from the smallest smoothing parameter of the search
+  # interval; whenever it is reachable, the starting values are those of 2.0.0, on a table with 25 % of
+  # observed cells as with 55 %
   P <- get_model_matrices(dim(d), c(2, 2))$P; n <- dim(d)
   diag_P <- list(rep(P[[1]][nrow(P[[1]]), ], n[[2]]), rep(P[[2]][nrow(P[[2]]), ], each = n[[1]]))
   for (w in list(c(wt), replace(numeric(length(d)), 200, 3))) {
-    start <- find_starting_lambda(w, diag_P, 0.2)
-    expect_true(all(is.finite(start)) && all(start > 0))
+    expect_equal(find_starting_lambda(w, diag_P, 0.2), rep(exp(wh_log_lambda_interval[[1]]), 2))
   }
-  half <- c(d) + 1; half[seq_len(200)] <- 0
-  root <- \(dp) exp(stats::uniroot(\(x) mean(half / (half + exp(x) * dp)) - 0.2, c(- 20, 40))$root)
-  expect_equal(find_starting_lambda(half, diag_P, 0.2), c(root(diag_P[[1]]), root(diag_P[[2]])), tolerance = 1e-4)
+  for (n_zero in c(200, 338)) {
+    w <- c(d) + 1; w[seq_len(n_zero)] <- 0
+    root <- \(dp) exp(stats::uniroot(\(x) mean(w / (w + exp(x) * dp)) - 0.2, c(- 20, 40), tol = 1e-10)$root)
+    expect_equal(find_starting_lambda(w, diag_P, 0.2), c(root(diag_P[[1]]), root(diag_P[[2]])), tolerance = 1e-4)
+  }
 
   # no observed cell at all: nothing to start from (2.0.0: raw error of uniroot)
   expect_error(WH(y = y, wt = d * 0, verbose = 0), class = "wh_singular_system")
