@@ -1,0 +1,86 @@
+R R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 
+mort_ml    calibration : |grad - FD| / |grad| = 2.1e-08 ; |H_ex - FD| / |H| = 1.7e-10
+  contrôle mort_ml : lambda WH() = 9327.391, bras optim = 9327.391
+mort_reg   calibration : |grad - FD| / |grad| = 2.5e-10 ; |H_ex - FD| / |H| = 1.5e-10
+  contrôle mort_reg : lambda WH() = 9336.683, bras optim = 9336.683
+mort_ml_q3 calibration : |grad - FD| / |grad| = 2.2e-08 ; |H_ex - FD| / |H| = 1.8e-08
+  contrôle mort_ml_q3 : lambda WH() = 193352.1, bras optim = 193352.1
+lin1d_ml   calibration : |grad - FD| / |grad| = 3.7e-08 ; |H_ex - FD| / |H| = 3.2e-07
+  contrôle lin1d_ml : lambda WH() = 255246900000, bras optim = 255246900000
+LTC_ml     calibration : |grad - FD| / |grad| = 4.5e-07 ; |H_ex - FD| / |H| = 5.2e-06
+  contrôle LTC_ml : lambda WH() = 1211.408 / 1.086466, bras optim = 1.086466 / 1211.408
+LTC_reg    calibration : |grad - FD| / |grad| = 3.2e-11 ; |H_ex - FD| / |H| = 3.9e-10
+  contrôle LTC_reg : lambda WH() = 752.0561 / 1.258176, bras optim = 1.258176 / 752.0561
+LTC_ml_q13 calibration : |grad - FD| / |grad| = 3.0e-07 ; |H_ex - FD| / |H| = 8.9e-08
+  contrôle LTC_ml_q13 : lambda WH() = 13.86619 / 4.848922, bras optim = 4.848922 / 13.86619
+lin2d_ml   calibration : |grad - FD| / |grad| = 1.1e-07 ; |H_ex - FD| / |H| = 1.3e-07
+  contrôle lin2d_ml : lambda WH() = 53769.29 / 7215878000, bras optim = 7215878000 / 53769.29
+sim60x30   calibration : |grad - FD| / |grad| = 1.6e-07 ; |H_ex - FD| / |H| = 1.1e-07
+  contrôle sim60x30 : lambda WH() = 229169300000 / 857.8382, bras optim = 857.8382 / 229169300000
+sim100x40  calibration : |grad - FD| / |grad| = 1.3e-08 ; |H_ex - FD| / |H| = -
+  contrôle sim100x40 : lambda WH() = 2.325739e+12 / 1453.791, bras optim = 1453.791 / 2.325739e+12
+       case          arm                      lambda    d_crit  grad_max sum_edf      d_edf at_edge iter fits chol taka                                          status fallback    ms
+    mort_ml        optim                    9327.391 4.820e-11 1.194e-05   6.848 -1.236e-05   FALSE   13   13   33    0                                                        0    14
+    mort_ml           fs                    9385.451 2.873e-05 9.248e-03   6.839 -9.553e-03   FALSE   16   16   38   16                                       converged        0    22
+    mort_ml    newton_fd                    9327.317 0.000e+00 5.963e-09   6.848  0.000e+00   FALSE    6   16   36   11                                       converged        0    22
+    mort_ml optim_newton                    9327.317 8.953e-13 9.572e-11   6.848  1.688e-11   FALSE   15   16   39    3                                       converged        0    18
+    mort_ml         bfgs                    9327.317 1.847e-13 5.305e-09   6.848  3.531e-11   FALSE    7    7   18    7 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0     2
+    mort_ml    newton_ex                    9327.317 9.237e-13 3.907e-11   6.848 -1.198e-10   FALSE    6    6   16    6                                       converged        0     8
+    mort_ml  optim_tight                    9327.318 6.821e-13 2.221e-07   6.848 -2.328e-07   FALSE   18   18   43    0                                                        0    10
+   mort_reg        optim                    9336.683 1.995e-11 7.701e-06   6.850 -7.929e-06   FALSE   13   13   13    0                                                        0     0
+   mort_reg           fs                    9333.592 7.950e-08 4.879e-04   6.850  5.023e-04   FALSE   13   13   13   13                                       converged        0     4
+   mort_reg    newton_fd                    9336.634 5.684e-14 3.531e-12   6.850  5.319e-11   FALSE    6   16   16   11                                       converged        0     6
+   mort_reg optim_newton                    9336.634 0.000e+00 5.352e-11   6.850  0.000e+00   FALSE   15   16   16    3                                       converged        0     6
+   mort_reg         bfgs                    9336.614 3.666e-12 3.270e-06   6.850  3.367e-06   FALSE    6    6    6    6 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0     4
+   mort_reg    newton_ex                    9336.634 0.000e+00 6.715e-13   6.850  5.683e-11   FALSE    6    6    6    6                                       converged        0     6
+   mort_reg  optim_tight                    9336.636 7.105e-14 1.781e-07   6.850 -1.833e-07   FALSE   14   14   14    0                                                        0     4
+ mort_ml_q3        optim                    193352.1 1.111e-10 9.857e-06   6.051  9.191e-06   FALSE   12   12   30    0                                                        0    10
+ mort_ml_q3           fs                    195245.4 3.992e-05 8.203e-03   6.044 -7.642e-03   FALSE   20   20   48   20                                       converged        0    22
+ mort_ml_q3    newton_fd                    193354.3 4.251e-11 3.563e-08   6.051 -3.339e-08   FALSE    6   16   36   11                                       converged        0    26
+ mort_ml_q3 optim_newton                    193354.3 0.000e+00 2.704e-10   6.051  0.000e+00   FALSE   14   15   36    3                                       converged        0    28
+ mort_ml_q3         bfgs                    193354.3 4.145e-11 1.177e-08   6.051 -1.118e-08   FALSE    6    6   15    6 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0    10
+ mort_ml_q3    newton_ex                    193354.3 4.808e-11 8.169e-09   6.051 -9.224e-09   FALSE    6    6   16    6                                       converged        0    14
+ mort_ml_q3  optim_tight                    193352.8 4.888e-11 6.647e-06   6.051  6.197e-06   FALSE   24   24   54    0                                                        0    22
+   lin1d_ml        optim                255246900000 9.358e-06 1.036e-05   2.000  2.963e-06    TRUE   35   35   75    0                                                        0    38
+   lin1d_ml           fs                481757300000 1.208e-05 6.752e-06   2.000 -4.343e-06    TRUE  172  172  355  172                                       converged        0   226
+   lin1d_ml    newton_fd                223188200000 1.111e-05 1.234e-05   2.000  4.449e-06    TRUE   13   62  130   26                                 stalled_or_edge        0    88
+   lin1d_ml optim_newton                176759600000 1.702e-05 4.123e-06   2.000  5.751e-06    TRUE   45  114  233   19                                       converged        2   238
+   lin1d_ml         bfgs                 4.52536e+11 4.025e-06 1.466e-05   2.000  3.789e-07    TRUE   36   34   73   36 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0    74
+   lin1d_ml    newton_ex                567357600000 0.000e+00 9.511e-06   2.000  0.000e+00    TRUE   19   51  110   19                                       converged        4   184
+   lin1d_ml  optim_tight                255256400000 9.412e-06 1.065e-05   2.000  3.211e-06    TRUE   45   45   95    0                                                        0    54
+     LTC_ml        optim         1.086466 / 1211.408 9.209e-07 2.678e-03  46.617 -3.983e-03   FALSE   63   63  162    0                                                        0   216
+     LTC_ml           fs         1.091086 / 1196.113 4.098e-04 5.990e-02  46.718  9.661e-02   FALSE   20   20   50   20                                       converged        0   134
+     LTC_ml    newton_fd         1.086731 / 1210.741 6.651e-12 7.469e-08  46.621  1.331e-07   FALSE    5   17   41   13                                       converged        0   108
+     LTC_ml optim_newton         1.086731 / 1210.741 0.000e+00 1.271e-07  46.621  0.000e+00   FALSE   65   67  170    4                                       converged        0   278
+     LTC_ml         bfgs         1.086728 / 1210.742 3.229e-11 1.909e-05  46.621  6.472e-06   FALSE    8    8   27    8 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0    66
+     LTC_ml    newton_ex         1.086731 / 1210.741 3.354e-12 7.129e-08  46.621  1.412e-07   FALSE    5    5   17    5                                       converged        0   260
+    LTC_reg        optim         1.258176 / 752.0561 2.600e-06 5.619e-03  50.498  1.060e-02   FALSE   61   61   61    0                                                        0    50
+    LTC_reg           fs         1.258923 / 752.3633 7.155e-07 2.275e-03  50.490  2.017e-03   FALSE   15   15   15   15                                       converged        0    56
+    LTC_reg    newton_fd          1.25854 / 752.6411 7.958e-13 2.941e-09  50.488 -1.098e-09   FALSE    5   17   17   13                                       converged        0    82
+    LTC_reg optim_newton          1.25854 / 752.6412 1.592e-12 1.491e-07  50.488 -2.023e-07   FALSE   63   66   66    4                                       converged        0    72
+    LTC_reg         bfgs         1.258541 / 752.6411 5.684e-13 3.685e-07  50.488  2.958e-07   FALSE    9    9    9    9 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0    50
+    LTC_reg    newton_ex          1.25854 / 752.6411 0.000e+00 6.075e-10  50.488  0.000e+00   FALSE    5    5    5    5                                       converged        0   212
+ LTC_ml_q13        optim         4.848922 / 13.86619 1.519e-07 2.664e-03 111.565 -6.995e-04   FALSE   63   63  141    0                                                        0   118
+ LTC_ml_q13           fs         4.893319 / 13.92527 5.730e-04 1.635e-01 111.282 -2.844e-01   FALSE   24   24   52   24                                       converged        0    94
+ LTC_ml_q13    newton_fd         4.849628 / 13.86482 5.684e-14 4.526e-08 111.566  1.088e-06   FALSE    6   21   46   16                                       converged        0   156
+ LTC_ml_q13 optim_newton         4.849628 / 13.86482 1.137e-13 1.773e-07 111.566  1.075e-06   FALSE   65   68  151    4                                       converged        0   340
+ LTC_ml_q13         bfgs          4.849674 / 13.8648 1.636e-10 3.279e-05 111.566 -1.103e-04   FALSE   10   10   34   10 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0   108
+ LTC_ml_q13    newton_ex         4.849629 / 13.86482 0.000e+00 6.366e-07 111.566  0.000e+00   FALSE    5    5   14    5                                       converged        0   380
+   lin2d_ml        optim       7215878000 / 53769.29 1.080e-04 6.519e-04   4.755 -6.725e-03   FALSE   71   71  176    0                                                        0   500
+   lin2d_ml           fs          8122969 / 54789.35 5.269e-05 2.778e-03   4.748 -1.355e-02   FALSE   47   47  102   47                                       converged        0   750
+   lin2d_ml    newton_fd         14888410 / 53370.65 2.174e-07 3.043e-05   4.761 -4.980e-05   FALSE   15   57  119   43                                       converged        0   632
+   lin2d_ml optim_newton       5949508000 / 53940.34 1.134e-04 9.883e-04   4.753 -8.536e-03   FALSE   75  108  250   10                                       converged        3   850
+   lin2d_ml         bfgs        676218100 / 53441.77 1.039e-04 8.571e-06   4.758 -3.150e-03   FALSE   15   15   35   15 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0   152
+   lin2d_ml    newton_ex         13672380 / 53381.65 0.000e+00 1.287e-06   4.761  0.000e+00   FALSE   14   14   33   14                                       converged        0  1232
+   sim60x30        optim     857.8382 / 229169300000 5.082e-02 1.332e-02   9.771 -3.247e+00    TRUE  177  177  372    0                                                        0  3375
+   sim60x30           fs         960.0915 / 473018.3 4.282e-05 8.764e-03  13.062  4.326e-02   FALSE   46   46  101   46                                       converged        0  3755
+   sim60x30    newton_fd         966.7054 / 479167.4 4.242e-09 3.147e-05  13.019  3.252e-04   FALSE   10   37   81   28                                       converged        0  3300
+   sim60x30 optim_newton     857.8706 / 231847600000 5.079e-02 1.286e-02   9.771 -3.248e+00    TRUE  180  212  444    7                                       converged        2  5585
+   sim60x30         bfgs 998771200000 / 999207600000 1.404e+01 2.776e-04   4.000 -9.019e+00    TRUE    9    8   23    9 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0   765
+   sim60x30    newton_ex         966.7104 / 479247.7 0.000e+00 7.659e-06  13.019  0.000e+00   FALSE    9    9   25    9                                       converged        0 11355
+  sim100x40        optim     1453.791 / 2.325739e+12 5.361e-06 1.704e-02  19.534  1.385e-05    TRUE   75   75  177    0                                                        0  2800
+  sim100x40           fs     1447.368 / 595823100000 3.349e-04 1.702e-03  19.558  2.426e-02    TRUE   76   76  158   76                                       converged        0 14900
+  sim100x40    newton_fd      1447.568 / 68633040000 2.974e-03 3.199e-03  19.591  5.730e-02   FALSE   21   81  169   61                                       converged        5 13560
+  sim100x40 optim_newton       1453.79 / 2.32478e+12 0.000e+00 1.652e-02  19.534  0.000e+00    TRUE   77   90  215    4                                       converged        1  3680
+  sim100x40         bfgs     1448.863 / 894617800000 1.263e-04 1.647e-03  19.552  1.792e-02    TRUE   36   36   79   36 CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH        0  4480
+EXIT=0

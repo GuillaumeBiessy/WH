@@ -1,0 +1,51 @@
+R R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 | BLAS  
+
+== CHOL-RANG régression, poids x 1, lambda = 1 
+lambda = 1 | max|y_hat - cible| = 8.88e-16 | converged = TRUE | PIRLS iter = 0 
+
+== CHOL-RANG régression, poids x 1e-10, lambda = 1 
+lambda = 1 | max|y_hat - cible| = 2.51e-07 | converged = TRUE | PIRLS iter = 0 
+
+== CHOL-RANG régression, poids x 1e-15, lambda = 1 
+lambda = 1 | max|y_hat - cible| = 0.0106 | converged = TRUE | PIRLS iter = 0 
+
+== CHOL-RANG régression, poids x 1e-20, lambda = 1 
+ERREUR : LAPACK dpbtrf failed with info = 29 
+
+== CHOL-RANG régression, poids x 1e-25, lambda = 1 
+ERREUR : LAPACK dpbtrf failed with info = 29 
+
+== CHOL-RANG régression bruitée, poids x 1e-10, lambda sélectionné (référence 2.24338e+10) 
+lambda = 11.0953 | max|y_hat - cible| = 9.66e-06 | converged = TRUE | PIRLS iter = 0 
+
+== CHOL-RANG régression bruitée, poids x 1e-20, lambda sélectionné (référence 2.24338e+10) 
+lambda = 24799500000 | max|y_hat - cible| = 3.99 | converged = TRUE | PIRLS iter = 0 
+avertissements :
+  Inf replaced by maximum positive value
+
+== CHOL-RANG vraisemblance, décès et expositions x 1e-10, lambda sélectionné 
+lambda = 25.2304 | max|y_hat - cible| = 0.179 | converged = TRUE | PIRLS iter = 2 
+
+== CHOL-RANG vraisemblance, décès et expositions x 1e-20, lambda sélectionné 
+ERREUR : LAPACK dpbtrf failed with info = 44 
+avertissements :
+  Inf replaced by maximum positive value
+
+== PLANCHER ajustement exact, lambda = 1e3 
+lambda = 1000 | max|y_hat - cible| = 9.77e-15 | converged = TRUE | PIRLS iter = 4 
+
+== PLANCHER ajustement exact, lambda sélectionné 
+lambda = 2.33532e+11 | max|y_hat - cible| = 4.84e-06 | converged = TRUE | PIRLS iter = 3 
+avertissements :
+  Selected smoothing parameter (2.34e+11) at the upper boundary of the search interval [1e-6, 1e12]: the fit is close to the polynomial left unpenalized by the differences of order q
+
+== PLANCHER ajustement exact 2D, lambda sélectionné 
+lambda = 5.96168e+11 5.26897e+12 | max|y_hat - cible| = 0.000136 | converged = FALSE | PIRLS iter = 2 
+avertissements :
+  Selected smoothing parameter (5.96e+11, 5.27e+12) at the upper boundary of the search interval [1e-6, 1e12]: the fit is close to the polynomial left unpenalized by the differences of order q
+  The Nelder-Mead optimization of the smoothing parameters did not converge (convergence code 10)
+
+== PLANCHER taux constant exact (déviance nulle possible), lambda = 1e3 
+lambda = 1000 | max|y_hat - cible| = 0 | converged = FALSE | PIRLS iter = 200 
+avertissements :
+  PIRLS stopped after 200 iterations without meeting its convergence criterion
