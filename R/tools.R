@@ -373,8 +373,8 @@ find_starting_lambda <- function(wt, diag_P, lambda_start_ratio) {
     # selection reaches the same optimum (dev/start-lambda/depart_ebmcd.R: REML within 4.4e-5 on
     # portfolio_LTC with 0 to 95 % of empty cells). The root may lie outside the default interval when weights
     # are far from the unit scale (extendInt widens it then); uniroot may also fail to bracket a root lying
-    # just under the share of observed cells (21 % of observed cells for a ratio of 0.2), the same case
-    if (!any(wt > 0)) stop_singular_system()
+    # just under the share of observed cells (21 % of observed cells for a ratio of 0.2), the same case.
+    # Some weight is positive: check_identifiable refused the data otherwise
     lambda_min <- exp(wh_log_lambda_interval[[1]])
     if (mean(wt > 0) <= lambda_start_ratio) return(lambda_min)
     tryCatch(
