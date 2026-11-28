@@ -1,6 +1,6 @@
 ---
 title: "WH 2.1 : ce qui change par rapport à la 2.0.0"
-subtitle: "Dix bugs corrigés, une algèbre bande plus rapide qui garde son empreinte mémoire, la convergence signalée et une suite de tests qui compare chaque ajustement à la version publiée."
+subtitle: "Douze bugs corrigés, une algèbre bande plus rapide qui garde son empreinte mémoire, la convergence signalée et une suite de tests qui compare chaque ajustement à la version publiée."
 surtitre: "WH — note technique"
 date: "26 octobre 2026"
 pied: "WH 2.0.0.9000 — branche dev — octobre 2026"
@@ -50,6 +50,8 @@ ont été prouvées contre le code de développement privé des deux correctifs 
 | Log-déterminant 1D par valeurs propres | q = 3 : faux de 3e-3 à 1 000 points, `NaN` à 3 000 | forme exacte (section « Le log-déterminant exact en 1D ») |
 | Entrées invalides | `NA`, négatifs, exposition nulle avec décès : « valeur manquante là où TRUE / FALSE est requis » ; un tableau 3D pris pour une matrice | refus explicite qui nomme l'argument |
 | `plot.WH_2d` | l'axe horizontal porte la durée mais s'appelle « x » ; la vue des résidus n'a pas de titre | étiquettes conformes au dessin, titre ajouté |
+| Noms de `dim()` portés ou non par les matrices de sortie 2D selon le chemin (audit du 2026-11-28) | sur des données à `dim` nommé comme `portfolio_LTC`, l'ajustement à paramètres fixés garde les noms et la sélection, qui transpose la table, les perd sous R 4.6.2 et les garde sous R-devel : `test-bugs.R:123` échouait sous R-devel | les matrices de sortie ne portent plus de noms sur `dim()`, comme celles de `predict()` ; noms de lignes et de colonnes inchangés |
+| `predict()` 2D : `mapply()` fusionne les deux pénalités quand elles ont la même taille (audit du 2026-11-28) | « indice hors limites » sur une grille de prédiction de 30 × 30 avec le même ordre dans les deux dimensions, en 2.0.0 comme sur `dev` | `SIMPLIFY = FALSE` |
 
 ## Le refus d'un système singulier
 
@@ -278,6 +280,9 @@ la marge y est héritée de la 1D, pas calibrée.
 
 Au 2026-11-28, après les deux correctifs repris de WHfull : 339 attentes sur 9 fichiers (`test-roxygen-exports.R` en
 plus) ; le détail par fichier ci-dessus date du 2026-10-26.
+
+Après l'audit du 2026-11-28 : 448 attentes, vertes sous R 4.6.2 (OpenBLAS et LAPACK de référence) et sous
+R-devel ; détail dans `documentation/audit-2.1/note-audit-wh-2-1.html`.
 
 Durée : 22 s pour l'ensemble des fichiers sur la machine chargée, 31 s de bout en bout par le gate
 `dev/run_tests_staged.R` (compilation optimisée, puis 75 s quand le C++ est à recompiler). Le gate est rouge dès

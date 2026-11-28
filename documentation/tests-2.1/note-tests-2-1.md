@@ -1,6 +1,6 @@
 ---
 title: "La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN"
-subtitle: "326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. Au CRAN, un test échoue encore sous R-devel."
+subtitle: "326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. L'échec d'un test sous R-devel, qui bloquait la soumission, est corrigé."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH — novembre 2026"
@@ -130,12 +130,19 @@ L'ERROR est partout le même test : `test-bugs.R:123`. Aucune bibliothèque d'al
 qui passe sous le BLAS de référence : **sous MKL et OpenBLAS, la 2.1 se comporte comme sous le BLAS de référence.** Dans chaque contrôle,
 le paquet compilé n'importe que `Rlapack.dll`.
 
-::: {.ecart titre="Un test échoue sous R-devel : la soumission est bloquée en l'état"}
-`test-bugs.R:123` compare la partie observée d'une prédiction 2D à l'ajustement :
-`expect_equal(pred2$y_pred[as.character(70:99), as.character(0:14)], fit2$y_hat)`. Sous R-devel, `fit2$y_hat` porte des
-noms sur ses dimensions (`names(dim())` vaut `age`, `duration`), que la sous-matrice extraite n'a pas, et `expect_equal`
-compare cet attribut. R 4.6.2 ne pose pas ces noms. Les valeurs sont égales. Le CRAN contrôle sous R-devel : en l'état,
-la 2.1 y serait refusée. La cause exacte, côté R-devel, n'est pas identifiée [non vérifié]{.pastille .hyp}.
+::: {.ecart titre="Un test échouait sous R-devel : corrigé dans le code"}
+Sur `db35ad5`, `test-bugs.R:123` échouait sous toutes les configurations R-devel :
+`expect_equal(pred2$y_pred[as.character(70:99), as.character(0:14)], fit2$y_hat)`. `fit2$y_hat` portait des noms sur
+ses dimensions (`names(dim())` valant `age`, `duration`), que la sous-matrice extraite n'a pas, et `expect_equal`
+compare cet attribut ; les valeurs étaient égales. Ces noms viennent des données : `portfolio_LTC$d` a un `dim` nommé.
+La sélection 2D transpose les données puis les remet dans leur sens ; `t()` de R 4.6.2 efface ces noms, celui de
+R-devel (r90926) les permute et les garde, comme `aperm()` l'a toujours fait. Un ajustement à λ fixé, qui ne
+transpose pas, les gardait sous toutes les versions de R : la sortie dépendait donc à la fois du chemin et de la
+version. La NEWS de R-devel n'annonce pas le changement de `t()` (cherché : `t()`, `aperm`, `names(dim`) ; il est
+mesuré. Correctif `d47f461` : les matrices rendues par un ajustement 2D ne portent plus de noms sur `dim()`, comme
+celles de `predict()`, et un bloc de `test-bugs.R` vérifie que les chemins sélectionné, transposé ou non, à λ fixé et
+en régression rendent les mêmes attributs. La suite passe sous R-devel, R 4.6.2 à LAPACK de référence et R 4.6.2 de
+production (`dev/test_installed.R`, sur une copie installée).
 :::
 
 ::: {.ecart titre="Le gate du dépôt ne voit pas la LAPACK de référence du CRAN"}

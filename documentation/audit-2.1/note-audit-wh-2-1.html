@@ -1,0 +1,2870 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit de WH 2.1 contre la 2.0.0 du CRAN</title><style>@font-face{font-family:"LP Titre";font-weight:700;
+  src:local("Tw Cen MT Condensed Extra Bold"),local("TwCenMT-CondensedExtraBold")}
+:root{
+  --c-principal:#00225D; --c-accent:#008851; --c-second:#007194; --c-negatif:#940071;
+  --c-question:#245FDD; --c-avertissement:#ED7F10; --c-avertissement-texte:#A65A0B;
+  --c-vif:#00E3A6; --c-code:#940071; --texte-discret:#8C8E91;
+  --plein:#00225D; --sur-plein:#FFFFFF; --fond-page:#FFFFFF; --texte:#00225D; --texte-fort:#000000;
+  --texte-second:#5F6368; --trait:#D0D0D0; --fond-libelle:#F2F2F2; --fond-carte:#F4F6F9;
+  --fond-accent:#E8F4EE; --fond-avertissement:#FDF1E6; --fond-second:#E6F1F4;
+  --fond-negatif:#F6EAF3; --fond-question:#E9EFFC; --fond-principal:#EEF0F5;
+  --fond-schema:#FFFFFF;
+  --dose-bande-principal:30%;
+  --police-titre:"LP Titre","Tw Cen MT Condensed","Arial Narrow",sans-serif;
+  --police-corps:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --police-mono:Consolas,"Cascadia Mono","Courier New",monospace;
+  --puce-1:"➤"; --puce-2:"★"; --puce-3:"❖";
+  --c-puce-1:#008851; --c-puce-2:#007194; --c-puce-3:#940071;
+  --police-puces:"Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--fond-page);color:var(--texte);font-family:var(--police-corps);font-size:18px;
+  line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding:48px 32px 88px}
+header.cover{border-left:5px solid var(--c-accent);padding:6px 0 6px 24px;margin-bottom:36px}
+header.cover .titre-ligne{display:flex;justify-content:space-between;align-items:center;gap:32px;
+  margin:0 0 10px}
+header.cover .kicker{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  letter-spacing:.02em;color:var(--c-second);margin-bottom:4px}
+h1{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:42px;
+  line-height:1.08;margin:0 0 10px;letter-spacing:.2px;text-wrap:balance}
+header.cover h1{margin:0}
+header.cover .lede{color:var(--texte);font-size:19.5px;line-height:1.5;max-width:860px;margin:0}
+header.cover .meta{color:var(--texte-discret);font-size:13.5px;margin-top:12px}
+.logo{flex:0 0 auto}
+.logo img{width:100%;height:auto;display:block}
+header.cover .logo{width:150px}
+nav.toc{background:var(--fond-page);border:1px solid var(--trait);border-left:5px solid var(--c-principal);
+  border-radius:0 8px 8px 0;padding:22px 28px;margin:0 0 48px;font-size:18px;color:var(--c-principal)}
+nav.toc .toc-titre{font-family:var(--police-titre);font-weight:700;font-size:24px;margin:0 0 6px}
+nav.toc .part{display:block;margin:16px 0 4px;font-family:var(--police-titre);font-weight:700;
+  font-size:19px;letter-spacing:.02em;color:var(--c-second)}
+nav.toc ol{margin:0;padding-left:26px}
+nav.toc li{margin:4px 0;padding-left:2px}
+nav.toc li::marker{color:var(--c-accent);font-weight:700}
+nav.toc a{color:var(--c-principal);text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+.parthead{margin:64px 0 12px;padding:18px 24px;border-radius:8px;background:var(--plein);
+  color:var(--sur-plein)}
+.parthead .lab{display:block;font-family:var(--police-titre);font-size:19px;font-weight:700;
+  letter-spacing:.02em;color:var(--c-vif);margin-bottom:2px}
+.parthead .titre{font-family:var(--police-titre);font-weight:700;font-size:30px;line-height:1.15}
+.parthead .ph-sub{display:block;font-size:15px;margin-top:4px;opacity:.92}
+h2{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:29px;line-height:1.2;
+  margin:52px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--c-accent)}
+h2 .num{color:var(--c-accent);margin-right:12px}
+h3{font-family:var(--police-titre);font-weight:700;color:var(--c-second);font-size:22px;
+  line-height:1.25;margin:30px 0 8px}
+h4{font-size:18px;font-weight:700;color:var(--c-principal);margin:20px 0 4px}
+p{margin:10px 0}
+strong,b{color:var(--c-principal);font-weight:700}
+a{color:var(--c-second)}
+ol{padding-left:24px;margin:10px 0}
+li{margin:5px 0}
+ul{list-style:none;padding-left:0;margin:10px 0}
+ul > li{position:relative;padding-left:1.5em}
+ul > li::before{content:var(--puce-1);position:absolute;left:.1em;top:0;color:var(--c-puce-1);
+  font-family:var(--police-puces);font-size:.9em;line-height:1.78}
+ul ul{margin:4px 0}
+ul ul > li::before{content:var(--puce-2);color:var(--c-puce-2);font-size:.85em;line-height:1.88}
+ul ul ul > li::before{content:var(--puce-3);color:var(--c-puce-3);font-size:.85em;line-height:1.88}
+ol li::marker{color:var(--c-accent);font-weight:700}
+code{font-family:var(--police-mono);font-size:.88em;background:var(--fond-libelle);color:var(--c-code);
+  padding:1px 5px;border-radius:3px;white-space:nowrap}
+pre{font-family:var(--police-mono);font-size:14px;line-height:1.45;background:var(--fond-libelle);
+  color:var(--texte);border:1px solid var(--trait);border-radius:4px;padding:12px 14px;
+  overflow-x:auto;margin:10px 0 16px}
+pre code{font-size:inherit;background:none;color:inherit;padding:0;border-radius:0;white-space:pre}
+.small{font-size:15px;color:var(--texte-second)}
+.wrap > ol:not([class]) > li{padding-left:2px}
+@media (min-width:721px){.wrap > p,.wrap > ul li,.wrap > ol li{text-align:justify;hyphens:auto}}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:auto;max-width:100%;margin:0 auto;font-size:16px}
+table.fit{table-layout:auto}
+col{width:auto !important}
+th,td{border:1px solid var(--trait);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--plein);color:var(--sur-plein);font-family:var(--police-titre);font-weight:700;
+  font-size:17px;letter-spacing:.2px}
+th.sous{font-size:15px;font-weight:400}
+td{color:var(--texte)}
+thead th:empty{background:transparent;border-top-style:hidden;border-left-style:hidden}
+td.lib,td.tot{font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.c,th.c{text-align:center}
+tr.total td{background:var(--plein);color:var(--sur-plein);font-weight:700;border-color:var(--plein)}
+.callout{margin:16px 0;border:1px solid var(--c);border-radius:6px;overflow:hidden;
+  color:var(--texte);font-size:17px;--c:var(--c-principal);--cf:var(--fond-principal);
+  --dose:var(--dose-bande-principal,12%);
+  --cfb:color-mix(in srgb,var(--c) var(--dose),var(--cf));background:var(--cf)}
+.callout .ct{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 12px;background:var(--cfb);
+  font-family:var(--police-titre);font-weight:700;font-size:17px;color:var(--c)}
+.callout .ct svg{width:22px;height:22px;flex:0 0 auto}
+.callout svg *{stroke-linecap:round !important;stroke-linejoin:round !important}
+.callout svg .plein{fill:currentColor}
+.callout svg .signe{stroke:var(--fond-page);stroke-width:2.6}
+.callout .cb{padding:10px 16px}
+.callout .cb > :first-child{margin-top:0}
+.callout .cb > :last-child{margin-bottom:0}
+.callout.piste,.callout.definition,.callout.ecart,.callout.question,.callout.attention{--dose:12%}
+.callout.piste{--c:var(--c-accent);--cf:var(--fond-accent)}
+.callout.definition{--c:var(--c-second);--cf:var(--fond-second)}
+.callout.ecart{--c:var(--c-negatif);--cf:var(--fond-negatif)}
+.callout.question{--c:var(--c-question);--cf:var(--fond-question)}
+.callout.attention{--c:var(--c-avertissement-texte);--cf:var(--fond-avertissement);
+  border-color:var(--c-avertissement)}
+.callout.court{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;background:var(--cf);
+  border-width:0 0 0 4px;border-radius:0 6px 6px 0}
+.callout.court > svg{width:22px;height:22px;flex:0 0 auto;color:var(--c)}
+.callout.court .cb{padding:0}
+.reg{margin:16px 0;padding:12px 18px;border-radius:0 6px 6px 0;background:var(--plein);
+  color:var(--sur-plein);font-weight:700;font-size:17px;border-left:4px solid var(--c-vif)}
+.reg .src{display:block;margin-top:6px;font-size:13.5px;font-weight:400;color:var(--c-vif)}
+.eqrow{display:flex;align-items:center;gap:16px;margin:18px 0;color:var(--texte)}
+.eqbody{flex:1 1 auto;min-width:0}
+.eqnum{flex:0 0 48px;text-align:right;color:var(--c-second);font-size:16px;font-weight:700}
+.formule{overflow-x:auto;padding:6px 2px}
+.formule svg{display:block;margin:0 auto}
+.formule.inline{display:inline;padding:0}
+.formule.inline svg{display:inline-block;vertical-align:middle;margin:0}
+.pastille{display:inline-block;font-family:var(--police-titre);font-weight:700;font-size:1em;
+  letter-spacing:.02em;line-height:1.15;padding:0 8px;border-radius:999px;white-space:nowrap;
+  vertical-align:baseline;border:1.5px solid currentColor}
+.pastille.ko{color:var(--c-negatif);background:var(--fond-negatif)}
+.pastille.ok{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.hyp{color:var(--c-avertissement-texte);background:var(--fond-avertissement)}
+.pastille.conv{color:var(--c-question);background:var(--fond-question)}
+.pastille.par{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.ref{color:var(--c-principal);background:var(--fond-principal)}
+.pastille.don{color:var(--c-second);background:var(--fond-second)}
+.chaine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+  margin:18px 0;padding:12px 14px;background:var(--fond-carte);border-radius:8px}
+.chaine .etape{background:var(--plein);color:var(--sur-plein);font-weight:700;font-size:15.5px;
+  border-radius:999px;padding:4px 13px;white-space:nowrap}
+.chaine .fleche{color:var(--c-accent);font-weight:700}
+figure.schema{margin:24px auto;text-align:center;max-width:min(1120px,96vw)}
+figure.schema img{display:block;margin:0 auto;max-width:100%;height:auto;
+  border:1px solid var(--trait);border-radius:6px;padding:8px;background:var(--fond-schema)}
+figure.schema-svg .cadre{overflow-x:auto;border:1px solid var(--trait);border-radius:6px;padding:8px;
+  background:var(--fond-schema)}
+figure.schema-svg svg{display:block;margin:0 auto}
+figure.schema figcaption{margin-top:8px;font-size:15px;color:var(--texte-second);text-align:center}
+figure.schema figcaption b{color:var(--c-second)}
+footer{margin-top:72px;padding-top:16px;border-top:2px solid var(--c-principal);display:flex;
+  justify-content:space-between;align-items:center;gap:16px;font-size:14px;color:var(--texte-discret)}
+footer .logo{width:110px}
+.retour-libelle{display:block;margin:14px 0 4px;font-size:15px;font-weight:600;color:var(--c-second)}
+textarea.retour{display:block;box-sizing:border-box;width:100%;min-height:64px;margin:12px 0 22px;
+  padding:9px 11px;font:inherit;font-size:16px;color:var(--texte);background:var(--fond-question);
+  border:1px solid var(--trait);border-left:4px solid var(--c-question);border-radius:6px;resize:vertical}
+textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
+.retours-barre{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:9px 14px;background:var(--fond-page);color:var(--texte);border:1px solid var(--trait);
+  border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px}
+.retours-barre .retours-compte{color:var(--texte-discret)}
+.retours-barre button{font:inherit;cursor:pointer;padding:6px 13px;border-radius:7px;
+  border:1px solid var(--trait);background:var(--fond-carte);color:var(--texte)}
+.retours-barre button.retours-valider{background:var(--plein);border-color:var(--plein);
+  color:var(--sur-plein);font-weight:600}
+#retours-statut.st-cache{color:var(--c-avertissement-texte)}
+#retours-statut.st-ok{color:var(--c-second);font-weight:600}
+#retours-statut.st-err{color:var(--c-negatif);font-weight:700}
+@media print{.retours-barre{display:none} textarea.retour{resize:none}}
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap{padding:28px 16px 64px}
+  header.cover{padding-left:16px}
+  header.cover .titre-ligne{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+  header.cover .logo{width:110px}
+  h1{font-size:32px} h2{font-size:23px} h3{font-size:19px} .parthead .titre{font-size:24px}
+  footer{flex-direction:column}
+  .formule svg{max-width:none !important}
+  .eqrow{gap:8px} .eqnum{flex-basis:30px}
+}
+@media print{
+  body{font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  h2,h3,.parthead{break-after:avoid}
+  table,figure,.callout,.reg{break-inside:avoid}
+  .parthead,th,tr.total td,.reg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.compteurs{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 26px}
+.compteur{--c:var(--c-accent);min-width:150px;padding:12px 22px 13px 18px;background:var(--fond-page);
+  border:1px solid var(--trait);border-top:4px solid var(--c);border-radius:6px}
+.compteur b{display:block;font-family:var(--police-titre);font-size:2.2em;line-height:1.05;
+  color:var(--c);font-variant-numeric:tabular-nums}
+.compteur span{display:block;margin-top:5px;font-size:15.5px;color:var(--texte)}
+.compteur.principal{--c:var(--c-principal)}
+.compteur.second{--c:var(--c-second)}
+.compteur.question{--c:var(--c-question)}
+.compteur.avertissement{--c:var(--c-avertissement-texte)}
+.compteur.negatif{--c:var(--c-negatif)}
+@media print{.compteur{break-inside:avoid}}
+.bandeau-tableau{--c:var(--c-question);display:table;max-width:100%;margin:18px auto 22px}
+.bandeau-tableau-titre{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  padding:7px 14px;border-radius:6px 6px 0 0;background:var(--c);color:var(--sur-plein)}
+.bandeau-tableau .scroll{margin:0}
+.bandeau-tableau table{margin:0}
+.bandeau-tableau.accent{--c:var(--c-accent)}
+.bandeau-tableau.second{--c:var(--c-second)}
+.bandeau-tableau.principal{--c:var(--c-principal)}
+@media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">L'échec sous R-devel qui bloquait la soumission est corrigé dans le code, un bug de predict hérité de la 2.0.0 aussi. La relecture du code R et C++ ne trouve rien de bloquant. Restent une lenteur de predict en extrapolation lointaine, à corriger avant la soumission, et deux choix à confirmer.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#ce-qui-reste-à-corriger">Ce qui reste à corriger</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+<p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>).</p>
+<h2 id="la-réponse"><span class="num">2</span>La réponse</h2>
+<p>Rien de bloquant ne reste dans le code. Trois choses séparent encore <code>dev</code> de la soumission :</p>
+<ol type="1">
+<li>corriger la lenteur de <code>predict()</code> en extrapolation lointaine (section « Ce qui reste à corriger ») ;</li>
+<li>rejouer les contrôles du CRAN sur l’archive finale, par <code>/cran-tests</code> que tu tapes toi-même ;</li>
+<li>ta validation de la promotion de <code>dev</code> vers <code>master</code>.</li>
+</ol>
+<h2 id="ce-que-laudit-a-corrigé"><span class="num">3</span>Ce que l’audit a corrigé</h2>
+<h3 id="léchec-sous-r-devel">L’échec sous R-devel</h3>
+<p>Sur <code>dev</code>, <code>test-bugs.R:123</code> échouait sous toutes les configurations R-devel du banc et sur 7 plates-formes R-hub : la matrice ajustée <code>y_hat</code> portait des noms sur ses dimensions (<code>names(dim())</code> valant <code>age</code>, <code>duration</code>), absents du bloc extrait de la prédiction, et le test compare cet attribut. Les valeurs étaient égales.</p>
+<p>Ces noms viennent des données : <code>portfolio_LTC$d</code> a un <code>dim</code> nommé. La sélection des paramètres de lissage en 2D transpose la table, puis la remet dans son sens. Sous R 4.6.2, <code>t()</code> efface les noms de <code>dim()</code> ; sous R-devel (<code>r90926</code>), <code>t()</code> les permute et les garde, comme <code>aperm()</code> l’a toujours fait. Un ajustement à paramètres fixés, qui ne transpose rien, les gardait sous toutes les versions.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Sortie d’un ajustement 2D</th>
+<th>R 4.6.2</th>
+<th>R-devel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>paramètres sélectionnés, table transposée par la sélection</td>
+<td>sans noms</td>
+<td><strong>avec noms</strong></td>
+</tr>
+<tr>
+<td>paramètres sélectionnés, table non transposée</td>
+<td>avec noms</td>
+<td>avec noms (déduit, non mesuré)</td>
+</tr>
+<tr>
+<td>paramètres fixés</td>
+<td>avec noms</td>
+<td>avec noms</td>
+</tr>
+<tr>
+<td><code>predict()</code></td>
+<td>sans noms</td>
+<td>sans noms</td>
+</tr>
+</tbody>
+</table></div>
+<p>La sortie dépendait donc du chemin de calcul autant que de la version de R : le défaut était dans le code, pas dans le test. La NEWS de R-devel n’annonce pas ce changement de <code>t()</code> (cherché : <code>t()</code>, <code>aperm</code>, <code>names(dim</code>) ; il est mesuré sur les deux versions.</p>
+<p>Correction : les matrices rendues par un ajustement 2D ne portent plus de noms sur <code>dim()</code>, quel que soit le chemin ; les noms de lignes et de colonnes sont inchangés. Un bloc de <code>test-bugs.R</code> vérifie que les quatre chemins rendent les mêmes attributs.</p>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Les matrices de sortie perdent les noms de <code>dim()</code> dans tous les cas, plutôt que de les porter dans tous les cas. Ce sens est celui de <code>predict()</code> et de l’ajustement par défaut de la 2.0.0 ; il change la sortie d’un ajustement à paramètres fixés sur des données à <code>dim</code> nommé. C’est un choix de la session : une ligne de ta part suffit s’il te convient, et l’autre sens se pose en une ligne de code.</p></div></div>
+<h3 id="un-bug-de-predict-hérité-de-la-2.0.0">Un bug de predict hérité de la 2.0.0</h3>
+<p><code>predict()</code> sur un ajustement 2D s’arrêtait sur « indice hors limites » quand les deux matrices de pénalité de la grille de prédiction ont la même taille, c’est-à-dire quand <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="181.6" height="19.9" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 136.17 14.94" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m1-figure_1">
+  <g id="m1-patch_1">
+   <path d="M 0 14.94 
+L 136.17 14.94 
+L 136.17 0 
+L 0 0 
+L 0 14.94 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m1-text_1">
+   <!-- $(q_1 + 1)\,n_1 = (q_2 + 1)\,n_2$ -->
+   <g transform="translate(0.72 10.845) scale(0.135 -0.135)">
+    <defs>
+     <path id="m1-Cmr10-28" d="M 1984 -1588 
+Q 1628 -1306 1370 -942 
+Q 1113 -578 948 -165 
+Q 784 247 703 697 
+Q 622 1147 622 1600 
+Q 622 2059 703 2509 
+Q 784 2959 951 3375 
+Q 1119 3791 1378 4153 
+Q 1638 4516 1984 4788 
+Q 1984 4800 2016 4800 
+L 2075 4800 
+Q 2094 4800 2109 4783 
+Q 2125 4766 2125 4744 
+Q 2125 4716 2113 4703 
+Q 1800 4397 1592 4047 
+Q 1384 3697 1257 3301 
+Q 1131 2906 1075 2482 
+Q 1019 2059 1019 1600 
+Q 1019 -434 2106 -1491 
+Q 2125 -1509 2125 -1544 
+Q 2125 -1559 2108 -1579 
+Q 2091 -1600 2075 -1600 
+L 2016 -1600 
+Q 1984 -1600 1984 -1588 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmr10-2b" d="M 481 1472 
+Q 428 1472 393 1512 
+Q 359 1553 359 1600 
+Q 359 1647 393 1687 
+Q 428 1728 481 1728 
+L 2363 1728 
+L 2363 3616 
+Q 2363 3666 2400 3698 
+Q 2438 3731 2491 3731 
+Q 2538 3731 2578 3698 
+Q 2619 3666 2619 3616 
+L 2619 1728 
+L 4500 1728 
+Q 4547 1728 4581 1687 
+Q 4616 1647 4616 1600 
+Q 4616 1553 4581 1512 
+Q 4547 1472 4500 1472 
+L 2619 1472 
+L 2619 -416 
+Q 2619 -466 2578 -498 
+Q 2538 -531 2491 -531 
+Q 2438 -531 2400 -498 
+Q 2363 -466 2363 -416 
+L 2363 1472 
+L 481 1472 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmr10-29" d="M 416 -1600 
+Q 359 -1600 359 -1544 
+Q 359 -1516 372 -1503 
+Q 1466 -434 1466 1600 
+Q 1466 3634 384 4691 
+Q 359 4706 359 4744 
+Q 359 4766 376 4783 
+Q 394 4800 416 4800 
+L 475 4800 
+Q 494 4800 506 4788 
+Q 966 4425 1272 3906 
+Q 1578 3388 1720 2800 
+Q 1863 2213 1863 1600 
+Q 1863 1147 1786 708 
+Q 1709 269 1542 -157 
+Q 1375 -584 1119 -945 
+Q 863 -1306 506 -1588 
+Q 494 -1600 475 -1600 
+L 416 -1600 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmmi10-6e" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1084 2828 1268 2676 
+Q 1453 2525 1453 2291 
+Q 1644 2541 1900 2684 
+Q 2156 2828 2444 2828 
+Q 2672 2828 2837 2750 
+Q 3003 2672 3095 2514 
+Q 3188 2356 3188 2138 
+Q 3188 1875 3070 1503 
+Q 2953 1131 2778 672 
+Q 2688 463 2688 288 
+Q 2688 97 2834 97 
+Q 3084 97 3251 365 
+Q 3419 634 3488 941 
+Q 3500 978 3541 978 
+L 3616 978 
+Q 3641 978 3658 962 
+Q 3675 947 3675 922 
+Q 3675 916 3669 903 
+Q 3581 541 3364 234 
+Q 3147 -72 2822 -72 
+Q 2597 -72 2437 83 
+Q 2278 238 2278 459 
+Q 2278 578 2328 709 
+Q 2409 919 2514 1209 
+Q 2619 1500 2686 1765 
+Q 2753 2031 2753 2234 
+Q 2753 2413 2679 2538 
+Q 2606 2663 2431 2663 
+Q 2197 2663 2000 2559 
+Q 1803 2456 1656 2286 
+Q 1509 2116 1388 1881 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m1-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m1-Cmr10-28"/>
+    <use xlink:href="#m1-Cmmi10-71" transform="translate(38.818359 0)"/>
+    <use xlink:href="#m1-Cmr10-31" transform="translate(83.398438 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m1-Cmr10-2b" transform="translate(142.334375 0)"/>
+    <use xlink:href="#m1-Cmr10-31" transform="translate(237.578516 0)"/>
+    <use xlink:href="#m1-Cmr10-29" transform="translate(287.578516 0)"/>
+    <use xlink:href="#m1-Cmmi10-6e" transform="translate(341.029329 0)"/>
+    <use xlink:href="#m1-Cmr10-31" transform="translate(401.039095 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m1-Cmr10-3d" transform="translate(459.975032 0)"/>
+    <use xlink:href="#m1-Cmr10-28" transform="translate(555.219173 0)"/>
+    <use xlink:href="#m1-Cmmi10-71" transform="translate(594.037532 0)"/>
+    <use xlink:href="#m1-Cmr10-32" transform="translate(638.61761 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m1-Cmr10-2b" transform="translate(697.553548 0)"/>
+    <use xlink:href="#m1-Cmr10-31" transform="translate(792.797688 0)"/>
+    <use xlink:href="#m1-Cmr10-29" transform="translate(842.797688 0)"/>
+    <use xlink:href="#m1-Cmmi10-6e" transform="translate(896.248502 0)"/>
+    <use xlink:href="#m1-Cmr10-32" transform="translate(956.258268 -17.00625) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> : par exemple <code>portfolio_LTC</code> prédit sur une grille de 30 âges par 30 durées, avec le même ordre <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="10.0" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 7.515 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m2-figure_1">
+  <g id="m2-patch_1">
+   <path d="M 0 14.505469 
+L 7.515 14.505469 
+L 7.515 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m2-text_1">
+   <!-- $q$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m2-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m2-Cmmi10-71" transform="translate(0 0.8125)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> dans les deux dimensions. <code>mapply()</code> fusionnait alors les deux matrices en une seule. Reproduit sur la 2.0.0 comme sur <code>dev</code>, corrigé et testé.</p>
+<h3 id="le-reste">Le reste</h3>
+<ul>
+<li>Code que rien ne pouvait atteindre, hérité de la 2.0.0, retiré : <code>get_omega_pos</code>, une branche 1D dans le départ de la sélection 2D, un avertissement placé après une boucle qui ne sort que sur un succès.</li>
+<li>Les tableaux à une dimension, tels que les rendent <code>tapply()</code> ou <code>table()</code>, sont acceptés comme des vecteurs : la 2.0.0 les refusait, <code>dev</code> les acceptait sans que la NEWS le dise. C’est maintenant annoncé et testé.</li>
+<li>Une faute de frappe dans l’avertissement des ordres <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m3-figure_1">
+  <g id="m3-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m3-text_1">
+   <!-- $q &gt; 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m3-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m3-Cmmi10-3e" d="M 531 -128 
+Q 531 -47 616 -6 
+L 4013 1600 
+L 594 3219 
+Q 531 3238 531 3328 
+Q 531 3372 567 3414 
+Q 603 3456 659 3456 
+Q 672 3456 709 3444 
+L 4384 1709 
+Q 4441 1681 4441 1600 
+Q 4441 1516 4366 1484 
+L 709 -244 
+Q 672 -256 659 -256 
+Q 603 -256 567 -214 
+Q 531 -172 531 -128 
+z
+" transform="scale(0.015625)"/>
+     <path id="m3-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m3-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m3-Cmmi10-3e" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m3-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> (« recommanded »).</li>
+<li>Tests ajoutés : l’affichage de <code>verbose = 1</code> et <code>2</code>, qui est le réglage par défaut et que rien n’exerçait à paramètres fixés ; un tableau de 30 cas qui atteint chaque message de refus de <code>WH()</code>, de <code>predict()</code> et d’<code>output_to_df()</code>. Le contrôle des exports roxygen ne casse plus sur une copie installée.</li>
+</ul>
+<h2 id="ce-que-la-relecture-a-validé"><span class="num">4</span>Ce que la relecture a validé</h2>
+<p>Un agent a lu de bout en bout le code modifié depuis la 2.0.0, sans l’exécuter ; ses constats ont ensuite été reproduits ici. Lus et trouvés corrects :</p>
+<ul>
+<li>la récurrence de Takahashi et ses décalages de bande, y compris les cas limites <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m4-figure_1">
+  <g id="m4-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m4-text_1">
+   <!-- $q \geq p$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m4-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m4-Cmsy10-b8" d="M 653 -878 
+Q 600 -878 565 -837 
+Q 531 -797 531 -750 
+Q 531 -697 565 -659 
+Q 600 -622 653 -622 
+L 4325 -622 
+Q 4375 -622 4408 -659 
+Q 4441 -697 4441 -750 
+Q 4441 -797 4408 -837 
+Q 4375 -878 4325 -878 
+L 653 -878 
+z
+M 531 494 
+Q 531 572 616 616 
+L 4013 2222 
+L 594 3834 
+Q 531 3863 531 3944 
+Q 531 3991 568 4031 
+Q 606 4072 659 4072 
+Q 691 4072 709 4063 
+L 4384 2328 
+Q 4441 2300 4441 2222 
+Q 4441 2144 4366 2100 
+L 709 378 
+Q 691 366 659 366 
+Q 606 366 568 403 
+Q 531 441 531 494 
+z
+" transform="scale(0.015625)"/>
+     <path id="m4-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m4-Cmmi10-71" transform="translate(0 0.375)"/>
+    <use xlink:href="#m4-Cmsy10-b8" transform="translate(62.138672 0.375)"/>
+    <use xlink:href="#m4-Cmmi10-70" transform="translate(157.382812 0.375)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> et <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="68.7" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 51.525 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m5-figure_1">
+  <g id="m5-patch_1">
+   <path d="M 0 14.505469 
+L 51.525 14.505469 
+L 51.525 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m5-text_1">
+   <!-- $p = q + 1$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m5-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m5-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m5-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m5-Cmr10-2b" d="M 481 1472 
+Q 428 1472 393 1512 
+Q 359 1553 359 1600 
+Q 359 1647 393 1687 
+Q 428 1728 481 1728 
+L 2363 1728 
+L 2363 3616 
+Q 2363 3666 2400 3698 
+Q 2438 3731 2491 3731 
+Q 2538 3731 2578 3698 
+Q 2619 3666 2619 3616 
+L 2619 1728 
+L 4500 1728 
+Q 4547 1728 4581 1687 
+Q 4616 1647 4616 1600 
+Q 4616 1553 4581 1512 
+Q 4547 1472 4500 1472 
+L 2619 1472 
+L 2619 -416 
+Q 2619 -466 2578 -498 
+Q 2538 -531 2491 -531 
+Q 2438 -531 2400 -498 
+Q 2363 -466 2363 -416 
+L 2363 1472 
+L 481 1472 
+z
+" transform="scale(0.015625)"/>
+     <path id="m5-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m5-Cmmi10-70" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m5-Cmr10-3d" transform="translate(67.851562 0.390625)"/>
+    <use xlink:href="#m5-Cmmi10-71" transform="translate(163.095703 0.390625)"/>
+    <use xlink:href="#m5-Cmr10-2b" transform="translate(225.234375 0.390625)"/>
+    <use xlink:href="#m5-Cmr10-31" transform="translate(320.478516 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> : chaque terme lu a déjà été calculé ;</li>
+<li>la variance d’extrapolation 2D en C++, équivalente à la boucle R de la 2.0.0, ordre des cellules compris ;</li>
+<li>la forme exacte du log-déterminant 1D, vérifiée à la main pour <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="73.6" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 55.17 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m6-figure_1">
+  <g id="m6-patch_1">
+   <path d="M 0 14.505469 
+L 55.17 14.505469 
+L 55.17 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m6-text_1">
+   <!-- $q = 1, 2, 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m6-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m6-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m6-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m6-Cmmi10-3b" d="M 634 -1153 
+Q 634 -1125 659 -1100 
+Q 891 -878 1019 -587 
+Q 1147 -297 1147 25 
+L 1147 103 
+Q 1044 0 891 0 
+Q 744 0 641 103 
+Q 538 206 538 353 
+Q 538 503 641 603 
+Q 744 703 891 703 
+Q 1119 703 1216 492 
+Q 1313 281 1313 25 
+Q 1313 -331 1170 -651 
+Q 1028 -972 769 -1228 
+Q 744 -1241 728 -1241 
+Q 697 -1241 665 -1212 
+Q 634 -1184 634 -1153 
+z
+" transform="scale(0.015625)"/>
+     <path id="m6-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m6-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m6-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m6-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m6-Cmr10-31" transform="translate(157.382812 0.390625)"/>
+    <use xlink:href="#m6-Cmmi10-3b" transform="translate(207.382812 0.390625)"/>
+    <use xlink:href="#m6-Cmr10-32" transform="translate(252.626953 0.390625)"/>
+    <use xlink:href="#m6-Cmmi10-3b" transform="translate(302.626953 0.390625)"/>
+    <use xlink:href="#m6-Cmr10-33" transform="translate(347.871094 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> ;</li>
+<li><strong>le stockage bande</strong> : aucune allocation dense de taille <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="19.6" height="20.8" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 14.67 15.615" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m7-figure_1">
+  <g id="m7-patch_1">
+   <path d="M 0 15.615 
+L 14.67 15.615 
+L 14.67 0 
+L 0 0 
+L 0 15.615 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m7-text_1">
+   <!-- $p^2$ -->
+   <g transform="translate(0.72 12.087422) scale(0.135 -0.135)">
+    <defs>
+     <path id="m7-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m7-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m7-Cmmi10-70" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m7-Cmr10-32" transform="translate(56.59625 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> ou <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="47.1" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 35.325 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m8-figure_1">
+  <g id="m8-patch_1">
+   <path d="M 0 14.505469 
+L 35.325 14.505469 
+L 35.325 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m8-text_1">
+   <!-- $p \times m$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m8-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m8-Cmsy10-a3" d="M 941 184 
+Q 941 234 972 275 
+L 2303 1600 
+L 972 2931 
+Q 941 2963 941 3016 
+Q 941 3063 978 3103 
+Q 1016 3144 1069 3144 
+Q 1113 3144 1166 3103 
+L 2491 1778 
+L 3809 3103 
+Q 3863 3144 3903 3144 
+Q 3956 3144 3993 3106 
+Q 4031 3069 4031 3016 
+Q 4031 2963 4000 2931 
+L 2669 1600 
+L 4000 275 
+Q 4031 234 4031 184 
+Q 4031 131 3993 93 
+Q 3956 56 3903 56 
+Q 3856 56 3809 103 
+L 2491 1422 
+L 1166 103 
+Q 1119 56 1069 56 
+Q 1016 56 978 97 
+Q 941 138 941 184 
+z
+" transform="scale(0.015625)"/>
+     <path id="m8-Cmmi10-6d" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1084 2828 1268 2676 
+Q 1453 2525 1453 2291 
+Q 1644 2541 1900 2684 
+Q 2156 2828 2444 2828 
+Q 2747 2828 2967 2673 
+Q 3188 2519 3188 2234 
+Q 3384 2513 3648 2670 
+Q 3913 2828 4225 2828 
+Q 4556 2828 4757 2648 
+Q 4959 2469 4959 2138 
+Q 4959 1875 4842 1503 
+Q 4725 1131 4550 672 
+Q 4459 450 4459 288 
+Q 4459 97 4609 97 
+Q 4859 97 5025 365 
+Q 5191 634 5259 941 
+Q 5278 978 5313 978 
+L 5388 978 
+Q 5413 978 5430 961 
+Q 5447 944 5447 922 
+Q 5447 916 5441 903 
+Q 5353 541 5136 234 
+Q 4919 -72 4594 -72 
+Q 4369 -72 4209 83 
+Q 4050 238 4050 459 
+Q 4050 572 4103 709 
+Q 4284 1191 4404 1569 
+Q 4525 1947 4525 2234 
+Q 4525 2413 4453 2538 
+Q 4381 2663 4213 2663 
+Q 3863 2663 3606 2448 
+Q 3350 2234 3163 1881 
+Q 3150 1819 3144 1784 
+L 2731 141 
+Q 2709 53 2632 -9 
+Q 2556 -72 2463 -72 
+Q 2388 -72 2330 -22 
+Q 2272 28 2272 109 
+Q 2272 147 2278 166 
+L 2688 1797 
+Q 2753 2059 2753 2234 
+Q 2753 2413 2679 2538 
+Q 2606 2663 2431 2663 
+Q 2197 2663 2000 2559 
+Q 1803 2456 1656 2286 
+Q 1509 2116 1388 1881 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m8-Cmmi10-70" transform="translate(0 0.875)"/>
+    <use xlink:href="#m8-Cmsy10-a3" transform="translate(67.851562 0.875)"/>
+    <use xlink:href="#m8-Cmmi10-6d" transform="translate(163.095703 0.875)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> hors de <code>vcov()</code> ; l’inverse sélective alloue une bande <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="82.7" height="19.9" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 62.055 14.94" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m9-figure_1">
+  <g id="m9-patch_1">
+   <path d="M 0 14.94 
+L 62.055 14.94 
+L 62.055 0 
+L 0 0 
+L 0 14.94 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m9-text_1">
+   <!-- $(q+1) \times p$ -->
+   <g transform="translate(0.72 10.845) scale(0.135 -0.135)">
+    <defs>
+     <path id="m9-Cmr10-28" d="M 1984 -1588 
+Q 1628 -1306 1370 -942 
+Q 1113 -578 948 -165 
+Q 784 247 703 697 
+Q 622 1147 622 1600 
+Q 622 2059 703 2509 
+Q 784 2959 951 3375 
+Q 1119 3791 1378 4153 
+Q 1638 4516 1984 4788 
+Q 1984 4800 2016 4800 
+L 2075 4800 
+Q 2094 4800 2109 4783 
+Q 2125 4766 2125 4744 
+Q 2125 4716 2113 4703 
+Q 1800 4397 1592 4047 
+Q 1384 3697 1257 3301 
+Q 1131 2906 1075 2482 
+Q 1019 2059 1019 1600 
+Q 1019 -434 2106 -1491 
+Q 2125 -1509 2125 -1544 
+Q 2125 -1559 2108 -1579 
+Q 2091 -1600 2075 -1600 
+L 2016 -1600 
+Q 1984 -1600 1984 -1588 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmr10-2b" d="M 481 1472 
+Q 428 1472 393 1512 
+Q 359 1553 359 1600 
+Q 359 1647 393 1687 
+Q 428 1728 481 1728 
+L 2363 1728 
+L 2363 3616 
+Q 2363 3666 2400 3698 
+Q 2438 3731 2491 3731 
+Q 2538 3731 2578 3698 
+Q 2619 3666 2619 3616 
+L 2619 1728 
+L 4500 1728 
+Q 4547 1728 4581 1687 
+Q 4616 1647 4616 1600 
+Q 4616 1553 4581 1512 
+Q 4547 1472 4500 1472 
+L 2619 1472 
+L 2619 -416 
+Q 2619 -466 2578 -498 
+Q 2538 -531 2491 -531 
+Q 2438 -531 2400 -498 
+Q 2363 -466 2363 -416 
+L 2363 1472 
+L 481 1472 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmr10-29" d="M 416 -1600 
+Q 359 -1600 359 -1544 
+Q 359 -1516 372 -1503 
+Q 1466 -434 1466 1600 
+Q 1466 3634 384 4691 
+Q 359 4706 359 4744 
+Q 359 4766 376 4783 
+Q 394 4800 416 4800 
+L 475 4800 
+Q 494 4800 506 4788 
+Q 966 4425 1272 3906 
+Q 1578 3388 1720 2800 
+Q 1863 2213 1863 1600 
+Q 1863 1147 1786 708 
+Q 1709 269 1542 -157 
+Q 1375 -584 1119 -945 
+Q 863 -1306 506 -1588 
+Q 494 -1600 475 -1600 
+L 416 -1600 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmsy10-a3" d="M 941 184 
+Q 941 234 972 275 
+L 2303 1600 
+L 972 2931 
+Q 941 2963 941 3016 
+Q 941 3063 978 3103 
+Q 1016 3144 1069 3144 
+Q 1113 3144 1166 3103 
+L 2491 1778 
+L 3809 3103 
+Q 3863 3144 3903 3144 
+Q 3956 3144 3993 3106 
+Q 4031 3069 4031 3016 
+Q 4031 2963 4000 2931 
+L 2669 1600 
+L 4000 275 
+Q 4031 234 4031 184 
+Q 4031 131 3993 93 
+Q 3956 56 3903 56 
+Q 3856 56 3809 103 
+L 2491 1422 
+L 1166 103 
+Q 1119 56 1069 56 
+Q 1016 56 978 97 
+Q 941 138 941 184 
+z
+" transform="scale(0.015625)"/>
+     <path id="m9-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m9-Cmr10-28"/>
+    <use xlink:href="#m9-Cmmi10-71" transform="translate(38.818359 0)"/>
+    <use xlink:href="#m9-Cmr10-2b" transform="translate(100.957031 0)"/>
+    <use xlink:href="#m9-Cmr10-31" transform="translate(196.201172 0)"/>
+    <use xlink:href="#m9-Cmr10-29" transform="translate(246.201172 0)"/>
+    <use xlink:href="#m9-Cmsy10-a3" transform="translate(302.578125 0)"/>
+    <use xlink:href="#m9-Cmmi10-70" transform="translate(397.822266 0)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> ;</li>
+<li>aucun test d’égalité exacte entre flottants dans le C++, aucun produit d’indices qui puisse déborder.</li>
+</ul>
+<h2 id="les-contrôles"><span class="num">5</span>Les contrôles</h2>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Contrôle</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gate du dépôt (R 4.6.2 de production, OpenBLAS)</td>
+<td>448 attentes, vert</td>
+</tr>
+<tr>
+<td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence</td>
+<td>448 attentes, 0 problème</td>
+</tr>
+<tr>
+<td>Suite sur copie installée, R 4.6.2, LAPACK de référence</td>
+<td>448 attentes, 0 problème</td>
+</tr>
+<tr>
+<td>Suite sur copie installée, R 4.6.2 de production</td>
+<td>448 attentes, 0 problème</td>
+</tr>
+<tr>
+<td>valgrind (R-hub, exécution <code>46154578957</code>)</td>
+<td>pas de verdict : toujours en cours à la clôture de l’audit</td>
+</tr>
+</tbody>
+</table></div>
+<p>La suite comptait 339 attentes à l’ouverture de l’audit (chiffre de la note des tests). Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production.</p>
+<p>Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n’ont pas été rejoués sur le code corrigé.</p>
+<h2 id="ce-qui-reste-à-corriger"><span class="num">6</span>Ce qui reste à corriger</h2>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>predict() en 2D est plus lent qu'en 2.0.0 quand l'extrapolation dépasse largement la table</div><div class="cb"><p><code>portfolio_LTC</code> (30 × 15) prédit sur une grille de 80 × 40 : <strong>3,7 s sur <code>dev</code> contre 1,65 s en 2.0.0</strong>, même R, même job, deux passes de <code>dev</code> à 3,68 et 3,70 s. La variance d’extrapolation boucle maintenant sur les cellules nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont les moins nombreuses. La correction consiste à boucler sur le plus petit des deux ensembles ; elle demande sa propre session, avec sa mesure et son test.</p></div></div>
+<h2 id="constats-laissés-en-létat"><span class="num">7</span>Constats laissés en l’état</h2>
+<p>Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de la seule lecture du code.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Constat</th>
+<th>Mesure</th>
+<th>Proposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Le refus d’un système singulier dépend de la place des poids nuls</td>
+<td>1D, 300 points, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m10-figure_1">
+  <g id="m10-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m10-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m10-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m10-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m10-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m10-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 200 poids nuls : refusé s’ils sont à la fin, accepté s’ils sont au début ; 100 ou 150 poids nuls passent dans les deux sens. La 2.0.0 acceptait les deux, avec un écart relatif de 8e-5 entre les deux sens</td>
+<td>laisser : le cas refusé est celui que la NEWS annonce, et le refus est du côté prudent</td>
+</tr>
+<tr>
+<td>Départ de la sélection 2D sur une table presque vide</td>
+<td>85 % de poids nuls : arrêt sur une erreur brute de <code>uniroot</code>, sur les deux versions</td>
+<td>laisser, ou un message explicite au prochain cycle</td>
+</tr>
+<tr>
+<td>Écart-type d’une extrapolation 1D très lointaine</td>
+<td>positions −1000 à 1100, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m11-figure_1">
+  <g id="m11-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m11-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m11-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m11-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m11-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m11-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m11-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m11-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> : écart relatif de 1,1e-5 avec <code>vcov()</code> (7e-11 en 2.0.0), aucun <code>NaN</code></td>
+<td>laisser : hors de tout usage</td>
+</tr>
+<tr>
+<td>Sélection 2D sur une table dont les derniers âges ont un poids nul</td>
+<td>5, 10 et 14 âges : <code>dev</code> ajuste, la 2.0.0 échouait au départ de l’optimiseur</td>
+<td>rien : le risque d’un refus après une sélection réussie ne s’est pas reproduit</td>
+</tr>
+<tr>
+<td>Un PIRLS revenu à son estimation de départ se déclare convergé</td>
+<td><span class="pastille hyp">non reproduit</span> : aucun cas trouvé qui épuise les divisions du pas</td>
+<td>laisser : un pas que 10 divisions n’améliorent pas est un point stationnaire à la précision de la machine</td>
+</tr>
+<tr>
+<td>En 2D, une extrapolation numériquement singulière rendrait l’erreur brute de LAPACK, là où le 1D rend un message explicite</td>
+<td><span class="pastille hyp">non reproduit</span></td>
+<td>laisser tant qu’aucun cas ne l’atteint</td>
+</tr>
+<tr>
+<td>Le test des pivots ne traite pas un poids infini</td>
+<td><span class="pastille hyp">non reproduit</span></td>
+<td>laisser</td>
+</tr>
+<tr>
+<td><code>backsolve_compact_cpp</code> ne vérifie pas la longueur de son second membre</td>
+<td><span class="pastille hyp">non reproduit</span> : tous les appels internes passent la bonne longueur, aucune entrée utilisateur ne l’atteint</td>
+<td>une garde au prochain cycle</td>
+</tr>
+<tr>
+<td>L’objet rendu par <code>predict()</code> porte deux composantes internes de plus (<code>ind_keep</code>, <code>n_tot_pred</code>)</td>
+<td>lu dans le code</td>
+<td>rien : composantes non documentées</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les colonnes <code>d</code> et <code>ec</code> qu’<code>output_to_df()</code> calcule sans les rendre restent en place, comme la note de la 2.1 l’a déjà consigné.</p>
+<h2 id="ce-qui-reste-à-décider"><span class="num">8</span>Ce qui reste à décider</h2>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Le refus d’un système singulier qui dépend de la place des poids nuls : le laisser tel quel, comme proposé, ou le rendre symétrique avant la soumission ? Le rendre symétrique rouvre la calibration du seuil que tu as validée le 28 novembre (« Oui, les deux »).</p></div></div>
+<p>La question sur les noms de <code>dim()</code> est posée plus haut. La correction de la lenteur de <code>predict()</code> ne demande pas d’arbitrage : c’est une régression contre la version publiée.</p>
+<footer><span>WH 2.0.0.9000 — branche dev — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
+
+   Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
+   les titres de section (h1, h2, h3) et les en-têtes de colonne (th) suivent la règle
+   commune de equilibrer-texte-court/scripts/equilibrage.py, appliquée par un script dans
+   la page, à la largeur de chaque écran.
+
+   Deux parties :
+   - le cœur (mots, coupeEquilibree) : copie de l'algorithme d'equilibrage.py, sans mode
+     additif. Les constantes de la règle (marque CONSTANTES ci-dessous) sont posées par
+     livrable_html.script_coupure() depuis le module Python : seul l'algorithme est
+     recopié. La copie se tient égale à l'original par
+     _preuves/equilibrage_parite_html_2026-11-07.py (Node, corpus commun) : tout
+     changement de la règle se reporte ici et se rejoue par cette preuve ;
+   - la pose dans la page : pour chaque élément que le navigateur passe à la ligne, le
+     nombre de lignes est celui du navigateur (jamais une ligne de plus, verdict du
+     2026-11-07), ou le plus petit qui tienne dans une colonne qu'un mot soudé élargit
+     (« 50 ans », revue du 2026-11-08) ; la coupe de la
+     règle à ce nombre de lignes est posée par <br>, l'élément en white-space:nowrap. Sans
+     coupe qui tienne, l'élément reste tel que le navigateur le rend. Les chaînes d'étapes (.chaine) suivent
+     la même règle, étape par étape (verdict du 2026-11-07, voir « Chaînes d'étapes » plus
+     bas). Recalculée quand la fenêtre change. */
+(function (racine) {
+'use strict';
+var FERMANTS = new Set(["!", "%", ")", ",", ".", ":", ";", "?", "]", "}", "»", "”", "…", "‰"]), FIN_DE_LIGNE = new Set(["+", "-", "/", "<", "=", ">", "±", "·", "×", "–", "—", "←", "→", "↔", "⇒", "−", "≈", "≠", "≤", "≥"]), OUVRANTS = new Set(["(", "[", "{", "«", "“"]);
+var FERMANTS_ET_FIN = new Set([...FERMANTS, ...FIN_DE_LIGNE]);
+var UNITES = new Set(["$", "Go", "Ko", "K€", "L", "M$", "Md€", "Mo", "M€", "an", "ans", "bp", "cm", "g", "h", "ha", "k$", "kg", "km", "k€", "m", "min", "mm", "ms", "pb", "pp", "pt", "px", "s", "t", "£", "°", "°C", "‰", "€"]), MOTS_OUTILS = new Set(["a", "an", "and", "at", "au", "aux", "avec", "by", "ce", "ces", "cet", "cette", "chez", "dans", "de", "des", "du", "en", "entre", "et", "for", "from", "in", "la", "le", "les", "leur", "leurs", "ne", "ni", "of", "on", "or", "ou", "par", "pour", "que", "qui", "sa", "sans", "ses", "son", "sous", "sur", "the", "to", "un", "une", "vers", "with", "à"]);
+var GROUPES = ["()", "[]", "{}", "«»", "“”"], INSECABLES = "\u00a0\u202f\u2007";
+var BANDE = 1.05, PARENTHESE = 1.2, EPS = 1e-06;
+var TRAIT_AVANT = 2, TRAIT_APRES = 3;
+var NOMBRE = new RegExp("^(?:\\(?[0-9]{1,3})$"), GROUPE = new RegExp("^(?:[0-9]{3}(?:[.,;:)]|$))");
+var CHIFFRE_FINAL = new RegExp("[0-9\u00b2\u00b3\u00b9\u2070\u2074-\u2079]$"), NUMERO = new RegExp("^(?:(?:[0-9]+(?:\\.[0-9]+)*\\.?|[A-Z][0-9]{0,2}\\.?|R[0-9]+))$");
+
+function enMinuscule(s) { return s.toLowerCase(); }
+
+// Le mot brut sans ses espaces insécables.
+function nu(x) { return [...x].filter(function (ch) { return INSECABLES.indexOf(ch) < 0; }).join(''); }
+
+function faitDe(x, signes) {
+  var y = [...nu(x)];
+  return y.length > 0 && y.every(function (ch) { return signes.has(ch); });
+}
+
+function sansFermantsFinaux(s) {
+  var c = [...s];
+  while (c.length && FERMANTS.has(c[c.length - 1])) c.pop();
+  return c.join('');
+}
+
+// Aucune coupe ne sépare les mots bruts brut[i-1] et brut[i] (equilibrage._soude).
+function soude(brut, i) {
+  var avant = brut[i - 1], apres = brut[i];
+  var a = [...nu(avant)], b = nu(apres);
+  var premier = [...b][0], dernier = a[a.length - 1];
+  if ((premier !== undefined && FERMANTS.has(premier)) || faitDe(apres, FIN_DE_LIGNE)
+      || (dernier !== undefined && OUVRANTS.has(dernier))) return true;
+  if (NOMBRE.test(avant) && GROUPE.test(apres)) return true;
+  if (CHIFFRE_FINAL.test(a.join('')) && UNITES.has(sansFermantsFinaux(b))) return true;
+  var tete = NUMERO.test(nu(brut[0]));
+  if (i === 1 && (tete || faitDe(avant, FERMANTS_ET_FIN))) return true;
+  return i === 2 && tete && faitDe(avant, FIN_DE_LIGNE);
+}
+
+function mots(texte) {
+  var brut = texte.replace(/[\n\t\v]/g, ' ').split(' ').filter(function (x) { return x; });
+  var out = [];
+  for (var i = 0; i < brut.length; i++) {
+    if (out.length && soude(brut, i)) out[out.length - 1] += ' ' + brut[i];
+    else out.push(brut[i]);
+  }
+  return out;
+}
+
+function finOutil(ligne) {
+  var x = ligne.split(' ');
+  if (x.length > 1 && UNITES.has(x[x.length - 1]) && CHIFFRE_FINAL.test(nu(x[x.length - 2]))) return false;
+  return MOTS_OUTILS.has(enMinuscule(x[x.length - 1]));
+}
+
+// Ce que pèse la règle des groupes : la plus longue ligne à deux lignes ; dès trois,
+// la plus longue plus l'écart à la plus courte, 2 max - min.
+function ecart(c, n) {
+  return n < 3 ? c.largeur : 2 * c.largeur - Math.min.apply(null, c.largeurs);
+}
+
+// Positions de coupe à l'intérieur d'un groupe fermé de GROUPES (equilibrage.dans_groupes).
+function dansGroupes(mm) {
+  var groupes = [], out = new Set();
+  GROUPES.forEach(function (paire) {
+    var o = [...paire][0], f = [...paire][1], ouvertes = [];
+    mm.forEach(function (x, k) {
+      for (var ch of x) {
+        if (ch === o) ouvertes.push(k);
+        else if (ch === f && ouvertes.length) groupes.push([ouvertes.pop(), k]);
+      }
+    });
+  });
+  groupes.forEach(function (g) { for (var k = g[0] + 1; k <= g[1]; k++) out.add(k); });
+  return out;
+}
+
+// Les mots coupés après chaque trait d'union entre deux lettres (equilibrage.morceaux) :
+// {pieces, colles}, colles[k] vrai quand le morceau k suit le k-1 sans espace. Une lettre :
+// la classe \p{L}, celle de str.isalpha.
+var LETTRE = /^\p{L}$/u;
+// Lettres d'affilée juste avant (sens -1) ou juste après (sens 1) c[k] (equilibrage._lettres).
+function lettres(c, k, sens) {
+  var n = 0;
+  for (var i = k + sens; i >= 0 && i < c.length && LETTRE.test(c[i]); i += sens) n++;
+  return n;
+}
+// Indices (en points de code) des traits d'union après lesquels le mot c (tableau de points
+// de code) peut se couper : TRAIT_AVANT lettres avant, TRAIT_APRES après (plancher).
+function traits(c) {
+  var out = [];
+  for (var k = 1; k < c.length - 1; k++) {
+    if (c[k] === '-' && lettres(c, k, -1) >= TRAIT_AVANT && lettres(c, k, 1) >= TRAIT_APRES) out.push(k);
+  }
+  return out;
+}
+function morceauxMots(mm) {
+  var pieces = [], colles = [];
+  mm.forEach(function (x) {
+    var c = [...x], a = 0;
+    traits(c).forEach(function (k) {
+      pieces.push(c.slice(a, k + 1).join('')); colles.push(a > 0); a = k + 1;
+    });
+    pieces.push(c.slice(a).join('')); colles.push(a > 0);
+  });
+  return {pieces: pieces, colles: colles};
+}
+
+// Largeur de la ligne faite des morceaux i..j-1, mesurée une fois. mesure(texte, i, j).
+function Table(mm, mesure, lim, colles) {
+  this.mots = mm; this.mesure = mesure; this.lim = lim; this.interdits = new Set(); this._w = new Map();
+  this.colles = colles;
+}
+Table.prototype.texte = function (i, j) {
+  var s = '';
+  for (var k = i; k < j; k++) s += (k === i || this.colles[k] ? '' : ' ') + this.mots[k];
+  return s;
+};
+Table.prototype.w = function (i, j) {
+  var k = i * 100003 + j;
+  if (!this._w.has(k)) this._w.set(k, +this.mesure(this.texte(i, j), i, j));
+  return this._w.get(k);
+};
+Table.prototype.tient = function (i, j) {
+  if (this.interdits.has(j) && j < this.mots.length) return false;
+  return this.lim == null || this.w(i, j) <= this.lim + EPS;
+};
+Table.prototype.coupe = function (b) {
+  var lignes = [], larg = [];
+  for (var x = 0; x < b.length - 1; x++) { lignes.push(this.texte(b[x], b[x + 1])); larg.push(this.w(b[x], b[x + 1])); }
+  return {lignes: lignes, largeurs: larg, largeur: Math.max.apply(null, larg), bornes: b.slice()};
+};
+
+// Comparaison de clés (tableaux de booléens et de nombres), dans l'ordre.
+function avant(a, b) {
+  for (var x = 0; x < a.length; x++) { var p = +a[x], q = +b[x]; if (p !== q) return p < q; }
+  return false;
+}
+
+function deuxLignes(t, m, bande) {
+  var cand = [];
+  for (var k = 1; k < m; k++) {
+    if (t.tient(0, k) && t.tient(k, m)) cand.push([k, t.w(0, k), t.w(k, m)]);
+  }
+  if (!cand.length) return null;
+  var wOpt = Math.min.apply(null, cand.map(function (c) { return Math.max(c[1], c[2]); }));
+  var kk;
+  if (bande != null) {
+    var dans = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt * bande + EPS; });
+    var cle = function (c) { return [finOutil(t.mots[c[0] - 1]), !(c[1] >= c[2] - EPS), Math.max(c[1], c[2]), c[0]]; };
+    var best = dans[0];
+    dans.forEach(function (c) { if (avant(cle(c), cle(best))) best = c; });
+    return t.coupe([0, best[0], m]);
+  }
+  var opt = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt + EPS; });
+  var mOpt = Math.max.apply(null, opt.map(function (c) { return Math.min(c[1], c[2]); }));
+  kk = Math.min.apply(null, opt.filter(function (c) { return Math.min(c[1], c[2]) >= mOpt - EPS; })
+                                .map(function (c) { return c[0]; }));
+  return t.coupe([0, kk, m]);
+}
+
+function nLignes(t, m, n) {
+  var inf = Infinity, r, i, j, v, best;
+  var A = [], B = [], S = [];
+  for (r = 0; r <= n; r++) { A.push(new Array(m + 1).fill(inf)); B.push(new Array(m + 1).fill(-inf)); S.push(new Array(m + 1).fill(false)); }
+  A[0][0] = 0;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = inf;
+    for (i = r - 1; i < j; i++) if (A[r - 1][i] < inf && t.tient(i, j)) { v = Math.max(A[r - 1][i], t.w(i, j)); if (v < best) best = v; }
+    A[r][j] = best;
+  }
+  var wOpt = A[n][m];
+  if (wOpt === inf) return null;
+  var bonne = function (i, j) { return t.tient(i, j) && t.w(i, j) <= wOpt + EPS; };
+  B[0][0] = inf;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = -inf;
+    for (i = r - 1; i < j; i++) if (B[r - 1][i] > -inf && bonne(i, j)) { v = Math.min(B[r - 1][i], t.w(i, j)); if (v > best) best = v; }
+    B[r][j] = best;
+  }
+  var mOpt = B[n][m];
+  var dansBande = function (i, j) { return bonne(i, j) && t.w(i, j) >= mOpt - EPS; };
+  S[0][m] = true;
+  for (r = 1; r <= n; r++) for (i = m - 1; i >= 0; i--) {
+    for (j = i + 1; j <= m; j++) if (S[r - 1][j] && dansBande(i, j)) { S[r][i] = true; break; }
+  }
+  var bornes = [0];
+  i = 0;
+  for (r = n; r > 1; r--) {
+    for (j = i + 1; j < m; j++) if (S[r - 1][j] && dansBande(i, j)) break;
+    bornes.push(j); i = j;
+  }
+  bornes.push(m);
+  return t.coupe(bornes);
+}
+
+// Les mots (de mots()) sur n lignes par la règle ; null si aucune coupe ne tient. Un mot
+// composé se coupe après son trait d'union sous la règle des groupes (2026-11-08) : mesure
+// reçoit les indices des morceaux (morceauxMots), bornes en rend les coupes.
+// opts : largeurMax, bande (défaut BANDE ; null : optimum simple), parenthese (défaut
+// PARENTHESE ; null : sans la règle des parenthèses, mots composés coupés librement).
+function coupeEquilibree(mm, n, mesure, opts) {
+  opts = opts || {};
+  var bande = opts.bande === undefined ? BANDE : opts.bande;
+  var parenthese = opts.parenthese === undefined ? PARENTHESE : opts.parenthese;
+  var pc = morceauxMots(mm);
+  var m = pc.pieces.length;
+  if (n < 1 || m < n) return null;
+  var t = new Table(pc.pieces, mesure, opts.largeurMax == null ? null : opts.largeurMax, pc.colles);
+  var resoudre = function (b) {
+    if (n === 1) return t.tient(0, m) ? t.coupe([0, m]) : null;
+    if (n === 2) return deuxLignes(t, m, b);
+    return nLignes(t, m, n);
+  };
+  var c = resoudre(bande);
+  var groupes = (parenthese != null && n >= 2) ? dansGroupes(t.mots) : new Set();
+  if (parenthese != null && n >= 2) pc.colles.forEach(function (c, k) { if (c) groupes.add(k); });
+  if (c !== null && groupes.size) {
+    var libre = ecart(resoudre(null), n);
+    t.interdits = groupes;
+    var entiere = resoudre(null);
+    if (entiere !== null && ecart(entiere, n) < libre * parenthese - EPS) c = resoudre(bande);
+    t.interdits = new Set();
+  }
+  return c;
+}
+
+var coeur = {mots: mots, coupeEquilibree: coupeEquilibree, finOutil: finOutil,
+             morceauxMots: morceauxMots};
+if (typeof module !== 'undefined' && module.exports) { module.exports = coeur; return; }
+
+/* ---- Pose dans la page ---- */
+
+var CIBLES = '.wrap h1, .wrap h2, .wrap h3, .wrap th';
+var ESPACE = /[ \n\t\v]+/g;   // les blancs où le navigateur peut couper (jamais l'insécable)
+
+// Mots bruts de l'élément : suites sans blanc, à travers les nœuds de texte (un numéro en
+// <span> collé au mot suivant n'a aucun point de coupe : un seul mot), scindés après chaque
+// trait d'union entre deux lettres (morceauxMots, 2026-11-08 : un fragment « colle » au
+// précédent, sans blanc). Chaque fragment garde le blanc qui le précède (nœud, début, fin),
+// pour y poser un <br>. Les traits d'union retenus sont ceux du cœur (traits), plancher compris.
+function motsBruts(el) {
+  var out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nd, colle = false;
+  while ((nd = w.nextNode())) {
+    var d = nd.data, k = 0, m;
+    ESPACE.lastIndex = 0;
+    while (k < d.length) {
+      ESPACE.lastIndex = k; m = ESPACE.exec(d);
+      var fin = m ? m.index : d.length;
+      if (fin > k) {
+        if (colle && out.length) {
+          var p = out[out.length - 1]; p.t += d.slice(k, fin); p.fn = nd; p.fb = fin; p.segs.push([nd, k, fin]);
+        } else out.push({t: d.slice(k, fin), dn: nd, da: k, fn: nd, fb: fin, blanc: null, segs: [[nd, k, fin]]});
+        colle = true;
+      }
+      if (!m) break;
+      colle = false;
+      if (out.length) out[out.length - 1].suivant = [nd, m.index, m.index + m[0].length];
+      k = m.index + m[0].length;
+    }
+  }
+  for (var i = 1; i < out.length; i++) out[i].blanc = out[i - 1].suivant || null;
+  var res = [];
+  out.forEach(function (x) {
+    // (nœud, décalage) du caractère o du mot ; fin : borne de fin d'un fragment
+    var pos = function (o, fin) {
+      for (var s of x.segs) { var L = s[2] - s[1]; if (o < L || (fin && o === L)) return [s[0], s[1] + o]; o -= L; }
+      return [x.fn, x.fb];
+    };
+    var a = 0, c = [...x.t];
+    traits(c).forEach(function (k) {
+      var e = c.slice(0, k + 1).join('').length, p0 = pos(a, false), p1 = pos(e, true);
+      res.push({t: x.t.slice(a, e), dn: p0[0], da: p0[1], fn: p1[0], fb: p1[1], blanc: a ? null : x.blanc, colle: a > 0});
+      a = e;
+    });
+    if (!a) { x.colle = false; res.push(x); return; }
+    var q = pos(a, false);
+    res.push({t: x.t.slice(a), dn: q[0], da: q[1], fn: x.fn, fb: x.fb, blanc: null, colle: true});
+  });
+  return res;
+}
+
+var RG = null;   // une seule Range : chaque Range vivante alourdit toute mutation du DOM
+function morceaux(x) {
+  if (!RG) RG = document.createRange();
+  RG.setStart(x.dn, x.da); RG.setEnd(x.fn, x.fb);
+  return [].filter.call(RG.getClientRects(), function (q) { return q.width >= 0.01; });
+}
+
+// Lecture en place, dans la mise en page que le navigateur fait de toute façon (aucun clone,
+// aucune mise en page forcée de plus) : les lignes rendues (morceaux de texte groupés par
+// leur centre vertical), la largeur de chaque mot (somme de ses morceaux : un mot coupé au
+// trait d'union en a deux) et le blanc entre deux mots voisins sur une même ligne ; un blanc
+// en fin de ligne prend la médiane des autres.
+function lire(el, bruts) {
+  var n = 0, bas = null, larg = [], l0 = [], l1 = [], g = [], d = [];
+  for (var x of bruts) {
+    var qs = morceaux(x), s = 0;
+    if (!qs.length) return null;
+    qs.forEach(function (q, k) {
+      if (bas === null || (q.top + q.bottom) / 2 > bas) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+      if (!k) l0.push(n);
+      s += q.width;
+    });
+    l1.push(n); larg.push(s); g.push(qs[0].left); d.push(qs[qs.length - 1].right);
+  }
+  var blancs = [], connus = [];
+  for (var k = 1; k < bruts.length; k++) {
+    var b = bruts[k].colle ? 0 : l1[k - 1] === l0[k] ? g[k] - d[k - 1] : null;
+    blancs.push(b); if (b !== null) connus.push(b);
+  }
+  connus.sort(function (a, b) { return a - b; });
+  var med = connus.length ? connus[connus.length >> 1] : null;
+  if (med === null) {
+    var cv = (lire.cv = lire.cv || document.createElement('canvas').getContext('2d'));
+    cv.font = getComputedStyle(el).font; med = cv.measureText(' ').width;
+  }
+  // P : sommes des mots ; B : sommes des blancs (B[k] : blancs avant les mots 1..k)
+  var P = [0], B = [0];
+  larg.forEach(function (w) { P.push(P[P.length - 1] + w); });
+  blancs.forEach(function (b) { B.push(B[B.length - 1] + (b === null ? med : b)); });
+  // plus long mot brut que le navigateur garde sur une ligne (un mot coupé au trait d'union
+  // n'en est pas : la boîte n'a pas à le contenir entier)
+  var entier = 0;
+  larg.forEach(function (w, k) { if (l0[k] === l1[k] && w > entier) entier = w; });
+  return {n: n, entier: entier, w: function (a, b) { return P[b] - P[a] + B[b - 1] - B[a]; }};
+}
+
+// Largeur exacte (getBoundingClientRect : clientWidth est arrondi au pixel). Une cellule
+// d'un tableau à bordures fusionnées ne porte que la moitié de ses bordures.
+function largeurContenu(el) {
+  var cs = getComputedStyle(el), t = el.closest('table');
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  if (/^T[HD]$/.test(el.tagName) && t && getComputedStyle(t).borderCollapse === 'collapse') bord /= 2;
+  return el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord;
+}
+
+var etats = [];   // {el, html, ws, pose}
+
+/* Chaînes d'étapes (L.chaine : pastilles .etape reliées par des flèches .fleche, en flex qui
+   passe à la ligne). Verdict du 2026-11-07 (revue chaine-etapes-2026-11-07, JOURNAL.md) :
+   une chaîne qui passe à la ligne garde le nombre de lignes du navigateur, ses étapes
+   réparties par la règle (un jeton par étape ; une étape n'est jamais coupée, la flèche reste
+   en fin de ligne) ; les chaînes empilées (éléments .chaine voisins) passent ensuite par le
+   second temps du mécanisme des listes de linkpact-powerpoint/scripts/titres.py ; une
+   chaîne dont une étape ne tient pas sur une ligne avec sa flèche reste au navigateur
+   (« ne pas y toucher »). Chaque ligne est posée en rangée flex-basis:100% (un <br> ne fait
+   rien dans un flex) : la coupe du navigateur reposée garde la hauteur au pixel. */
+var CHAINES = '.wrap .chaine';
+var TOLERANCE_ENTREE = 1.05, REDUCTION_ENTREE = 0.25;   // titres.py, tenus égaux par test_coupure.py
+var chaines = [];   // {el, html, pose}
+
+// Jetons des étapes : des lettres, ni mot-outil ni unité (jamais des chiffres : la règle
+// soude un numéro), le même découpage que mots() ; test_coupure.py en rejoue la coupe.
+var LETTRES = 'bcdefijklnopqruvwxyz';
+function jetons(m) {
+  var out = [];
+  for (var i = 0; i < m; i++) out.push(LETTRES[i % LETTRES.length].repeat(1 + Math.floor(i / LETTRES.length)));
+  return out;
+}
+
+// Lecture d'une chaîne : largeur des pastilles et des flèches, écart, place, nombre de
+// lignes du navigateur.
+function lireChaine(c) {
+  var cs = getComputedStyle(c), r = c.getBoundingClientRect();
+  if (r.width < 1) return null;
+  var et = [], fl = [], bas = null, n = 0;
+  [].forEach.call(c.children, function (x) {
+    var q = x.getBoundingClientRect();
+    if ((q.top + q.bottom) / 2 > bas || bas === null) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+    if (x.classList.contains('etape')) et.push(q.width);
+    else if (x.classList.contains('fleche')) fl.push(q.width);
+  });
+  if (et.length < 2 || fl.length !== et.length - 1) return null;
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  return {et: et, fl: fl, n: n, gap: parseFloat(cs.columnGap) || 0,
+          larg: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord};
+}
+
+// Largeur des étapes i..j-1 sur une ligne : pastilles, flèches entre elles et celle qui suit
+// la dernière quand une étape vient après, un écart entre deux éléments.
+function largeurLigne(m, i, j) {
+  var nfl = j - i - 1 + (j < m.et.length ? 1 : 0), s = 0;
+  for (var k = i; k < j; k++) s += m.et[k];
+  for (k = i; k < i + nfl; k++) s += m.fl[k];
+  return s + m.gap * (j - i + nfl - 1);
+}
+
+// La règle à n lignes : bornes [0, …, m] et largeurs, ou null (une ligne ne tient pas).
+function coupeChaine(m, n) {
+  var jj = jetons(m.et.length);
+  if (mots(jj.join(' ')).length !== jj.length) return null;
+  var c = coupeEquilibree(jj, n, function (_t, i, j) { return largeurLigne(m, i, j); },
+                          {largeurMax: m.larg + 0.5});
+  if (!c) return null;
+  var b = [0];
+  c.lignes.forEach(function (l) { b.push(b[b.length - 1] + l.split(' ').length); });
+  return {bornes: b, largeurs: c.largeurs};
+}
+
+function poserChaine(c, bornes) {
+  var items = [].slice.call(c.children), gap = getComputedStyle(c).columnGap, e = 0, b = 1, ligne = null;
+  c.textContent = '';
+  items.forEach(function (it) {
+    if (it.classList.contains('etape')) {
+      if (ligne === null || e === bornes[b]) {
+        if (ligne !== null) b++;
+        ligne = document.createElement('div');
+        ligne.className = 'chaine-ligne';
+        ligne.style.cssText = 'display:flex;flex-basis:100%;justify-content:center;align-items:center;gap:' + gap;
+        c.appendChild(ligne);
+      }
+      e++;
+    }
+    ligne.appendChild(it);
+  });
+}
+
+// Chaînes voisines (l'une sous l'autre) : un groupe pour le second temps des listes.
+function groupesChaines(lus) {
+  var gs = [];
+  lus.forEach(function (x) {
+    var g = gs[gs.length - 1];
+    if (g && g[g.length - 1].e.el.nextElementSibling === x.e.el) g.push(x); else gs.push([x]);
+  });
+  return gs;
+}
+
+function traiterChaines() {
+  // lire tout, puis poser : aucune mise en page forcée entre deux lectures
+  var lus = [], detail = [];
+  chaines.forEach(function (e) { var m = lireChaine(e.el); if (m) lus.push({e: e, m: m}); });
+  lus.forEach(function (x) {
+    var d = {etapes: x.m.et.length, n: x.m.n, issue: ''};
+    detail.push(d); x.d = d;
+    if (x.m.n < 2) {
+      x.coupe = {bornes: [0, x.m.et.length], largeurs: [largeurLigne(x.m, 0, x.m.et.length)]};
+      d.issue = 'une ligne'; return;
+    }
+    x.coupe = coupeChaine(x.m, x.m.n);
+    d.issue = x.coupe ? 'regle' : 'navigateur';   // une étape trop longue : rien ne tient
+  });
+  groupesChaines(lus).forEach(function (g) {
+    if (g.length < 2 || g.some(function (x) { return !x.coupe; })) return;
+    var ref = [];
+    g.forEach(function (x) { if (x.coupe.bornes.length > 2) ref = ref.concat(x.coupe.largeurs); });
+    if (!ref.length) return;
+    var maxRef = Math.max.apply(null, ref), cands = new Map();
+    g.forEach(function (x) {
+      if (x.coupe.bornes.length === 2 && x.coupe.largeurs[0] > TOLERANCE_ENTREE * maxRef) {
+        var c = coupeChaine(x.m, 2);
+        if (c) cands.set(x, c);
+      }
+    });
+    if (!cands.size) return;
+    var avant = Math.max.apply(null, [].concat.apply([], g.map(function (x) { return x.coupe.largeurs; })));
+    var apres = Math.max.apply(null, [].concat.apply([], g.map(function (x) {
+      return (cands.get(x) || x.coupe).largeurs; })));
+    if (apres <= (1 - REDUCTION_ENTREE) * avant) cands.forEach(function (c, x) { x.coupe = c; x.d.issue = 'liste'; });
+  });
+  var poses = 0;
+  lus.forEach(function (x) {
+    if (!x.coupe || x.coupe.bornes.length < 3) return;
+    poserChaine(x.e.el, x.coupe.bornes);
+    x.e.pose = true; poses++;
+    x.d.bornes = x.coupe.bornes;
+  });
+  return {traitees: lus.length, poses: poses, detail: detail};
+}
+
+function candidat(el) {
+  if (el.querySelector('br')) return false;            // coupe posée par l'auteur
+  var ws = getComputedStyle(el).whiteSpace;
+  return !(ws === 'nowrap' || ws === 'pre');
+}
+
+function appliquer() {
+  var t0 = performance.now();
+  // 1. Tout remettre tel que la page l'a écrit.
+  etats.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.el.style.whiteSpace = e.ws; e.pose = false; } });
+  chaines.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.pose = false; } });
+  var ch = traiterChaines();
+  // 2. Lire, sans rien écrire : lignes du navigateur, largeurs, place disponible.
+  var travail = [];
+  etats.forEach(function (e) {
+    var bruts = motsBruts(e.el);
+    if (bruts.length < 2) return;
+    var lu = lire(e.el, bruts);
+    if (!lu || lu.n < 2) return;
+    travail.push({e: e, bruts: bruts, n: lu.n, w: lu.w, entier: lu.entier, larg: largeurContenu(e.el)});
+  });
+  // 3. Couper à n lignes, poser.
+  var poses = 0, detail = [];
+  travail.forEach(function (w) {
+    var texte = w.bruts.map(function (x, i) { return (i && !x.colle ? ' ' : '') + x.t; }).join('');
+    var d = {texte: texte.slice(0, 60), n: w.n, larg: w.larg, issue: ''};
+    detail.push(d);
+    var mm = mots(texte);
+    // indice du premier fragment brut de chaque morceau de la règle
+    var pc = morceauxMots(mm), debut = [], k = 0, ok = true;
+    pc.pieces.forEach(function (x, i) {
+      if (k >= w.bruts.length || !w.bruts[k].colle !== !pc.colles[i]) ok = false;
+      debut.push(k); k += x.split(' ').length;
+    });
+    if (!ok || k !== w.bruts.length) { d.issue = 'decoupage'; return; }   // découpage différent : ne rien toucher
+    debut.push(k);
+    var mesure = function (_t, i, j) { return w.w(debut[i], debut[j]); };
+    // la place : la boîte, ou le plus long mot qui doit y tenir entier. Une colonne s'élargit
+    // à son plus long mot, celui de la règle compris (« 50 % » soudé, validé le 2026-11-07),
+    // et à sa largeur minimale a exactement sa largeur, au bruit sous-pixel près. Un titre
+    // ne s'élargit pas : seul le plus long mot que le navigateur y garde entier ; un mot que
+    // la règle soude plus large que la boîte (« température » — », 2026-11-07, la ligne
+    // poussait la boîte et la page débordait) laisse le titre au navigateur.
+    var f0 = 0;
+    var plusLong = /^T[HD]$/.test(w.e.el.tagName)
+      ? Math.max.apply(null, mm.map(function (x) {   // le mot composé entier (2026-11-08)
+        var nf = x.split(' ').length + morceauxMots([x]).pieces.length - 1, a = f0;
+        f0 += nf; return w.w(a, f0);
+      }))
+      : w.entier;
+    // Le nombre de lignes : celui du navigateur, qui remplit chaque ligne au plus juste.
+    // Mais il a compté sur les mots non soudés : une colonne qu'un mot soudé élargit
+    // (« 50 ans ») prend le plus petit nombre de lignes qui tienne, au plus le sien (revue
+    // regle-ans-groupes-2026-11-08 : « Écart | à | la | base à | 50 ans », « à » et « la »
+    // tenaient ensemble). Ailleurs, moins de lignes ne « tiendrait » que par la tolérance
+    // ou une mesure qui ignore une marge (badge en fin de titre) : mesuré, ça débordait.
+    var elargie = /^T[HD]$/.test(w.e.el.tagName) && plusLong > w.larg + 0.5;
+    var c = null;
+    for (var k = elargie ? 2 : w.n; k <= w.n && !c; k++) {
+      c = coupeEquilibree(mm, k, mesure, {largeurMax: Math.max(w.larg, plusLong) + 0.5});
+    }
+    if (!c) { d.issue = 'aucune coupe a n lignes'; return; }
+    d.k = c.lignes.length;
+    var coupes = c.bornes.slice(1, -1).map(function (b) { return debut[b]; });
+    if (coupes.some(function (x) { return !w.bruts[x].blanc && !w.bruts[x].colle; })) { d.issue = 'pas de blanc'; return; }
+    // de la fin vers le début : les positions des mots précédents restent justes. Après un
+    // trait d'union, le <br> s'insère sans rien retirer.
+    for (var x = coupes.length - 1; x >= 0; x--) {
+      var f = w.bruts[coupes[x]], b = f.blanc;
+      if (f.colle) { RG.setStart(f.dn, f.da); RG.collapse(true); }
+      else { RG.setStart(b[0], b[1]); RG.setEnd(b[0], b[2]); RG.deleteContents(); }
+      RG.insertNode(document.createElement('br'));
+    }
+    w.e.el.style.whiteSpace = 'nowrap';
+    w.e.pose = true; poses++; d.issue = 'pose';
+  });
+  racine.__coupure = {ms: performance.now() - t0, fin: performance.now(), traites: travail.length,
+                      poses: poses, detail: detail, chaines: ch};
+}
+
+function demarrer() {
+  racine.__coupureRelancer = appliquer;   // mesures et gardes
+  document.querySelectorAll(CIBLES).forEach(function (el) {
+    if (candidat(el)) etats.push({el: el, html: el.innerHTML, ws: el.style.whiteSpace, pose: false});
+  });
+  document.querySelectorAll(CHAINES).forEach(function (el) {
+    chaines.push({el: el, html: el.innerHTML, pose: false});
+  });
+  appliquer();
+  var attente = null, larg = innerWidth;
+  addEventListener('resize', function () {
+    if (innerWidth === larg) return;
+    larg = innerWidth;
+    if (attente) cancelAnimationFrame(attente);
+    attente = requestAnimationFrame(function () { attente = null; appliquer(); });
+  });
+}
+
+if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(demarrer);
+else demarrer();
+})(typeof window !== 'undefined' ? window : this);
+</script></body></html>
