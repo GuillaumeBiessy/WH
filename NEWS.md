@@ -20,6 +20,10 @@
 
 * Invalid inputs (missing, infinite or negative `d`, `ec` or `wt`, events without exposure, missing `y` on a positive weight, non-finite `lambda`, dimensions with no more than `q` points, arrays of more than two dimensions) are refused with an explicit message.
 
+* `predict()` on a 2D fit no longer fails with "subscript out of bounds" when the two penalty matrices of the prediction grid have the same size, as on a 30 x 30 grid with the same `q` in both dimensions.
+
+* One-dimensional arrays, as returned by `tapply()` or `table()`, are accepted as vectors.
+
 * `plot.WH_2d()` labels its axes as they are drawn, and titles the residuals view.
 
 * The matrices returned by a 2D fit no longer carry names on their dimensions (`names(dim())`), as those of `predict()`: names given on `dim(d)` used to be kept at fixed smoothing parameters and lost when the selection transposed the data, and R-devel keeps them on both paths. Row and column names are unchanged.

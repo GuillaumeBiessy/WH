@@ -127,6 +127,26 @@ test_that("predict adds the observed positions to newdata and handles non contig
   expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
 })
 
+test_that("2D predict handles a grid whose two compact penalties have the same size", {
+
+  # 30 x 30 grid with q = (2, 2): mapply() bound the two penalties into one matrix (2.0.0 failed too)
+  fit2 <- WH(portfolio_LTC$d, portfolio_LTC$ec, verbose = 0)
+  pred <- predict(fit2, newdata = list(age = 70:99, duration = 0:29))
+  expect_equal(dim(pred$y_pred), c(30L, 30L))
+  expect_equal(pred$y_pred[, as.character(0:14)], fit2$y_hat)
+  expect_true(all(is.finite(pred$std_y_pred)) && all(pred$std_y_pred > 0))
+  expect_equal(sqrt(diag(vcov(pred))), c(pred$std_y_pred), tolerance = 1e-8)
+})
+
+test_that("one-dimensional arrays are accepted as vectors", {
+
+  d <- portfolio_mort$d; ec <- portfolio_mort$ec
+  fit <- WH(d, ec, verbose = 0)
+  fit_arr <- WH(array(d, dimnames = list(names(d))), array(ec, dimnames = list(names(ec))), verbose = 0)
+  expect_s3_class(fit_arr, "WH_1d")
+  expect_equal(c(fit_arr$y_hat), fit$y_hat)
+})
+
 test_that("2D outputs have the same attributes whatever the path, without names on dim()", {
 
   # portfolio_LTC carries names(dim()); 2.0.0 kept them at fixed lambda and lost them when the

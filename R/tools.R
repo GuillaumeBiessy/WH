@@ -175,18 +175,6 @@ get_diagnosis <- function(dev, pen, sum_edf, n_pos, p, q, s, lambda, R, l_sat = 
              AIC = AIC, BIC = BIC, GCV = GCV, REML = REML)
 }
 
-# Update functions----
-
-get_omega_pos <- function(s, lambda_s) {
-
-  is_s_pos <- s[[1]] != 0 | s[[2]] != 0
-  lambda_s_pos <- list(lambda_s[[1]][is_s_pos], lambda_s[[2]][is_s_pos])
-  sum_lambda_s_pos <- lambda_s_pos[[1]] + lambda_s_pos[[2]]
-
-  list(lambda_s_pos[[1]] / sum_lambda_s_pos, lambda_s_pos[[2]] / sum_lambda_s_pos)
-}
-
-
 # Misc functions----
 
 check_finite_nonneg <- function(x, name) {

@@ -214,7 +214,7 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
   if (any(n_obs <= rep_len(q, dims))) stop(
     "Each dimension should contain more than q data points")
   if (any(q > 3) && verbose > 0) warning(
-    "Differences of order q > 3 are not recommanded and may cause numerical instability")
+    "Differences of order q > 3 are not recommended and may cause numerical instability")
 
   # Use the adequate function and arguments
   what <- paste("WH", method, sep = "_")
@@ -325,7 +325,8 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   ind_fit <- ind_mat[grids[[1]]$ind_fit, grids[[2]]$ind_fit]; dim(ind_fit) <- NULL
   ind_keep <- ind_mat[grids[[1]]$keep, grids[[2]]$keep]; dim(ind_keep) <- NULL
 
-  P <- mapply(create_P_compact_cpp, n_tot, object$q)
+  # SIMPLIFY = FALSE: two compact penalties of the same size would otherwise be bound into one matrix
+  P <- mapply(create_P_compact_cpp, n_tot, object$q, SIMPLIFY = FALSE)
   lambda_P <- list(object$lambda[[1]] * P[[1]], object$lambda[[2]] * P[[2]])
   P_pred <- combine_P_compact(lambda_P)
   R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_compact_lapack(inplace = TRUE)
@@ -735,11 +736,8 @@ get_valid_beta <- function(y_hat, new_y_hat, d, off, q, lambda, counter, verbose
 
     if (!valid_candidate) step_factor <- 2 * step_factor
   }
-  if (verbose > 0) {
-    if (step_factor >= halving_tr) message(paste0(
-      "PIRLS step divider reached ", halving_tr, ". Reverting to initial parameter estimate"))
-    if (!valid_candidate) warning("PIRLS failed to improve penalized deviance")
-  }
+  if (verbose > 0 && step_factor >= halving_tr) message(paste0(
+    "PIRLS step divider reached ", halving_tr, ". Reverting to initial parameter estimate"))
   list(y_hat = y_hat_candidate, new_wt = new_wt, res = res, dev = dev, RESS = RESS, pen = pen, dev_pen = dev_pen)
 }
 
@@ -923,13 +921,9 @@ WH_outer <- function(
 
   if (is.null(lambda) && dims == 2) {
 
-    diag_P <- if (dims == 1) {
-      P[nrow(P), ]
-    } else {
-      diag_P1 <- P[[1]][nrow(P[[1]]), ]
-      diag_P2 <- P[[2]][nrow(P[[2]]), ]
-      list(rep(diag_P1, n[[2]]), rep(diag_P2, each = n[[1]]))
-    }
+    diag_P1 <- P[[1]][nrow(P[[1]]), ]
+    diag_P2 <- P[[2]][nrow(P[[2]]), ]
+    diag_P <- list(rep(diag_P1, n[[2]]), rep(diag_P2, each = n[[1]]))
     if (!reg) wt <- exp(init_y_hat(d, off) + off)
     lambda <- find_starting_lambda(wt = wt, diag_P = diag_P, lambda_start_ratio)
   }
