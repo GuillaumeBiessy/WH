@@ -8,7 +8,7 @@
 
 * `predict()` now adds the observed positions to `newdata`, as documented, and handles non contiguous positions: `newdata = 100:110` used to recycle silently, and `c(40:99, 105)` returned under the label 105 the value at 100.
 
-* The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale).
+* The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale) and whatever the number of cells with a zero weight (it failed on a table with about 80 % of them or more). A selection that cannot start because the system is singular at its starting values says so, instead of stopping on the error of the optimizer.
 
 * A numerically singular penalized system is refused with an explicit error instead of being solved: with weights scaled down by 1e-15, the fitted values used to be off by 1e-2 without any message, and by 1e-20 the fit stopped on a raw LAPACK error. The test reads the Cholesky pivots and admits errors up to about 1e-3; it may refuse a fixed smoothing parameter far beyond the search interval (1e14 at unit weights), or a fit with a long run of zero weights (200 positions with `q = 3`). `predict()` does not apply this test to its extrapolation.
 
@@ -22,6 +22,10 @@
 
 * `predict()` on a 2D fit no longer fails with "subscript out of bounds" when the two penalty matrices of the prediction grid have the same size, as on a 30 x 30 grid with the same `q` in both dimensions.
 
+* A 2D extrapolation too far from the observations for double precision fails with the same explicit error as a 1D one, instead of a raw LAPACK error.
+
+* Weights of the iterative fit that overflow (starting values or exposures out of scale) are reported by an explicit error, also during a selection, instead of "missing value where TRUE/FALSE needed".
+
 * One-dimensional arrays, as returned by `tapply()` or `table()`, are accepted and give the same fit as the corresponding vector.
 
 * `plot.WH_2d()` labels its axes as they are drawn, and titles the residuals view.
@@ -32,11 +36,13 @@
 
 * Every fit carries a `convergence` component (iterations and status of the fit, evaluations and status of the selection). A warning is emitted, whatever `verbose`, when a selected smoothing parameter lies at the boundary of the search interval, when the Nelder-Mead optimizer does not converge, or when the iterative fit reaches its new cap of 200 iterations.
 
+* An iterative fit that finds no step decreasing the penalized deviance used to return its previous estimate as a converged fit, with a message under `verbose` only. It is now reported as not converged, with a warning whatever `verbose`, unless the step it refused is itself below the convergence tolerance (a step at rounding level around the optimum).
+
 ## Computational changes
 
 * The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables.
 
-* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 goes from about 20 s to under 3 s.
+* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 goes from about 20 s to under 3 s.
 
 ## Documentation
 
