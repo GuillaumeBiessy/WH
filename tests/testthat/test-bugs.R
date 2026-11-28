@@ -57,6 +57,30 @@ test_that("an evaluation whose Cholesky factorization fails does not stop the se
   expect_true(all(is.finite(fit$lambda)) && is.finite(fit$diagnosis$REML))
 })
 
+test_that("a numerically singular penalized system is refused, not solved in silence", {
+
+  # log-hazard exactly linear, fixed lambda: the smaller the weights, the closer W + lambda P to singular
+  x <- 1:30; y <- setNames(1 + 0.1 * x, x); wt <- setNames(seq(5, 50, length.out = 30), x)
+  # weights x 1e-10: accurate to 2.5e-7, accepted
+  expect_equal(WH(y = y, wt = wt * 1e-10, lambda = 1, verbose = 0)$y_hat, y, tolerance = 1e-5)
+  # weights x 1e-15: 2.0.0 returned fitted values off by 1e-2 in silence; x 1e-20: "LAPACK dpbtrf failed"
+  for (scale in c(1e-15, 1e-20)) {
+    expect_error(WH(y = y, wt = wt * scale, lambda = 1, verbose = 0), "numerically singular",
+                 class = "wh_singular_system")
+  }
+  # during a selection, a refused system scores Inf, without any warning from the optimizer
+  set.seed(1); y_noisy <- y + rnorm(30, sd = 0.05)
+  expect_no_warning(fit <- WH(y = y_noisy, wt = wt * 1e-10, verbose = 0))
+  expect_gt(fit$convergence$outer$failed_evaluations, 0)
+  expect_true(is.finite(fit$diagnosis$REML))
+
+  # a long extrapolation makes small pivots on zero weight rows only: accurate, and not refused
+  fit <- WH(portfolio_mort$d, portfolio_mort$ec, q = 3, verbose = 0)
+  expect_no_error(pred <- predict(fit, newdata = - 150:294))
+  expect_equal(pred$y_pred[names(fit$y_hat)], fit$y_hat, tolerance = 1e-4)
+})
+
+
 test_that("predict adds the observed positions to newdata and handles non contiguous positions", {
 
   fit <- WH(portfolio_mort$d, portfolio_mort$ec, verbose = 0)

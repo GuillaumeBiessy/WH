@@ -13,6 +13,16 @@ wh_edge_tol <- log(10)
 # Maximum number of PIRLS iterations (WH 2.0.0 had none: tol_dev = 0 looped forever).
 wh_max_iter <- 200
 
+# Numerically singular penalized system: a Cholesky pivot whose square falls below wh_pivot_tol * p times
+# its diagonal entry of W + lambda P, on any row: when zero weight rows close the elimination order (empty
+# corner of a 2D table), the smallest pivots fall on them (60 x 30, lambda 3.6e13: 26 p eps there, 4.5e11 p
+# eps on the weighted rows). The fitted values then carry an error of order p eps / that ratio
+# (at most 1.7 p eps / ratio, measured on 1D and 2D fits with p from 30 to 4000), so this tolerance admits
+# errors up to about 1e-3. WH 2.0.0 solved such systems in silence (regression, weights x 1e-15: fitted
+# values off by 1e-2). The ratio to the diagonal entry of the same row, not to the largest one, keeps
+# well conditioned systems with weights spread over many decades.
+wh_pivot_tol <- 1e3 * .Machine$double.eps
+
 # Model matrices----
 
 eigen_dec <- function(n, q) {
