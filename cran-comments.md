@@ -1,5 +1,7 @@
-<!-- TO CONFIRM before submission: the check results below are those expected for 3.0.0, not yet measured on
-the final tarball. Replace them by the verdicts of the final bench, then delete this comment. -->
+<!-- TO CONFIRM before submission: the check results and the test environments below are those expected for
+3.0.0, not yet measured on the final tarball (they are those of the bench run on the development version, where
+valgrind gave no verdict). Replace them by the verdicts and environments of the final bench, then delete this
+comment. -->
 
 ## R CMD check results
 
@@ -9,7 +11,7 @@ the final tarball. Replace them by the verdicts of the final bench, then delete 
 
 * Local Windows 11: R 4.6.1 and R 4.6.2 with the reference BLAS and LAPACK; R-devel with the reference BLAS and
   LAPACK, without suggested packages, with OpenBLAS 0.3.29, and with Intel oneMKL 2023.2 and 2026.2.
-* R-hub: gcc-asan, clang-asan, clang-ubsan, nold, macos-arm64, clang23, gcc16, lto, valgrind.
+* R-hub: gcc-asan, clang-asan, clang-ubsan, nold, macos-arm64, clang23, gcc16, lto.
 
 ## Reverse dependencies
 

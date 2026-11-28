@@ -46,7 +46,7 @@ This version fixes the defects found in 2.0.0, makes extrapolation accurate howe
 
 * The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables.
 
-* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 goes from about 17 s to about 3 s.
+* The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on a 100 x 40 table extended to 110 x 45 is about ten times faster than in 2.0.0.
 
 ## Documentation
 

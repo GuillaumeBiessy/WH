@@ -1,0 +1,7 @@
+WH 2.0.0 | predict 30x15 -> 80x40: 5.08 s, 2.10 s | predict 100x40 -> 110x45: 18.40 s
+WH 3.0.0 | predict 30x15 -> 80x40: 0.47 s, 0.42 s | predict 100x40 -> 110x45: 2.64 s
+WH 2.0.0 | predict 30x15 -> 80x40: 3.72 s, 2.68 s | predict 100x40 -> 110x45: 34.05 s
+WH 3.0.0 | predict 30x15 -> 80x40: 0.45 s, 0.45 s | predict 100x40 -> 110x45: 1.95 s
+WH 2.0.0 | predict 30x15 -> 80x40: 4.07 s, 3.65 s | predict 100x40 -> 110x45: 31.56 s
+WH 3.0.0 | predict 30x15 -> 80x40: 1.55 s, 1.11 s | predict 100x40 -> 110x45: 3.36 s
+BENCH DONE
