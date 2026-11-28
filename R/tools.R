@@ -370,15 +370,20 @@ find_starting_lambda <- function(wt, diag_P, lambda_start_ratio) {
       find_starting_lambda(wt, diag_P[[2]], lambda_start_ratio))
   } else {
     # The averaged share decreases, as lambda grows, from the share of observed cells (positive weight) to 0:
-    # a root exists only for a ratio below that share, and uniroot already fails slightly under it (21 %
-    # of observed cells for a ratio of 0.2). The ratio is therefore capped at half the share of observed
-    # cells: unchanged on a table with more than twice the ratio of observed cells, always solvable
-    # otherwise. The root may lie outside the default interval when weights are far from the unit scale
-    # (extendInt widens it then)
+    # a root exists only for a ratio below that share (WH 2.0.0 stopped on the error of uniroot otherwise).
+    # As in ebmcd (find_starting_lambda of R/ebmcd-fit.R), a ratio out of reach starts from the smallest
+    # lambda of the search interval: the starting values of 2.0.0 are kept wherever it found them, and the
+    # selection reaches the same optimum (dev/start-lambda/depart_ebmcd.R: REML within 4.4e-5 on
+    # portfolio_LTC with 0 to 95 % of empty cells). The root may lie outside the default interval when weights
+    # are far from the unit scale (extendInt widens it then); uniroot may also fail to bracket a root lying
+    # just under the share of observed cells (21 % of observed cells for a ratio of 0.2), the same case
     if (!any(wt > 0)) stop_singular_system()
-    lambda_start_ratio <- min(lambda_start_ratio, mean(wt > 0) / 2)
-    exp(stats::uniroot(\(x) {mean(wt / (wt + exp(x) * diag_P)) - lambda_start_ratio},
-                       interval = wh_log_lambda_interval, extendInt = "downX")$root)
+    lambda_min <- exp(wh_log_lambda_interval[[1]])
+    if (mean(wt > 0) <= lambda_start_ratio) return(lambda_min)
+    tryCatch(
+      exp(stats::uniroot(\(x) {mean(wt / (wt + exp(x) * diag_P)) - lambda_start_ratio},
+                         interval = wh_log_lambda_interval, extendInt = "downX")$root),
+      error = function(e) lambda_min)
   }
 }
 

@@ -3,7 +3,7 @@ Rblas.dll : 203776 bytes, md5 1ac857113ac6b4739a500054d7e61b04
 Rlapack.dll : 2983936 bytes, md5 9acf0cbdf3a02f9839c1abdb9cb59efc 
 test-1D.R                      37 expectations, 0 failed, 0 errors, 0 skipped
 test-2D.R                      39 expectations, 0 failed, 0 errors, 0 skipped
-test-bugs.R                   197 expectations, 0 failed, 0 errors, 0 skipped
+test-bugs.R                   211 expectations, 0 failed, 0 errors, 0 skipped
 test-convergence.R             40 expectations, 0 failed, 0 errors, 0 skipped
 test-inputs.R                  49 expectations, 0 failed, 0 errors, 0 skipped
 test-kernels.R                 25 expectations, 0 failed, 0 errors, 0 skipped
@@ -20,4 +20,4 @@ PIRLS step divider reached 1024. Reverting to initial parameter estimate
 test-methods.R                 35 expectations, 0 failed, 0 errors, 0 skipped
 test-reference.R               81 expectations, 0 failed, 0 errors, 0 skipped
 test-roxygen-exports.R         10 expectations, 0 failed, 0 errors, 0 skipped
-TOTAL 513 expectations, 0 problems
+TOTAL 527 expectations, 0 problems

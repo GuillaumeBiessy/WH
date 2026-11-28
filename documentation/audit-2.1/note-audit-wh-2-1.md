@@ -17,15 +17,13 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 Tous les défauts relevés par l'audit sont corrigés dans le code. Le dernier, l'extrapolation 1D lointaine, l'est
 par une méthode nouvelle et exacte (section « L'écart-type d'une extrapolation 1D très lointaine ») ; sa mesure a fait
-apparaître en 2D un défaut de même nature, plus faible, hérité de la 2.0.0. Cinq choses séparent donc `dev` de la soumission :
+apparaître en 2D un défaut de même nature, plus faible, hérité de la 2.0.0. Quatre choses séparent donc `dev` de la soumission :
 
 1. ta décision sur l'extrapolation 2D lointaine (section « Ce qui reste à décider ») ;
-2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (section « Ce qui reste à
-   décider ») ;
-3. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
+2. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
    NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
-4. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
-5. ta validation de la promotion de `dev` vers `master`.
+3. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
+4. ta validation de la promotion de `dev` vers `master`.
 
 ## Ce que l'audit a corrigé
 
@@ -69,7 +67,7 @@ L'audit avait relevé que l'écart-type des positions extrapolées loin des donn
 demandé le 28 novembre un calcul exact (« Pour le point 8 je pense que l'on veut un calcul exact »). Une résolution
 dense par QR du problème, prise pour référence, a montré que le défaut était plus large : `predict()` résolvait le
 système pénalisé étendu aux positions nouvelles, dont le conditionnement croît avec leur nombre, et `vcov()` comme
-la 2.0.0 reposaient sur le même calcul. À $q = 3$, paramètre de lissage sélectionné, 1 000 positions au-delà de
+la 2.0.0 reposaient sur le même calcul. À $q = 3$, paramètre de lissage sélectionné, 1 000 positions au-delà de
 `portfolio_mort`, les **valeurs** extrapolées elles-mêmes étaient fausses de 1 à 2,4 fois leur taille, leurs
 écarts-types de 68 %, et les valeurs rendues sur les positions observées s'écartaient de l'ajustement de 5e-4.
 
@@ -93,7 +91,7 @@ qui se cumule vers le haut : $x_{t+1} = U x_t + \mathbf{1}\,\varepsilon$, avec $
 
 Aucun système n'est plus résolu sur les positions nouvelles : le coût est linéaire en leur nombre,
 $O((n + m)\,q^2)$, en stockage bande. Le refus d'une extrapolation 1D « trop lointaine pour la double précision »
-n'a plus d'objet et disparaît : `dev` refusait encore 50 000 positions à $q = 2$.
+n'a plus d'objet et disparaît : `dev` refusait encore 50 000 positions à $q = 2$.
 
 **Les mesures**, contre deux QR denses du problème augmenté (celle de LINPACK et celle, pivotée, de LAPACK), écart
 relatif maximal sur les positions extrapolées, R 4.6.2 de production. Après correction, chaque écart est de l'ordre
@@ -101,13 +99,13 @@ de celui des deux QR entre elles : c'est le bruit de la référence.
 
 | Cas (`portfolio_mort`) | 2.0.0 | `dev` avant | `dev` après | écart des deux QR entre elles |
 |---|--:|--:|--:|--:|
-| $q = 3$, λ sélectionné, 1 000 positions à gauche : valeurs | 1,0 | 0,98 | 1,8e-10 | 9,6e-11 |
+| $q = 3$, λ sélectionné, 1 000 positions à gauche : valeurs | 1,0 | 0,98 | 1,8e-10 | 9,6e-11 |
 | même cas, écarts-types | 0,68 | 0,65 | 6,3e-10 | 6,5e-10 |
-| $q = 3$, λ sélectionné, 1 000 positions à droite : valeurs | 2,3 | 2,2 | 9,1e-9 | 7,7e-9 |
+| $q = 3$, λ sélectionné, 1 000 positions à droite : valeurs | 2,3 | 2,2 | 9,1e-9 | 7,7e-9 |
 | même cas, écarts-types | 0,67 | 0,65 | 1,1e-9 | 1,1e-9 |
-| $q = 2$, λ sélectionné, 2 000 positions à droite : valeurs / écarts-types | 2,3e-3 / 2,6e-4 | 2,2e-3 / 2,5e-4 | 5,5e-11 / 6,7e-12 | 2,7e-11 / 5,9e-12 |
-| `vcov()`, régression, $q = 3$, 1 000 positions de chaque côté (écart maximal rapporté au plus grand terme) | 3,3 | 3,3 | 2,0e-9 | — |
-| `predict()`, $q = 3$, 50 000 positions | 10,5 s | 0,06 s | 0,06 s | — |
+| $q = 2$, λ sélectionné, 2 000 positions à droite : valeurs / écarts-types | 2,3e-3 / 2,6e-4 | 2,2e-3 / 2,5e-4 | 5,5e-11 / 6,7e-12 | 2,7e-11 / 5,9e-12 |
+| `vcov()`, régression, $q = 3$, 1 000 positions de chaque côté (écart maximal rapporté au plus grand terme) | 3,3 | 3,3 | 2,0e-9 | — |
+| `predict()`, $q = 3$, 50 000 positions | 10,5 s | 0,06 s | 0,06 s | — |
 
 À $\lambda = 10^3$ fixé, $q = 2$, les valeurs extrapolées s'écartent de la QR de 1,4e-8 : ce n'est pas un défaut
 de calcul. Le PIRLS rend une estimation qui diffère de 9e-10 de la solution exacte de son dernier système, que la
@@ -209,8 +207,27 @@ du paquet) et `dev/pivot-tol/regle_symetrique.R`, sorties dans `dev/pivot-tol/re
 Quand aucune division du pas ne fait baisser la déviance pénalisée, l'ajustement itératif revenait à son
 estimation précédente, le disait sous `verbose` seulement, et se déclarait convergé. Il s'arrête désormais là, se
 déclare non convergé et avertit quel que soit `verbose`, conformément à ta décision du 26 octobre sur les
-avertissements de convergence, **sauf** quand le pas refusé est lui-même à l'arrondi (voir « Ce qui reste à
-décider »).
+avertissements de convergence, **sauf** quand le pas refusé est lui-même à l'arrondi. Sur les 1 229 pas des
+34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de 1e-16 à 1e-14 en
+relatif : des pas à l'arrondi autour de l'optimum, sur lesquels un avertissement aurait sonné à tort. L'ajustement
+reste donc convergé si la hausse refusée est sous la tolérance de convergence. Tu as confirmé ce réglage le
+28 novembre (« ok »).
+
+### Le départ de la sélection 2D sur une table à cellules vides
+
+La sélection 2D part du $\lambda$ pour lequel la part moyenne de chaque observation dans sa propre valeur lissée
+vaut `lambda_start_ratio` (0,2). Les cellules vides comptent pour 0 dans cette moyenne, qui ne dépasse donc jamais
+la part de cellules observées : sous 20 % de cellules observées, ce $\lambda$ n'existe pas, et la 2.0.0 s'arrêtait
+sur l'erreur d'`uniroot`. Comme dans ebmcd, la sélection part alors du plus petit $\lambda$ de l'intervalle de
+recherche ($10^{-6}$) ; ailleurs, le départ est celui de la 2.0.0. Tu as retenu cette règle le 28 novembre
+(« Repli d'ebmcd, ratio 0,2 »), à la place d'un plafond de la part visée qui déplaçait le départ entre 20 et 40 %
+de cellules observées.
+
+Le départ ne change que le chemin de l'optimiseur : sur `portfolio_LTC` vidé de 0 à 95 % de ses cellules, en
+régression et en Poisson, le plafond et le repli atteignent le même optimum (REML à 4,4e-5 près, degrés de liberté
+à 0,011 près). Sous 20 % de cellules observées, le repli coûte 3 à 5 évaluations refusées comme singulières ; à
+95 % de cellules vides en Poisson, il converge en 93 évaluations, là où le plafond s'arrêtait non convergé après
+321. Mesure : `dev/start-lambda/depart_ebmcd.R`.
 
 ### Le reste
 
@@ -242,12 +259,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte comprise | 526 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolation 1D exacte comprise | 526 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte comprise | 526 attentes, 0 problème |
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), règle (a) comprise | 513 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
@@ -292,21 +306,4 @@ plus un prolongement colonne par colonne. Il faudrait donc instruire une méthod
 ::: question
 L'extrapolation 2D lointaine : faut-il instruire sa correction avant la soumission de la 2.1, ou la laisser en
 l'état, l'écart documenté dans la NEWS ?
-:::
-
-### Deux réglages à confirmer d'une ligne
-
-- **Le PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est à l'arrondi.** Sur les
-  1 229 pas des 34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de
-  1e-16 à 1e-14 en relatif : des pas à l'arrondi autour de l'optimum. Un avertissement sur chaque retour aurait sonné
-  à tort sur ces ajustements. La règle retenue : convergé si la hausse refusée est sous la tolérance de convergence,
-  non convergé avec avertissement sinon.
-- **Le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées.** Moyenner sur
-  les seules cellules observées déplaçait le départ de toutes les sélections 2D à cellules vides, et donc leurs
-  paramètres sélectionnés (écarts de 0,006 à 0,026 degré de liberté sur les ajustements de référence). Le plafond
-  laisse le départ de la 2.0.0 inchangé dès que 40 % des cellules sont observées.
-
-::: question
-Confirmes-tu ces deux réglages : un PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est
-à l'arrondi, et le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées ?
 :::
