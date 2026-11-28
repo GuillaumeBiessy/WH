@@ -1,0 +1,8 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 
+
+milliseconds per call; ratio = selected inverse / Cholesky
+1D p = 300,  q = 2         band   2 | Cholesky    0.021 ms | selected inverse    0.013 ms | ratio   0.6
+1D p = 3000, q = 3         band   3 | Cholesky    0.488 ms | selected inverse    0.118 ms | ratio   0.2
+2D 15 x 30,  q = (2, 2)    band  30 | Cholesky    0.211 ms | selected inverse    1.761 ms | ratio   8.3
+2D 40 x 100, q = (2, 2)    band  80 | Cholesky    6.410 ms | selected inverse   96.667 ms | ratio  15.1
+2D 60 x 100, q = (2, 2)    band 120 | Cholesky   15.152 ms | selected inverse  510.000 ms | ratio  33.7
