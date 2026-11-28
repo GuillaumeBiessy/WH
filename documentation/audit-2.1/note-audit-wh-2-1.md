@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, sauf un : l'écart-type d'une extrapolation 1D lointaine, faux aussi en 2.0.0, dont la refonte part dans une session séparée. La suite passe sous R-devel et sous la LAPACK de référence."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut du même ordre, plus faible : sa correction attend ta décision."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -15,10 +15,11 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 ## La réponse
 
-Un défaut reste dans le code : l'écart-type d'une extrapolation 1D lointaine (section « Ce qui reste ouvert »).
-Cinq choses séparent donc `dev` de la soumission :
+Tous les défauts relevés par l'audit sont corrigés dans le code. Le dernier, l'extrapolation 1D lointaine, l'est
+par une méthode nouvelle et exacte (section « L'écart-type d'une extrapolation 1D très lointaine ») ; sa mesure a fait
+apparaître un défaut du même ordre en 2D, plus faible. Cinq choses séparent donc `dev` de la soumission :
 
-1. la refonte de cet écart-type, confiée à une session séparée ;
+1. ta décision sur l'extrapolation 2D lointaine (section « Ce qui reste à décider ») ;
 2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (section « Ce qui reste à
    décider ») ;
 3. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
@@ -61,6 +62,78 @@ attributs.
 grille de prédiction ont la même taille, c'est-à-dire quand $(q_1 + 1)\,n_1 = (q_2 + 1)\,n_2$ : par exemple
 `portfolio_LTC` prédit sur une grille de 30 âges par 30 durées, avec le même ordre $q$ dans les deux dimensions.
 `mapply()` fusionnait alors les deux matrices en une seule. Reproduit sur la 2.0.0 comme sur `dev`, corrigé et testé.
+
+### L'écart-type d'une extrapolation 1D très lointaine
+
+L'audit avait relevé que l'écart-type des positions extrapolées loin des données s'écartait de `vcov()`. Tu as
+demandé le 28 novembre un calcul exact (« Pour le point 8 je pense que l'on veut un calcul exact »). Une résolution
+dense par QR du problème, prise pour référence, a montré que le défaut était plus large : `predict()` résolvait le
+système pénalisé étendu aux positions nouvelles, dont le conditionnement croît avec leur nombre, et `vcov()` comme
+la 2.0.0 reposaient sur le même calcul. À $q = 3$, paramètre de lissage sélectionné, 1 000 positions au-delà de
+`portfolio_mort`, les **valeurs** extrapolées elles-mêmes étaient fausses de 1 à 2,4 fois leur taille, leurs
+écarts-types de 68 %, et les valeurs rendues sur les positions observées s'écartaient de l'ajustement de 5e-4.
+
+**La méthode.** Au-delà de la dernière position observée, la loi a posteriori du lissage est une marche aléatoire
+d'ordre $q$ partant du bord. On suit l'état $x_t = (y_t, \nabla y_t, \dots, \nabla^{q-1} y_t)$, la valeur et ses
+différences arrière ; chaque pas ajoute à la différence d'ordre $q - 1$ une innovation de variance $1 / \lambda$,
+qui se cumule vers le haut : $x_{t+1} = U x_t + \mathbf{1}\,\varepsilon$, avec $U$ triangulaire supérieure de uns.
+
+- La valeur prolonge l'ajustement par un polynôme de degré $q - 1$ :
+  $y_{n+t} = \sum_{l=1}^{q} \binom{t + l - 2}{l - 1} \nabla^{l-1} y_n$.
+- La covariance de l'état au bord vaut $T' A^{-1} T = G' G$, avec $G = R^{-T} T$, où $T$ porte les coefficients
+  des différences et $R$ est le facteur de Cholesky de l'ajustement : $T$ ne vit que sur les $q$ dernières lignes,
+  $G$ aussi, et seul le dernier bloc $q \times q$ de $R$ intervient.
+- La variance au pas $t$ s'écrit en forme close :
+  $a_t' C\, a_t + \frac{1}{\lambda} \sum_{j=0}^{t-1} \binom{j + q - 1}{q - 1}^2$, où $a_t$ est le vecteur des
+  coefficients binomiaux de la valeur, identique à la marche itérée $C \leftarrow U C U' + \mathbf{1}\mathbf{1}' / \lambda$.
+- Le bord gauche est le bord droit de la série retournée, dont la pénalité est la même : une factorisation bande
+  de plus, de la taille des données.
+- Sur les positions observées, `predict()` rend l'ajustement lui-même. `vcov()` reconstruit la covariance entière,
+  blocs observé, croisé et extrapolé, à partir des mêmes éléments ; c'est le seul calcul dense, comme avant.
+
+Aucun système n'est plus résolu sur les positions nouvelles : le coût est linéaire en leur nombre,
+$O((n + m)\,q^2)$, en stockage bande. Le refus d'une extrapolation 1D « trop lointaine pour la double précision »
+n'a plus d'objet et disparaît : `dev` refusait encore 50 000 positions à $q = 2$.
+
+**Les mesures**, contre deux QR denses du problème augmenté (celle de LINPACK et celle, pivotée, de LAPACK), écart
+relatif maximal sur les positions extrapolées, R 4.6.2 de production. Après correction, chaque écart est de l'ordre
+de celui des deux QR entre elles : c'est le bruit de la référence.
+
+| Cas (`portfolio_mort`) | 2.0.0 | `dev` avant | `dev` après | écart des deux QR entre elles |
+|---|--:|--:|--:|--:|
+| $q = 3$, λ sélectionné, 1 000 positions à gauche : valeurs | 1,0 | 0,98 | 1,8e-10 | 9,6e-11 |
+| même cas, écarts-types | 0,68 | 0,65 | 6,3e-10 | 6,5e-10 |
+| $q = 3$, λ sélectionné, 1 000 positions à droite : valeurs | 2,3 | 2,2 | 9,1e-9 | 7,7e-9 |
+| même cas, écarts-types | 0,67 | 0,65 | 1,1e-9 | 1,1e-9 |
+| $q = 2$, λ sélectionné, 2 000 positions à droite : valeurs / écarts-types | 2,3e-3 / 2,6e-4 | 2,2e-3 / 2,5e-4 | 5,5e-11 / 6,7e-12 | 2,7e-11 / 5,9e-12 |
+| `vcov()`, régression, $q = 3$, 1 000 positions de chaque côté (écart maximal rapporté au plus grand terme) | 3,3 | 3,3 | 2,0e-9 | — |
+| `predict()`, $q = 3$, 50 000 positions | 10,5 s | 0,06 s | 0,06 s | — |
+
+À $\lambda = 10^3$ fixé, $q = 2$, les valeurs extrapolées s'écartent de la QR de 1,4e-8 : ce n'est pas un défaut
+de calcul. Le PIRLS rend une estimation qui diffère de 9e-10 de la solution exacte de son dernier système, que la
+QR prolonge ; `predict()` prolonge l'estimation rendue, celle qu'affichent `print()` et `plot()`.
+
+Le brief de la correction demandait de calculer l'état au bord sans soustraire de valeurs voisines. Mesuré : l'état
+tiré des différences de l'ajustement et l'état tiré de $G' R^{-T} \,(\text{second membre})$, qui n'en soustrait
+aucune, s'accordent de 2e-13 à 2,7e-10, hors le cas du PIRLS ci-dessus ; les différences ont été gardées parce qu'elles prolongent l'estimation
+rendue. Les tests confrontent valeurs, écarts-types et `vcov()` à la QR de LINPACK écrite en base R dans le test,
+avec une tolérance de 1e-8 : la QR pivotée de LAPACK s'écarte elle-même de 8e-8 sur des valeurs prolongées des
+deux côtés à la fois. Mesures : `dev/audit/point8_predict_qr.R` et `point8_marche_prototype.R`, sorties dans
+`dev/audit/resultats/`.
+
+**Et en 2D.** La même mesure, contre une référence dense écrite pour le 2D, révèle un défaut du même ordre, plus
+faible (section « Ce qui reste à décider »). En 2D, la prédiction garde l'ajustement observé et extrapole
+conditionnellement à lui : la référence est donc la loi conditionnelle des cellules nouvelles, calculée par QR de la
+pénalité restreinte à elles. Calibrée sur une petite extension (10 âges et 5 durées de plus : 1,8e-10), elle donne :
+
+| `portfolio_LTC` (30 × 15) | valeurs | écarts-types | écart des deux QR entre elles (valeurs) |
+|---|--:|--:|--:|
+| $q = 2$, λ sélectionné, 40 âges de plus | 5,0e-9 | 4,1e-11 | 7,6e-12 |
+| $q = 2$, λ sélectionné, 30 durées de plus | 1,2e-5 | 1,0e-8 | 8,0e-9 |
+| $q = 3$, λ sélectionné, 30 durées de plus | 2,1e-3 | 1,1e-5 | 1,6e-8 |
+| $q = 3$, λ sélectionné, 25 âges et 15 durées de plus | 6,7e-4 | 8,9e-7 | 2,6e-9 |
+
+Mesure : `dev/audit/point8_2d_conditionnel.R`. Rien n'a été changé en 2D.
 
 ### predict() en 2D, quand l'extrapolation dépasse largement la table
 
@@ -126,7 +199,7 @@ du paquet) et `dev/pivot-tol/regle_symetrique.R`, sorties dans `dev/pivot-tol/re
 |---|---|---|
 | Sélection 2D sur une table presque vide (79 % de poids nuls et plus) | erreur brute d'`uniroot` (aussi en 2.0.0) | la sélection démarre ; aucune cellule observée : message explicite |
 | Système singulier aux valeurs de départ de la sélection 2D | erreur brute d'`optim` | message de WH ; poids sur une seule ligne : tendance non déterminée (section précédente) |
-| Extrapolation 2D trop lointaine pour la double précision | erreur brute de LAPACK | même message qu'en 1D |
+| Extrapolation 2D trop lointaine pour la double précision | erreur brute de LAPACK | message explicite ; en 1D, l'extrapolation ne résout plus aucun système et n'est plus refusée |
 | Poids de l'ajustement itératif qui débordent (départ ou expositions hors d'échelle) | « valeur manquante là où TRUE / FALSE est requis », y compris pendant une sélection | message explicite |
 | Second membre de mauvaise longueur dans la résolution bande (interne) | écriture sans contrôle | refus |
 
@@ -168,6 +241,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte comprise | 526 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolation 1D exacte comprise | 526 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte comprise | 526 attentes, 0 problème |
 | Gate du dépôt (R 4.6.2 de production, OpenBLAS), règle (a) comprise | 513 attentes, vert |
 | Suite sur copie installée, R-devel `r90926`, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
@@ -186,7 +262,7 @@ pas été rejoués sur le code corrigé.
 | Constat | Mesure | Sort |
 |---|---|---|
 | Sélection 2D sur une table dont les derniers âges ont un poids nul | 5, 10 et 14 âges : `dev` ajuste, la 2.0.0 échouait au départ de l'optimiseur | rien à corriger |
-| L'objet rendu par `predict()` porte deux composantes internes de plus (`ind_keep`, `n_tot_pred`) | lu dans le code | rien : composantes non documentées |
+| L'objet rendu par `predict()` porte des composantes internes de plus (`ind_keep` ; `n_tot_pred` en 2D, `n_pred` en 1D, qui remplace `R_pred`) | lu dans le code | rien : composantes non documentées |
 
 ## Le sort des gestes proposés par la note des tests
 
@@ -200,26 +276,22 @@ pas été rejoués sur le code corrigé.
 | 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans six autres dépôts : correction lancée dans ebmcd, Linkplots et seriatim (aboutissement non vérifié ici), pas encore dans les trois autres |
 | 6. Tourner sous une LAPACK de référence | fait par `dev/test_installed.R`, à lancer à la main avant un atterrissage qui touche l'algèbre : le gate du dépôt ne l'appelle pas |
 
-## Ce qui reste ouvert
-
-### L'écart-type d'une extrapolation 1D lointaine
-
-L'audit avait relevé que l'écart-type des positions extrapolées loin des données s'écartait de `vcov()` (1,7e-6 à
-2,3e-5 en relatif, sur `portfolio_mort`, $q = 3$), là où la 2.0.0 restait sous 1e-10. Tu as demandé le
-28 novembre un calcul exact (« Pour le point 8 je pense que l'on veut un calcul exact »). Le calcul ligne par ligne
-préparé pour cela s'accordait avec `vcov()` à 3e-10 près ; mais une résolution dense par QR du problème a montré
-ensuite que `vcov()` lui-même est faux sur une extrapolation lointaine : à $q = 3$, paramètre de lissage
-sélectionné, 1 000 positions extrapolées, `vcov()` et ce calcul se trompent de 65 % sur les positions extrapolées et
-de 5e-3 sur les positions observées. La 2.0.0 repose sur le même calcul : son accord à 7e-11 avec `vcov()` était
-l'accord de deux calculs faux.
-
-Ce candidat n'est donc pas intégré, et `predict()` en 1D reste tel que l'audit l'a trouvé. La correction, une
-extrapolation conduite comme une marche aléatoire d'ordre $q$ partant du bord des données (4e-11 contre la
-référence QR sur le même cas), est confiée à une session séparée. Non mesuré à ce stade : la précision des valeurs
-extrapolées elles-mêmes et le cas 2D. Mesure : `dev/audit/point8_reference_qr.R`, sur la branche
-`claude/wh21-point8`.
-
 ## Ce qui reste à décider
+
+### L'extrapolation 2D lointaine
+
+Mesurée contre sa référence dense (section « L'écart-type d'une extrapolation 1D très lointaine »), l'extrapolation
+2D se dégrade avec la distance à la table et avec $q$ : à $q = 3$, paramètre sélectionné, 30 durées ajoutées à
+`portfolio_LTC`, les valeurs s'écartent de 2,1e-3 et les écarts-types de 1,1e-5 ; à $q = 2$, de 1,2e-5 et 1e-8. La
+2.0.0 calcule de la même façon. La cause probable, non vérifiée, est celle du 1D : la factorisation de la pénalité
+restreinte aux cellules nouvelles, dont le conditionnement croît avec leur nombre. Le remède du 1D ne se transpose
+pas tel quel : en 2D, les cellules nouvelles d'une même ligne se pénalisent entre elles, et l'extrapolation n'est
+plus un prolongement colonne par colonne. Il faudrait donc instruire une méthode, puis la mesurer comme le 1D.
+
+::: question
+L'extrapolation 2D lointaine : faut-il instruire sa correction avant la soumission de la 2.1, ou la laisser en
+l'état, l'écart documenté dans la NEWS ?
+:::
 
 ### Deux réglages à confirmer d'une ligne
 
