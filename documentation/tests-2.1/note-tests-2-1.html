@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN</title><style>@font-face{font-family:"LP Titre";font-weight:700;
+  src:local("Tw Cen MT Condensed Extra Bold"),local("TwCenMT-CondensedExtraBold")}
+:root{
+  --c-principal:#00225D; --c-accent:#008851; --c-second:#007194; --c-negatif:#940071;
+  --c-question:#245FDD; --c-avertissement:#ED7F10; --c-avertissement-texte:#A65A0B;
+  --c-vif:#00E3A6; --c-code:#940071; --texte-discret:#8C8E91;
+  --plein:#00225D; --sur-plein:#FFFFFF; --fond-page:#FFFFFF; --texte:#00225D; --texte-fort:#000000;
+  --texte-second:#5F6368; --trait:#D0D0D0; --fond-libelle:#F2F2F2; --fond-carte:#F4F6F9;
+  --fond-accent:#E8F4EE; --fond-avertissement:#FDF1E6; --fond-second:#E6F1F4;
+  --fond-negatif:#F6EAF3; --fond-question:#E9EFFC; --fond-principal:#EEF0F5;
+  --fond-schema:#FFFFFF;
+  --dose-bande-principal:30%;
+  --police-titre:"LP Titre","Tw Cen MT Condensed","Arial Narrow",sans-serif;
+  --police-corps:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --police-mono:Consolas,"Cascadia Mono","Courier New",monospace;
+  --puce-1:"➤"; --puce-2:"★"; --puce-3:"❖";
+  --c-puce-1:#008851; --c-puce-2:#007194; --c-puce-3:#940071;
+  --police-puces:"Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--fond-page);color:var(--texte);font-family:var(--police-corps);font-size:18px;
+  line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding:48px 32px 88px}
+header.cover{border-left:5px solid var(--c-accent);padding:6px 0 6px 24px;margin-bottom:36px}
+header.cover .titre-ligne{display:flex;justify-content:space-between;align-items:center;gap:32px;
+  margin:0 0 10px}
+header.cover .kicker{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  letter-spacing:.02em;color:var(--c-second);margin-bottom:4px}
+h1{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:42px;
+  line-height:1.08;margin:0 0 10px;letter-spacing:.2px;text-wrap:balance}
+header.cover h1{margin:0}
+header.cover .lede{color:var(--texte);font-size:19.5px;line-height:1.5;max-width:860px;margin:0}
+header.cover .meta{color:var(--texte-discret);font-size:13.5px;margin-top:12px}
+.logo{flex:0 0 auto}
+.logo img{width:100%;height:auto;display:block}
+header.cover .logo{width:150px}
+nav.toc{background:var(--fond-page);border:1px solid var(--trait);border-left:5px solid var(--c-principal);
+  border-radius:0 8px 8px 0;padding:22px 28px;margin:0 0 48px;font-size:18px;color:var(--c-principal)}
+nav.toc .toc-titre{font-family:var(--police-titre);font-weight:700;font-size:24px;margin:0 0 6px}
+nav.toc .part{display:block;margin:16px 0 4px;font-family:var(--police-titre);font-weight:700;
+  font-size:19px;letter-spacing:.02em;color:var(--c-second)}
+nav.toc ol{margin:0;padding-left:26px}
+nav.toc li{margin:4px 0;padding-left:2px}
+nav.toc li::marker{color:var(--c-accent);font-weight:700}
+nav.toc a{color:var(--c-principal);text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+.parthead{margin:64px 0 12px;padding:18px 24px;border-radius:8px;background:var(--plein);
+  color:var(--sur-plein)}
+.parthead .lab{display:block;font-family:var(--police-titre);font-size:19px;font-weight:700;
+  letter-spacing:.02em;color:var(--c-vif);margin-bottom:2px}
+.parthead .titre{font-family:var(--police-titre);font-weight:700;font-size:30px;line-height:1.15}
+.parthead .ph-sub{display:block;font-size:15px;margin-top:4px;opacity:.92}
+h2{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:29px;line-height:1.2;
+  margin:52px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--c-accent)}
+h2 .num{color:var(--c-accent);margin-right:12px}
+h3{font-family:var(--police-titre);font-weight:700;color:var(--c-second);font-size:22px;
+  line-height:1.25;margin:30px 0 8px}
+h4{font-size:18px;font-weight:700;color:var(--c-principal);margin:20px 0 4px}
+p{margin:10px 0}
+strong,b{color:var(--c-principal);font-weight:700}
+a{color:var(--c-second)}
+ol{padding-left:24px;margin:10px 0}
+li{margin:5px 0}
+ul{list-style:none;padding-left:0;margin:10px 0}
+ul > li{position:relative;padding-left:1.5em}
+ul > li::before{content:var(--puce-1);position:absolute;left:.1em;top:0;color:var(--c-puce-1);
+  font-family:var(--police-puces);font-size:.9em;line-height:1.78}
+ul ul{margin:4px 0}
+ul ul > li::before{content:var(--puce-2);color:var(--c-puce-2);font-size:.85em;line-height:1.88}
+ul ul ul > li::before{content:var(--puce-3);color:var(--c-puce-3);font-size:.85em;line-height:1.88}
+ol li::marker{color:var(--c-accent);font-weight:700}
+code{font-family:var(--police-mono);font-size:.88em;background:var(--fond-libelle);color:var(--c-code);
+  padding:1px 5px;border-radius:3px;white-space:nowrap}
+pre{font-family:var(--police-mono);font-size:14px;line-height:1.45;background:var(--fond-libelle);
+  color:var(--texte);border:1px solid var(--trait);border-radius:4px;padding:12px 14px;
+  overflow-x:auto;margin:10px 0 16px}
+pre code{font-size:inherit;background:none;color:inherit;padding:0;border-radius:0;white-space:pre}
+.small{font-size:15px;color:var(--texte-second)}
+.wrap > ol:not([class]) > li{padding-left:2px}
+@media (min-width:721px){.wrap > p,.wrap > ul li,.wrap > ol li{text-align:justify;hyphens:auto}}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:auto;max-width:100%;margin:0 auto;font-size:16px}
+table.fit{table-layout:auto}
+col{width:auto !important}
+th,td{border:1px solid var(--trait);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--plein);color:var(--sur-plein);font-family:var(--police-titre);font-weight:700;
+  font-size:17px;letter-spacing:.2px}
+th.sous{font-size:15px;font-weight:400}
+td{color:var(--texte)}
+thead th:empty{background:transparent;border-top-style:hidden;border-left-style:hidden}
+td.lib,td.tot{font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.c,th.c{text-align:center}
+tr.total td{background:var(--plein);color:var(--sur-plein);font-weight:700;border-color:var(--plein)}
+.callout{margin:16px 0;border:1px solid var(--c);border-radius:6px;overflow:hidden;
+  color:var(--texte);font-size:17px;--c:var(--c-principal);--cf:var(--fond-principal);
+  --dose:var(--dose-bande-principal,12%);
+  --cfb:color-mix(in srgb,var(--c) var(--dose),var(--cf));background:var(--cf)}
+.callout .ct{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 12px;background:var(--cfb);
+  font-family:var(--police-titre);font-weight:700;font-size:17px;color:var(--c)}
+.callout .ct svg{width:22px;height:22px;flex:0 0 auto}
+.callout svg *{stroke-linecap:round !important;stroke-linejoin:round !important}
+.callout svg .plein{fill:currentColor}
+.callout svg .signe{stroke:var(--fond-page);stroke-width:2.6}
+.callout .cb{padding:10px 16px}
+.callout .cb > :first-child{margin-top:0}
+.callout .cb > :last-child{margin-bottom:0}
+.callout.piste,.callout.definition,.callout.ecart,.callout.question,.callout.attention{--dose:12%}
+.callout.piste{--c:var(--c-accent);--cf:var(--fond-accent)}
+.callout.definition{--c:var(--c-second);--cf:var(--fond-second)}
+.callout.ecart{--c:var(--c-negatif);--cf:var(--fond-negatif)}
+.callout.question{--c:var(--c-question);--cf:var(--fond-question)}
+.callout.attention{--c:var(--c-avertissement-texte);--cf:var(--fond-avertissement);
+  border-color:var(--c-avertissement)}
+.callout.court{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;background:var(--cf);
+  border-width:0 0 0 4px;border-radius:0 6px 6px 0}
+.callout.court > svg{width:22px;height:22px;flex:0 0 auto;color:var(--c)}
+.callout.court .cb{padding:0}
+.reg{margin:16px 0;padding:12px 18px;border-radius:0 6px 6px 0;background:var(--plein);
+  color:var(--sur-plein);font-weight:700;font-size:17px;border-left:4px solid var(--c-vif)}
+.reg .src{display:block;margin-top:6px;font-size:13.5px;font-weight:400;color:var(--c-vif)}
+.eqrow{display:flex;align-items:center;gap:16px;margin:18px 0;color:var(--texte)}
+.eqbody{flex:1 1 auto;min-width:0}
+.eqnum{flex:0 0 48px;text-align:right;color:var(--c-second);font-size:16px;font-weight:700}
+.formule{overflow-x:auto;padding:6px 2px}
+.formule svg{display:block;margin:0 auto}
+.formule.inline{display:inline;padding:0}
+.formule.inline svg{display:inline-block;vertical-align:middle;margin:0}
+.pastille{display:inline-block;font-family:var(--police-titre);font-weight:700;font-size:1em;
+  letter-spacing:.02em;line-height:1.15;padding:0 8px;border-radius:999px;white-space:nowrap;
+  vertical-align:baseline;border:1.5px solid currentColor}
+.pastille.ko{color:var(--c-negatif);background:var(--fond-negatif)}
+.pastille.ok{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.hyp{color:var(--c-avertissement-texte);background:var(--fond-avertissement)}
+.pastille.conv{color:var(--c-question);background:var(--fond-question)}
+.pastille.par{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.ref{color:var(--c-principal);background:var(--fond-principal)}
+.pastille.don{color:var(--c-second);background:var(--fond-second)}
+.chaine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+  margin:18px 0;padding:12px 14px;background:var(--fond-carte);border-radius:8px}
+.chaine .etape{background:var(--plein);color:var(--sur-plein);font-weight:700;font-size:15.5px;
+  border-radius:999px;padding:4px 13px;white-space:nowrap}
+.chaine .fleche{color:var(--c-accent);font-weight:700}
+figure.schema{margin:24px auto;text-align:center;max-width:min(1120px,96vw)}
+figure.schema img{display:block;margin:0 auto;max-width:100%;height:auto;
+  border:1px solid var(--trait);border-radius:6px;padding:8px;background:var(--fond-schema)}
+figure.schema-svg .cadre{overflow-x:auto;border:1px solid var(--trait);border-radius:6px;padding:8px;
+  background:var(--fond-schema)}
+figure.schema-svg svg{display:block;margin:0 auto}
+figure.schema figcaption{margin-top:8px;font-size:15px;color:var(--texte-second);text-align:center}
+figure.schema figcaption b{color:var(--c-second)}
+footer{margin-top:72px;padding-top:16px;border-top:2px solid var(--c-principal);display:flex;
+  justify-content:space-between;align-items:center;gap:16px;font-size:14px;color:var(--texte-discret)}
+footer .logo{width:110px}
+.retour-libelle{display:block;margin:14px 0 4px;font-size:15px;font-weight:600;color:var(--c-second)}
+textarea.retour{display:block;box-sizing:border-box;width:100%;min-height:64px;margin:12px 0 22px;
+  padding:9px 11px;font:inherit;font-size:16px;color:var(--texte);background:var(--fond-question);
+  border:1px solid var(--trait);border-left:4px solid var(--c-question);border-radius:6px;resize:vertical}
+textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
+.retours-barre{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:9px 14px;background:var(--fond-page);color:var(--texte);border:1px solid var(--trait);
+  border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px}
+.retours-barre .retours-compte{color:var(--texte-discret)}
+.retours-barre button{font:inherit;cursor:pointer;padding:6px 13px;border-radius:7px;
+  border:1px solid var(--trait);background:var(--fond-carte);color:var(--texte)}
+.retours-barre button.retours-valider{background:var(--plein);border-color:var(--plein);
+  color:var(--sur-plein);font-weight:600}
+#retours-statut.st-cache{color:var(--c-avertissement-texte)}
+#retours-statut.st-ok{color:var(--c-second);font-weight:600}
+#retours-statut.st-err{color:var(--c-negatif);font-weight:700}
+@media print{.retours-barre{display:none} textarea.retour{resize:none}}
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap{padding:28px 16px 64px}
+  header.cover{padding-left:16px}
+  header.cover .titre-ligne{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+  header.cover .logo{width:110px}
+  h1{font-size:32px} h2{font-size:23px} h3{font-size:19px} .parthead .titre{font-size:24px}
+  footer{flex-direction:column}
+  .formule svg{max-width:none !important}
+  .eqrow{gap:8px} .eqnum{flex-basis:30px}
+}
+@media print{
+  body{font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  h2,h3,.parthead{break-after:avoid}
+  table,figure,.callout,.reg{break-inside:avoid}
+  .parthead,th,tr.total td,.reg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.compteurs{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 26px}
+.compteur{--c:var(--c-accent);min-width:150px;padding:12px 22px 13px 18px;background:var(--fond-page);
+  border:1px solid var(--trait);border-top:4px solid var(--c);border-radius:6px}
+.compteur b{display:block;font-family:var(--police-titre);font-size:2.2em;line-height:1.05;
+  color:var(--c);font-variant-numeric:tabular-nums}
+.compteur span{display:block;margin-top:5px;font-size:15.5px;color:var(--texte)}
+.compteur.principal{--c:var(--c-principal)}
+.compteur.second{--c:var(--c-second)}
+.compteur.question{--c:var(--c-question)}
+.compteur.avertissement{--c:var(--c-avertissement-texte)}
+.compteur.negatif{--c:var(--c-negatif)}
+@media print{.compteur{break-inside:avoid}}
+.bandeau-tableau{--c:var(--c-question);display:table;max-width:100%;margin:18px auto 22px}
+.bandeau-tableau-titre{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  padding:7px 14px;border-radius:6px 6px 0 0;background:var(--c);color:var(--sur-plein)}
+.bandeau-tableau .scroll{margin:0}
+.bandeau-tableau table{margin:0}
+.bandeau-tableau.accent{--c:var(--c-accent)}
+.bandeau-tableau.second{--c:var(--c-second)}
+.bandeau-tableau.principal{--c:var(--c-principal)}
+@media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN</h1></div><p class="lede">326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#ce-que-contient-la-suite">Ce que contient la suite</a></li><li><a href="#couverture">Couverture</a></li><li><a href="#les-contrôles-du-cran">Les contrôles du CRAN</a></li><li><a href="#pour-laudit">Pour l’audit</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+<p>Avant de soumettre la 2.1 au CRAN, deux questions : que vérifie réellement la suite de tests de la version de développement (branche <code>dev</code>, version <code>2.0.0.9000</code>) et où sont ses trous ; et passe-t-elle les contrôles additionnels du CRAN, ceux qui ont fait échouer WH sous MKL en 2023 et en 2024. Les verdicts déjà obtenus sur la 2.0.0 (note <code>documentation/cran-tests/note-cran-tests.html</code>, 25 octobre) ne se rejouent pas : seule la 2.1 passe au banc.</p>
+<p>Les mesures portent sur <code>origin/dev</code> au commit <code>aa19b79</code>, sous R 4.6.2. Elles se relancent par <code>dev/couverture/inventaire.R</code>, sous le verrou machine, en deux minutes environ.</p>
+<h2 id="ce-que-contient-la-suite"><span class="num">2</span>Ce que contient la suite</h2>
+<p>Chaque fichier de <code>tests/testthat/</code>, lancé sur le paquet compilé en <code>-O2</code> comme dans le gate. Les durées sont celles d’une machine partagée : elles situent les fichiers entre eux, sans plus.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Fichier</th>
+<th>Ce qu’il exerce</th>
+<th class="n">Blocs</th>
+<th class="n">Attentes</th>
+<th class="n">Durée (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test-1D.R</code></td>
+<td>noyaux bande 1D (pénalité, Cholesky, résolutions, inverse, diagonale de la variance) contre l’algèbre dense écrite en base R ; ajustements en régression et en vraisemblance, puis prédiction</td>
+<td class="n">8</td>
+<td class="n">37</td>
+<td class="n">2,2</td>
+</tr>
+<tr>
+<td><code>test-2D.R</code></td>
+<td>les mêmes noyaux en 2D, plus les produits par la pénalité (<code>P_y</code>, <code>P_K</code>) ; ajustements et prédiction 2D</td>
+<td class="n">10</td>
+<td class="n">39</td>
+<td class="n">5,7</td>
+</tr>
+<tr>
+<td><code>test-bugs.R</code></td>
+<td>un bloc par bug de la 2.0.0, rouge sur elle : cellule sans décès, données sans noms, λ de départ selon l’échelle des poids, Cholesky en échec pendant la sélection, prédiction sur des positions non contiguës, log-déterminant 1D sur une longue série</td>
+<td class="n">6</td>
+<td class="n">84</td>
+<td class="n">4,3</td>
+</tr>
+<tr>
+<td><code>test-convergence.R</code></td>
+<td>champ <code>convergence</code> ; avertissements d’un λ au bord, d’un échec de Nelder-Mead et du plafond du PIRLS, émis même à <code>verbose = 0</code></td>
+<td class="n">4</td>
+<td class="n">20</td>
+<td class="n">1,9</td>
+</tr>
+<tr>
+<td><code>test-inputs.R</code></td>
+<td>refus des observations manquantes, infinies ou négatives, des décès sans exposition, des λ, ordres et dimensions invalides</td>
+<td class="n">4</td>
+<td class="n">16</td>
+<td class="n">0,5</td>
+</tr>
+<tr>
+<td><code>test-kernels.R</code></td>
+<td>inverse sélective de Takahashi, variance d’extrapolation 2D, critère REML : version bande contre formule dense</td>
+<td class="n">3</td>
+<td class="n">13</td>
+<td class="n">1,2</td>
+</tr>
+<tr>
+<td><code>test-methods.R</code></td>
+<td><code>print</code>, tous les types de <code>plot</code> avant et après prédiction, <code>output_to_df</code>, <code>vcov</code></td>
+<td class="n">4</td>
+<td class="n">26</td>
+<td class="n">1,3</td>
+</tr>
+<tr>
+<td><code>test-reference.R</code></td>
+<td>34 ajustements comparés à ceux de la 2.0.0 (<code>fixtures/ref-2.0.0.rds</code>) : à 1e-10 près à λ fixé, à 1e-3 degré de liberté près à λ sélectionné</td>
+<td class="n">3</td>
+<td class="n">81</td>
+<td class="n">2,5</td>
+</tr>
+<tr>
+<td><code>test-roxygen-exports.R</code></td>
+<td>contrôle statique des blocs roxygen contre le <code>NAMESPACE</code> committé ; n’exerce aucun code du paquet, sauté sur le CRAN</td>
+<td class="n">5</td>
+<td class="n">10</td>
+<td class="n">0,9</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td class="n"><strong>47</strong></td>
+<td class="n"><strong>326</strong></td>
+<td class="n"><strong>20,5</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Aucune attente ne compare deux flottants à l’identique : toutes passent par une tolérance (la seule <code>expect_identical</code> porte sur le code entier de retour d’<code>optim</code>). C’est ce qui protège la suite des écarts d’arrondi entre BLAS.</p>
+<p>Sous le CRAN, <code>skip_on_cran()</code> saute les 5 blocs de <code>test-roxygen-exports.R</code> : la suite y compte <strong>316 attentes</strong>.</p>
+<h2 id="couverture"><span class="num">3</span>Couverture</h2>
+<p>Mesurée par <code>covr</code> 3.6.5 : la part des lignes exécutées au moins une fois par les tests, R et C++, les exemples et la vignette n’étant pas comptés. <code>covr</code> installe le paquet dans sa propre bibliothèque temporaire, jamais par-dessus la 2.0.0 de production. Une ligne couverte n’est pas une branche couverte : le 100 % du C++ dit que chaque ligne a tourné, pas que chaque cas d’un <code>if</code> a été vu.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Fichier</th>
+<th class="n">Lignes couvertes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/compact.cpp</code></td>
+<td class="n">100,0 %</td>
+</tr>
+<tr>
+<td><code>src/lapack.cpp</code></td>
+<td class="n">100,0 %</td>
+</tr>
+<tr>
+<td><code>R/tools.R</code></td>
+<td class="n">87,6 %</td>
+</tr>
+<tr>
+<td><code>R/main.R</code></td>
+<td class="n">86,9 %</td>
+</tr>
+<tr>
+<td><strong>Paquet</strong></td>
+<td class="n"><strong>91,7 %</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Les fonctions sous 100 % : <code>get_omega_pos</code> (0 %), <code>print_fit_infos</code> (56 %), <code>WH</code> (72 %), <code>get_valid_beta</code> (78 %), <code>output_to_df</code> (79 %), <code>check_finite_nonneg</code> et <code>plot.WH_2d</code> (83 %), <code>print.WH_1d</code> (88 %), <code>compute_K</code> et <code>print.WH_2d</code> (89 %), <code>get_pred_grid</code> (90 %), <code>predict.WH_1d</code> (91 %), <code>plot.WH_1d</code> et <code>predict.WH_2d</code> (94 %), <code>fit_WH_fixed_lambda_ml</code> (96 %), <code>WH_outer</code> (97 %). Les 80 lignes jamais exécutées se rangent en trois catégories.</p>
+<h3 id="du-code-que-rien-ne-peut-atteindre">Du code que rien ne peut atteindre</h3>
+<p>Établi par lecture du code (appelants et gardes), pas par une exécution. Tout est déjà dans la 2.0.0.</p>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:40.68%"><col style="--w:59.32%"></colgroup>
+
+<thead>
+<tr>
+<th>Où</th>
+<th>Pourquoi rien ne l’atteint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get_omega_pos</code>, <code>R/tools.R:165</code></td>
+<td>aucun appelant dans <code>R/</code>, ni dans la 2.0.0</td>
+</tr>
+<tr>
+<td><code>R/main.R:906</code>, branche <code>dims == 1</code></td>
+<td>elle se trouve dans un bloc gardé par <code>dims == 2</code></td>
+</tr>
+<tr>
+<td><code>R/main.R:725</code>, avertissement « PIRLS failed to improve »</td>
+<td>il suit <code>while (!valid_candidate)</code>, dont on ne sort qu’avec <code>valid_candidate</code> vrai</td>
+</tr>
+<tr>
+<td><code>output_to_df</code>, colonnes <code>d</code> et <code>ec</code> (<code>R/main.R:481</code> à <code>485</code>, <code>507</code> à <code>511</code>)</td>
+<td>l’objet que renvoie <code>WH_fixed_lambda</code> ne porte ni <code>d</code> ni <code>ec</code>, et la sélection finale des colonnes les écarterait de toute façon</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="du-code-atteignable-que-rien-ne-teste">Du code atteignable que rien ne teste</h3>
+<p>Classé par gravité : ce qu’un utilisateur rencontre en premier, puis les cas rares.</p>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:6.53%"><col style="--w:60.27%"><col style="--w:33.20%"></colgroup>
+
+<thead>
+<tr>
+<th>Gravité</th>
+<th>Ce qui n’est pas testé</th>
+<th>Où</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>moyenne</td>
+<td>l’affichage du chemin par défaut : <code>verbose = 1</code> est la valeur par défaut de <code>WH()</code>, mais aucun test n’ajuste à λ fixé avec <code>verbose ≥ 1</code>, ni ne sélectionne avec <code>verbose ≥ 2</code> (<code>print_fit_infos</code> à 56 %)</td>
+<td><code>R/main.R:716</code>, <code>763</code>, <code>945</code>, <code>959</code> ; <code>R/tools.R:256</code> à <code>273</code></td>
+</tr>
+<tr>
+<td>moyenne</td>
+<td>le PIRLS qui atteint son diviseur de pas maximal et revient à l’estimation de départ : message jamais émis par les tests, et soumis à <code>verbose</code>, alors que les avertissements de convergence sont émis quel que soit <code>verbose</code> depuis la décision du 26 octobre</td>
+<td><code>R/main.R:723</code></td>
+</tr>
+<tr>
+<td>faible</td>
+<td>le refus d’extrapoler sur des positions non équidistantes</td>
+<td><code>R/tools.R:195</code></td>
+</tr>
+<tr>
+<td>faible</td>
+<td>le critère quand il y a autant d’observations que l’ordre de la pénalité (<code>p == q</code>)</td>
+<td><code>R/tools.R:112</code></td>
+</tr>
+<tr>
+<td>faible</td>
+<td>l’avertissement d’un ordre <code>q &gt; 3</code></td>
+<td><code>R/main.R:216</code></td>
+</tr>
+<tr>
+<td>faible</td>
+<td>environ 45 messages de validation (<code>stop</code>) de <code>WH</code>, <code>predict</code>, <code>plot</code>, <code>print</code>, <code>output_to_df</code></td>
+<td><code>R/main.R:88</code> à <code>181</code>, <code>256</code>, <code>314</code>, <code>458</code>, <code>533</code> à <code>645</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="un-test-qui-casse-sur-une-copie-installée">Un test qui casse sur une copie installée</h3>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>test-roxygen-exports.R échoue dès qu'on teste le paquet installé hors du CRAN</div><div class="cb"><p>Sa garde, <code>skip_if_not(dir.exists("R") &amp;&amp; file.exists("NAMESPACE"))</code>, doit le sauter quand les sources manquent. Mais un paquet installé a lui aussi un dossier <code>R/</code> (sous forme compilée, sans fichiers <code>.R</code>) et un <code>NAMESPACE</code>. Lancé par <code>covr</code> avec <code>NOT_CRAN=true</code>, le test lit zéro bloc roxygen et déclare perdus les exports du <code>NAMESPACE</code> : 1 échec, mesuré le 28 novembre. Sur le CRAN, <code>skip_on_cran()</code> le saute, sans conséquence pour la soumission. Sous <code>R CMD check</code>, le dossier du test ne contient pas de <code>R/</code> : il se saute aussi <span class="pastille hyp">hypothèse</span>, à constater dans la ligne testthat du banc. Le fichier est une copie identique dans sept dépôts R : sa correction vaut pour les sept.</p></div></div>
+<h3 id="doublons">Doublons</h3>
+<p>Un seul, bénin : la diagonale de la variance (<code>diag_V_compact_cpp</code>) se vérifie trois fois contre la même formule dense, dans <code>test-1D.R</code>, <code>test-2D.R</code> et <code>test-kernels.R</code>, pour moins de 0,2 s. Les ajustements de <code>test-1D.R</code> et <code>test-2D.R</code> (contre l’algèbre dense) et ceux de <code>test-reference.R</code> (contre la 2.0.0) se complètent : ils ne vérifient pas la même chose.</p>
+<h2 id="les-contrôles-du-cran"><span class="num">4</span>Les contrôles du CRAN</h2>
+<p>Le banc rejoue sur <code>dev</code> les configurations qui peuvent faire échouer un paquet R avec du code compilé (choix et substituts justifiés dans la note du 25 octobre). Ce qu’on attend, écrit avant de lire les verdicts :</p>
+<ul>
+<li>une seule NOTE partout, « Version contains large components (2.0.0.9000) », que <code>R CMD check --as-cran</code> émet pour toute version de développement ; la NOTE du <code>CLAUDE.md</code> de la 2.0.0 disparaît, ce fichier étant passé au <code>.Rbuildignore</code> ;</li>
+<li>la même ligne testthat dans chaque configuration, 316 attentes passées et les 5 blocs du contrôle roxygen sautés ;</li>
+<li><code>Rlapack.dll</code>, et elle seule, importée par le paquet compilé sous Windows.</li>
+</ul>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Étage</th>
+<th>Configuration</th>
+<th>2.1</th>
+<th>2.0.0, 25 octobre (non re-mesuré)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>banc local</td>
+<td>R-oldrel, BLAS et LAPACK de R</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>—</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>R-release, BLAS et LAPACK de R</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>R-devel, BLAS et LAPACK de R</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>—</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>noSuggests</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>OpenBLAS 0.3.29, un fil</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>MKL 2026.1, série, AVX2 et AVX-512</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>banc local</td>
+<td>MKL 2023.2, série, AVX2 et AVX</td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>R-hub</td>
+<td><code>gcc-asan</code>, <code>clang-asan</code>, <code>clang-ubsan</code></td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>aucun signalement, 76 / 76</td>
+</tr>
+<tr>
+<td>R-hub</td>
+<td><code>nold</code>, <code>macos-arm64</code>, <code>lto</code>, <code>clang23</code>, <code>gcc16</code></td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>1 à 2 NOTE, 76 / 76</td>
+</tr>
+<tr>
+<td>R-hub</td>
+<td><code>valgrind</code></td>
+<td><span class="pastille hyp">en attente</span></td>
+<td>sans verdict, annulé après 6 h</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le banc porte sur <code>dev</code> tel qu’il est le 28 novembre. Ce que les sessions d’optimisation et d’audit changeront ensuite dans <code>R/</code> ou <code>src/</code> impose de le rejouer sur l’archive finale, avant la soumission.</p>
+<h2 id="pour-laudit"><span class="num">5</span>Pour l’audit</h2>
+<p>Gestes proposés, à valider dans la session d’audit. Aucun ne touche au comportement du paquet, sauf le deuxième.</p>
+<ol type="1">
+<li>Retirer le code mort : <code>get_omega_pos</code>, la branche <code>dims == 1</code> de <code>R/main.R:906</code>, l’avertissement de <code>R/main.R:725</code>, les colonnes <code>d</code> et <code>ec</code> d’<code>output_to_df</code>. Ses 12 lignes retirées, la couverture du R passe d’environ 87 % à 89 %.</li>
+<li>Trancher si le retour du PIRLS à l’estimation de départ (<code>R/main.R:723</code>) est un avertissement de convergence, donc émis quel que soit <code>verbose</code>, puis le tester.</li>
+<li>Ajouter un bloc à <code>test-methods.R</code> : <code>WH()</code> à λ fixé et sélectionné, avec <code>verbose = 1</code> et <code>2</code>, sous <code>expect_output</code> ou <code>expect_message</code>. Environ 6 attentes, moins d’une seconde.</li>
+<li>Ajouter à <code>test-inputs.R</code> un tableau de cas <code>expect_error</code> pour les messages de validation, l’extrapolation non équidistante, <code>p == q</code> et l’avertissement <code>q &gt; 3</code>. Environ 30 attentes, moins d’une demi-seconde.</li>
+<li>Dans <code>test-roxygen-exports.R</code>, faire porter la garde sur la présence de fichiers <code>R/*.R</code> et non du dossier <code>R/</code>, puis propager la correction aux sept dépôts qui en ont la copie.</li>
+</ol>
+<footer><span>WH — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
+
+   Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
+   les titres de section (h1, h2, h3) et les en-têtes de colonne (th) suivent la règle
+   commune de equilibrer-texte-court/scripts/equilibrage.py, appliquée par un script dans
+   la page, à la largeur de chaque écran.
+
+   Deux parties :
+   - le cœur (mots, coupeEquilibree) : copie de l'algorithme d'equilibrage.py, sans mode
+     additif. Les constantes de la règle (marque CONSTANTES ci-dessous) sont posées par
+     livrable_html.script_coupure() depuis le module Python : seul l'algorithme est
+     recopié. La copie se tient égale à l'original par
+     _preuves/equilibrage_parite_html_2026-11-07.py (Node, corpus commun) : tout
+     changement de la règle se reporte ici et se rejoue par cette preuve ;
+   - la pose dans la page : pour chaque élément que le navigateur passe à la ligne, le
+     nombre de lignes est celui du navigateur (jamais une ligne de plus, verdict du
+     2026-11-07), ou le plus petit qui tienne dans une colonne qu'un mot soudé élargit
+     (« 50 ans », revue du 2026-11-08) ; la coupe de la
+     règle à ce nombre de lignes est posée par <br>, l'élément en white-space:nowrap. Sans
+     coupe qui tienne, l'élément reste tel que le navigateur le rend. Les chaînes d'étapes (.chaine) suivent
+     la même règle, étape par étape (verdict du 2026-11-07, voir « Chaînes d'étapes » plus
+     bas). Recalculée quand la fenêtre change. */
+(function (racine) {
+'use strict';
+var FERMANTS = new Set(["!", "%", ")", ",", ".", ":", ";", "?", "]", "}", "»", "”", "…", "‰"]), FIN_DE_LIGNE = new Set(["+", "-", "/", "<", "=", ">", "±", "·", "×", "–", "—", "←", "→", "↔", "⇒", "−", "≈", "≠", "≤", "≥"]), OUVRANTS = new Set(["(", "[", "{", "«", "“"]);
+var FERMANTS_ET_FIN = new Set([...FERMANTS, ...FIN_DE_LIGNE]);
+var UNITES = new Set(["$", "Go", "Ko", "K€", "L", "M$", "Md€", "Mo", "M€", "an", "ans", "bp", "cm", "g", "h", "ha", "k$", "kg", "km", "k€", "m", "min", "mm", "ms", "pb", "pp", "pt", "px", "s", "t", "£", "°", "°C", "‰", "€"]), MOTS_OUTILS = new Set(["a", "an", "and", "at", "au", "aux", "avec", "by", "ce", "ces", "cet", "cette", "chez", "dans", "de", "des", "du", "en", "entre", "et", "for", "from", "in", "la", "le", "les", "leur", "leurs", "ne", "ni", "of", "on", "or", "ou", "par", "pour", "que", "qui", "sa", "sans", "ses", "son", "sous", "sur", "the", "to", "un", "une", "vers", "with", "à"]);
+var GROUPES = ["()", "[]", "{}", "«»", "“”"], INSECABLES = "\u00a0\u202f\u2007";
+var BANDE = 1.05, PARENTHESE = 1.2, EPS = 1e-06;
+var TRAIT_AVANT = 2, TRAIT_APRES = 3;
+var NOMBRE = new RegExp("^(?:\\(?[0-9]{1,3})$"), GROUPE = new RegExp("^(?:[0-9]{3}(?:[.,;:)]|$))");
+var CHIFFRE_FINAL = new RegExp("[0-9\u00b2\u00b3\u00b9\u2070\u2074-\u2079]$"), NUMERO = new RegExp("^(?:(?:[0-9]+(?:\\.[0-9]+)*\\.?|[A-Z][0-9]{0,2}\\.?|R[0-9]+))$");
+
+function enMinuscule(s) { return s.toLowerCase(); }
+
+// Le mot brut sans ses espaces insécables.
+function nu(x) { return [...x].filter(function (ch) { return INSECABLES.indexOf(ch) < 0; }).join(''); }
+
+function faitDe(x, signes) {
+  var y = [...nu(x)];
+  return y.length > 0 && y.every(function (ch) { return signes.has(ch); });
+}
+
+function sansFermantsFinaux(s) {
+  var c = [...s];
+  while (c.length && FERMANTS.has(c[c.length - 1])) c.pop();
+  return c.join('');
+}
+
+// Aucune coupe ne sépare les mots bruts brut[i-1] et brut[i] (equilibrage._soude).
+function soude(brut, i) {
+  var avant = brut[i - 1], apres = brut[i];
+  var a = [...nu(avant)], b = nu(apres);
+  var premier = [...b][0], dernier = a[a.length - 1];
+  if ((premier !== undefined && FERMANTS.has(premier)) || faitDe(apres, FIN_DE_LIGNE)
+      || (dernier !== undefined && OUVRANTS.has(dernier))) return true;
+  if (NOMBRE.test(avant) && GROUPE.test(apres)) return true;
+  if (CHIFFRE_FINAL.test(a.join('')) && UNITES.has(sansFermantsFinaux(b))) return true;
+  var tete = NUMERO.test(nu(brut[0]));
+  if (i === 1 && (tete || faitDe(avant, FERMANTS_ET_FIN))) return true;
+  return i === 2 && tete && faitDe(avant, FIN_DE_LIGNE);
+}
+
+function mots(texte) {
+  var brut = texte.replace(/[\n\t\v]/g, ' ').split(' ').filter(function (x) { return x; });
+  var out = [];
+  for (var i = 0; i < brut.length; i++) {
+    if (out.length && soude(brut, i)) out[out.length - 1] += ' ' + brut[i];
+    else out.push(brut[i]);
+  }
+  return out;
+}
+
+function finOutil(ligne) {
+  var x = ligne.split(' ');
+  if (x.length > 1 && UNITES.has(x[x.length - 1]) && CHIFFRE_FINAL.test(nu(x[x.length - 2]))) return false;
+  return MOTS_OUTILS.has(enMinuscule(x[x.length - 1]));
+}
+
+// Ce que pèse la règle des groupes : la plus longue ligne à deux lignes ; dès trois,
+// la plus longue plus l'écart à la plus courte, 2 max - min.
+function ecart(c, n) {
+  return n < 3 ? c.largeur : 2 * c.largeur - Math.min.apply(null, c.largeurs);
+}
+
+// Positions de coupe à l'intérieur d'un groupe fermé de GROUPES (equilibrage.dans_groupes).
+function dansGroupes(mm) {
+  var groupes = [], out = new Set();
+  GROUPES.forEach(function (paire) {
+    var o = [...paire][0], f = [...paire][1], ouvertes = [];
+    mm.forEach(function (x, k) {
+      for (var ch of x) {
+        if (ch === o) ouvertes.push(k);
+        else if (ch === f && ouvertes.length) groupes.push([ouvertes.pop(), k]);
+      }
+    });
+  });
+  groupes.forEach(function (g) { for (var k = g[0] + 1; k <= g[1]; k++) out.add(k); });
+  return out;
+}
+
+// Les mots coupés après chaque trait d'union entre deux lettres (equilibrage.morceaux) :
+// {pieces, colles}, colles[k] vrai quand le morceau k suit le k-1 sans espace. Une lettre :
+// la classe \p{L}, celle de str.isalpha.
+var LETTRE = /^\p{L}$/u;
+// Lettres d'affilée juste avant (sens -1) ou juste après (sens 1) c[k] (equilibrage._lettres).
+function lettres(c, k, sens) {
+  var n = 0;
+  for (var i = k + sens; i >= 0 && i < c.length && LETTRE.test(c[i]); i += sens) n++;
+  return n;
+}
+// Indices (en points de code) des traits d'union après lesquels le mot c (tableau de points
+// de code) peut se couper : TRAIT_AVANT lettres avant, TRAIT_APRES après (plancher).
+function traits(c) {
+  var out = [];
+  for (var k = 1; k < c.length - 1; k++) {
+    if (c[k] === '-' && lettres(c, k, -1) >= TRAIT_AVANT && lettres(c, k, 1) >= TRAIT_APRES) out.push(k);
+  }
+  return out;
+}
+function morceauxMots(mm) {
+  var pieces = [], colles = [];
+  mm.forEach(function (x) {
+    var c = [...x], a = 0;
+    traits(c).forEach(function (k) {
+      pieces.push(c.slice(a, k + 1).join('')); colles.push(a > 0); a = k + 1;
+    });
+    pieces.push(c.slice(a).join('')); colles.push(a > 0);
+  });
+  return {pieces: pieces, colles: colles};
+}
+
+// Largeur de la ligne faite des morceaux i..j-1, mesurée une fois. mesure(texte, i, j).
+function Table(mm, mesure, lim, colles) {
+  this.mots = mm; this.mesure = mesure; this.lim = lim; this.interdits = new Set(); this._w = new Map();
+  this.colles = colles;
+}
+Table.prototype.texte = function (i, j) {
+  var s = '';
+  for (var k = i; k < j; k++) s += (k === i || this.colles[k] ? '' : ' ') + this.mots[k];
+  return s;
+};
+Table.prototype.w = function (i, j) {
+  var k = i * 100003 + j;
+  if (!this._w.has(k)) this._w.set(k, +this.mesure(this.texte(i, j), i, j));
+  return this._w.get(k);
+};
+Table.prototype.tient = function (i, j) {
+  if (this.interdits.has(j) && j < this.mots.length) return false;
+  return this.lim == null || this.w(i, j) <= this.lim + EPS;
+};
+Table.prototype.coupe = function (b) {
+  var lignes = [], larg = [];
+  for (var x = 0; x < b.length - 1; x++) { lignes.push(this.texte(b[x], b[x + 1])); larg.push(this.w(b[x], b[x + 1])); }
+  return {lignes: lignes, largeurs: larg, largeur: Math.max.apply(null, larg), bornes: b.slice()};
+};
+
+// Comparaison de clés (tableaux de booléens et de nombres), dans l'ordre.
+function avant(a, b) {
+  for (var x = 0; x < a.length; x++) { var p = +a[x], q = +b[x]; if (p !== q) return p < q; }
+  return false;
+}
+
+function deuxLignes(t, m, bande) {
+  var cand = [];
+  for (var k = 1; k < m; k++) {
+    if (t.tient(0, k) && t.tient(k, m)) cand.push([k, t.w(0, k), t.w(k, m)]);
+  }
+  if (!cand.length) return null;
+  var wOpt = Math.min.apply(null, cand.map(function (c) { return Math.max(c[1], c[2]); }));
+  var kk;
+  if (bande != null) {
+    var dans = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt * bande + EPS; });
+    var cle = function (c) { return [finOutil(t.mots[c[0] - 1]), !(c[1] >= c[2] - EPS), Math.max(c[1], c[2]), c[0]]; };
+    var best = dans[0];
+    dans.forEach(function (c) { if (avant(cle(c), cle(best))) best = c; });
+    return t.coupe([0, best[0], m]);
+  }
+  var opt = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt + EPS; });
+  var mOpt = Math.max.apply(null, opt.map(function (c) { return Math.min(c[1], c[2]); }));
+  kk = Math.min.apply(null, opt.filter(function (c) { return Math.min(c[1], c[2]) >= mOpt - EPS; })
+                                .map(function (c) { return c[0]; }));
+  return t.coupe([0, kk, m]);
+}
+
+function nLignes(t, m, n) {
+  var inf = Infinity, r, i, j, v, best;
+  var A = [], B = [], S = [];
+  for (r = 0; r <= n; r++) { A.push(new Array(m + 1).fill(inf)); B.push(new Array(m + 1).fill(-inf)); S.push(new Array(m + 1).fill(false)); }
+  A[0][0] = 0;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = inf;
+    for (i = r - 1; i < j; i++) if (A[r - 1][i] < inf && t.tient(i, j)) { v = Math.max(A[r - 1][i], t.w(i, j)); if (v < best) best = v; }
+    A[r][j] = best;
+  }
+  var wOpt = A[n][m];
+  if (wOpt === inf) return null;
+  var bonne = function (i, j) { return t.tient(i, j) && t.w(i, j) <= wOpt + EPS; };
+  B[0][0] = inf;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = -inf;
+    for (i = r - 1; i < j; i++) if (B[r - 1][i] > -inf && bonne(i, j)) { v = Math.min(B[r - 1][i], t.w(i, j)); if (v > best) best = v; }
+    B[r][j] = best;
+  }
+  var mOpt = B[n][m];
+  var dansBande = function (i, j) { return bonne(i, j) && t.w(i, j) >= mOpt - EPS; };
+  S[0][m] = true;
+  for (r = 1; r <= n; r++) for (i = m - 1; i >= 0; i--) {
+    for (j = i + 1; j <= m; j++) if (S[r - 1][j] && dansBande(i, j)) { S[r][i] = true; break; }
+  }
+  var bornes = [0];
+  i = 0;
+  for (r = n; r > 1; r--) {
+    for (j = i + 1; j < m; j++) if (S[r - 1][j] && dansBande(i, j)) break;
+    bornes.push(j); i = j;
+  }
+  bornes.push(m);
+  return t.coupe(bornes);
+}
+
+// Les mots (de mots()) sur n lignes par la règle ; null si aucune coupe ne tient. Un mot
+// composé se coupe après son trait d'union sous la règle des groupes (2026-11-08) : mesure
+// reçoit les indices des morceaux (morceauxMots), bornes en rend les coupes.
+// opts : largeurMax, bande (défaut BANDE ; null : optimum simple), parenthese (défaut
+// PARENTHESE ; null : sans la règle des parenthèses, mots composés coupés librement).
+function coupeEquilibree(mm, n, mesure, opts) {
+  opts = opts || {};
+  var bande = opts.bande === undefined ? BANDE : opts.bande;
+  var parenthese = opts.parenthese === undefined ? PARENTHESE : opts.parenthese;
+  var pc = morceauxMots(mm);
+  var m = pc.pieces.length;
+  if (n < 1 || m < n) return null;
+  var t = new Table(pc.pieces, mesure, opts.largeurMax == null ? null : opts.largeurMax, pc.colles);
+  var resoudre = function (b) {
+    if (n === 1) return t.tient(0, m) ? t.coupe([0, m]) : null;
+    if (n === 2) return deuxLignes(t, m, b);
+    return nLignes(t, m, n);
+  };
+  var c = resoudre(bande);
+  var groupes = (parenthese != null && n >= 2) ? dansGroupes(t.mots) : new Set();
+  if (parenthese != null && n >= 2) pc.colles.forEach(function (c, k) { if (c) groupes.add(k); });
+  if (c !== null && groupes.size) {
+    var libre = ecart(resoudre(null), n);
+    t.interdits = groupes;
+    var entiere = resoudre(null);
+    if (entiere !== null && ecart(entiere, n) < libre * parenthese - EPS) c = resoudre(bande);
+    t.interdits = new Set();
+  }
+  return c;
+}
+
+var coeur = {mots: mots, coupeEquilibree: coupeEquilibree, finOutil: finOutil,
+             morceauxMots: morceauxMots};
+if (typeof module !== 'undefined' && module.exports) { module.exports = coeur; return; }
+
+/* ---- Pose dans la page ---- */
+
+var CIBLES = '.wrap h1, .wrap h2, .wrap h3, .wrap th';
+var ESPACE = /[ \n\t\v]+/g;   // les blancs où le navigateur peut couper (jamais l'insécable)
+
+// Mots bruts de l'élément : suites sans blanc, à travers les nœuds de texte (un numéro en
+// <span> collé au mot suivant n'a aucun point de coupe : un seul mot), scindés après chaque
+// trait d'union entre deux lettres (morceauxMots, 2026-11-08 : un fragment « colle » au
+// précédent, sans blanc). Chaque fragment garde le blanc qui le précède (nœud, début, fin),
+// pour y poser un <br>. Les traits d'union retenus sont ceux du cœur (traits), plancher compris.
+function motsBruts(el) {
+  var out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nd, colle = false;
+  while ((nd = w.nextNode())) {
+    var d = nd.data, k = 0, m;
+    ESPACE.lastIndex = 0;
+    while (k < d.length) {
+      ESPACE.lastIndex = k; m = ESPACE.exec(d);
+      var fin = m ? m.index : d.length;
+      if (fin > k) {
+        if (colle && out.length) {
+          var p = out[out.length - 1]; p.t += d.slice(k, fin); p.fn = nd; p.fb = fin; p.segs.push([nd, k, fin]);
+        } else out.push({t: d.slice(k, fin), dn: nd, da: k, fn: nd, fb: fin, blanc: null, segs: [[nd, k, fin]]});
+        colle = true;
+      }
+      if (!m) break;
+      colle = false;
+      if (out.length) out[out.length - 1].suivant = [nd, m.index, m.index + m[0].length];
+      k = m.index + m[0].length;
+    }
+  }
+  for (var i = 1; i < out.length; i++) out[i].blanc = out[i - 1].suivant || null;
+  var res = [];
+  out.forEach(function (x) {
+    // (nœud, décalage) du caractère o du mot ; fin : borne de fin d'un fragment
+    var pos = function (o, fin) {
+      for (var s of x.segs) { var L = s[2] - s[1]; if (o < L || (fin && o === L)) return [s[0], s[1] + o]; o -= L; }
+      return [x.fn, x.fb];
+    };
+    var a = 0, c = [...x.t];
+    traits(c).forEach(function (k) {
+      var e = c.slice(0, k + 1).join('').length, p0 = pos(a, false), p1 = pos(e, true);
+      res.push({t: x.t.slice(a, e), dn: p0[0], da: p0[1], fn: p1[0], fb: p1[1], blanc: a ? null : x.blanc, colle: a > 0});
+      a = e;
+    });
+    if (!a) { x.colle = false; res.push(x); return; }
+    var q = pos(a, false);
+    res.push({t: x.t.slice(a), dn: q[0], da: q[1], fn: x.fn, fb: x.fb, blanc: null, colle: true});
+  });
+  return res;
+}
+
+var RG = null;   // une seule Range : chaque Range vivante alourdit toute mutation du DOM
+function morceaux(x) {
+  if (!RG) RG = document.createRange();
+  RG.setStart(x.dn, x.da); RG.setEnd(x.fn, x.fb);
+  return [].filter.call(RG.getClientRects(), function (q) { return q.width >= 0.01; });
+}
+
+// Lecture en place, dans la mise en page que le navigateur fait de toute façon (aucun clone,
+// aucune mise en page forcée de plus) : les lignes rendues (morceaux de texte groupés par
+// leur centre vertical), la largeur de chaque mot (somme de ses morceaux : un mot coupé au
+// trait d'union en a deux) et le blanc entre deux mots voisins sur une même ligne ; un blanc
+// en fin de ligne prend la médiane des autres.
+function lire(el, bruts) {
+  var n = 0, bas = null, larg = [], l0 = [], l1 = [], g = [], d = [];
+  for (var x of bruts) {
+    var qs = morceaux(x), s = 0;
+    if (!qs.length) return null;
+    qs.forEach(function (q, k) {
+      if (bas === null || (q.top + q.bottom) / 2 > bas) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+      if (!k) l0.push(n);
+      s += q.width;
+    });
+    l1.push(n); larg.push(s); g.push(qs[0].left); d.push(qs[qs.length - 1].right);
+  }
+  var blancs = [], connus = [];
+  for (var k = 1; k < bruts.length; k++) {
+    var b = bruts[k].colle ? 0 : l1[k - 1] === l0[k] ? g[k] - d[k - 1] : null;
+    blancs.push(b); if (b !== null) connus.push(b);
+  }
+  connus.sort(function (a, b) { return a - b; });
+  var med = connus.length ? connus[connus.length >> 1] : null;
+  if (med === null) {
+    var cv = (lire.cv = lire.cv || document.createElement('canvas').getContext('2d'));
+    cv.font = getComputedStyle(el).font; med = cv.measureText(' ').width;
+  }
+  // P : sommes des mots ; B : sommes des blancs (B[k] : blancs avant les mots 1..k)
+  var P = [0], B = [0];
+  larg.forEach(function (w) { P.push(P[P.length - 1] + w); });
+  blancs.forEach(function (b) { B.push(B[B.length - 1] + (b === null ? med : b)); });
+  // plus long mot brut que le navigateur garde sur une ligne (un mot coupé au trait d'union
+  // n'en est pas : la boîte n'a pas à le contenir entier)
+  var entier = 0;
+  larg.forEach(function (w, k) { if (l0[k] === l1[k] && w > entier) entier = w; });
+  return {n: n, entier: entier, w: function (a, b) { return P[b] - P[a] + B[b - 1] - B[a]; }};
+}
+
+// Largeur exacte (getBoundingClientRect : clientWidth est arrondi au pixel). Une cellule
+// d'un tableau à bordures fusionnées ne porte que la moitié de ses bordures.
+function largeurContenu(el) {
+  var cs = getComputedStyle(el), t = el.closest('table');
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  if (/^T[HD]$/.test(el.tagName) && t && getComputedStyle(t).borderCollapse === 'collapse') bord /= 2;
+  return el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord;
+}
+
+var etats = [];   // {el, html, ws, pose}
+
+/* Chaînes d'étapes (L.chaine : pastilles .etape reliées par des flèches .fleche, en flex qui
+   passe à la ligne). Verdict du 2026-11-07 (revue chaine-etapes-2026-11-07, JOURNAL.md) :
+   une chaîne qui passe à la ligne garde le nombre de lignes du navigateur, ses étapes
+   réparties par la règle (un jeton par étape ; une étape n'est jamais coupée, la flèche reste
+   en fin de ligne) ; les chaînes empilées (éléments .chaine voisins) passent ensuite par le
+   second temps du mécanisme des listes de linkpact-powerpoint/scripts/titres.py ; une
+   chaîne dont une étape ne tient pas sur une ligne avec sa flèche reste au navigateur
+   (« ne pas y toucher »). Chaque ligne est posée en rangée flex-basis:100% (un <br> ne fait
+   rien dans un flex) : la coupe du navigateur reposée garde la hauteur au pixel. */
+var CHAINES = '.wrap .chaine';
+var TOLERANCE_ENTREE = 1.05, REDUCTION_ENTREE = 0.25;   // titres.py, tenus égaux par test_coupure.py
+var chaines = [];   // {el, html, pose}
+
+// Jetons des étapes : des lettres, ni mot-outil ni unité (jamais des chiffres : la règle
+// soude un numéro), le même découpage que mots() ; test_coupure.py en rejoue la coupe.
+var LETTRES = 'bcdefijklnopqruvwxyz';
+function jetons(m) {
+  var out = [];
+  for (var i = 0; i < m; i++) out.push(LETTRES[i % LETTRES.length].repeat(1 + Math.floor(i / LETTRES.length)));
+  return out;
+}
+
+// Lecture d'une chaîne : largeur des pastilles et des flèches, écart, place, nombre de
+// lignes du navigateur.
+function lireChaine(c) {
+  var cs = getComputedStyle(c), r = c.getBoundingClientRect();
+  if (r.width < 1) return null;
+  var et = [], fl = [], bas = null, n = 0;
+  [].forEach.call(c.children, function (x) {
+    var q = x.getBoundingClientRect();
+    if ((q.top + q.bottom) / 2 > bas || bas === null) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+    if (x.classList.contains('etape')) et.push(q.width);
+    else if (x.classList.contains('fleche')) fl.push(q.width);
+  });
+  if (et.length < 2 || fl.length !== et.length - 1) return null;
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  return {et: et, fl: fl, n: n, gap: parseFloat(cs.columnGap) || 0,
+          larg: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord};
+}
+
+// Largeur des étapes i..j-1 sur une ligne : pastilles, flèches entre elles et celle qui suit
+// la dernière quand une étape vient après, un écart entre deux éléments.
+function largeurLigne(m, i, j) {
+  var nfl = j - i - 1 + (j < m.et.length ? 1 : 0), s = 0;
+  for (var k = i; k < j; k++) s += m.et[k];
+  for (k = i; k < i + nfl; k++) s += m.fl[k];
+  return s + m.gap * (j - i + nfl - 1);
+}
+
+// La règle à n lignes : bornes [0, …, m] et largeurs, ou null (une ligne ne tient pas).
+function coupeChaine(m, n) {
+  var jj = jetons(m.et.length);
+  if (mots(jj.join(' ')).length !== jj.length) return null;
+  var c = coupeEquilibree(jj, n, function (_t, i, j) { return largeurLigne(m, i, j); },
+                          {largeurMax: m.larg + 0.5});
+  if (!c) return null;
+  var b = [0];
+  c.lignes.forEach(function (l) { b.push(b[b.length - 1] + l.split(' ').length); });
+  return {bornes: b, largeurs: c.largeurs};
+}
+
+function poserChaine(c, bornes) {
+  var items = [].slice.call(c.children), gap = getComputedStyle(c).columnGap, e = 0, b = 1, ligne = null;
+  c.textContent = '';
+  items.forEach(function (it) {
+    if (it.classList.contains('etape')) {
+      if (ligne === null || e === bornes[b]) {
+        if (ligne !== null) b++;
+        ligne = document.createElement('div');
+        ligne.className = 'chaine-ligne';
+        ligne.style.cssText = 'display:flex;flex-basis:100%;justify-content:center;align-items:center;gap:' + gap;
+        c.appendChild(ligne);
+      }
+      e++;
+    }
+    ligne.appendChild(it);
+  });
+}
+
+// Chaînes voisines (l'une sous l'autre) : un groupe pour le second temps des listes.
+function groupesChaines(lus) {
+  var gs = [];
+  lus.forEach(function (x) {
+    var g = gs[gs.length - 1];
+    if (g && g[g.length - 1].e.el.nextElementSibling === x.e.el) g.push(x); else gs.push([x]);
+  });
+  return gs;
+}
+
+function traiterChaines() {
+  // lire tout, puis poser : aucune mise en page forcée entre deux lectures
+  var lus = [], detail = [];
+  chaines.forEach(function (e) { var m = lireChaine(e.el); if (m) lus.push({e: e, m: m}); });
+  lus.forEach(function (x) {
+    var d = {etapes: x.m.et.length, n: x.m.n, issue: ''};
+    detail.push(d); x.d = d;
+    if (x.m.n < 2) {
+      x.coupe = {bornes: [0, x.m.et.length], largeurs: [largeurLigne(x.m, 0, x.m.et.length)]};
+      d.issue = 'une ligne'; return;
+    }
+    x.coupe = coupeChaine(x.m, x.m.n);
+    d.issue = x.coupe ? 'regle' : 'navigateur';   // une étape trop longue : rien ne tient
+  });
+  groupesChaines(lus).forEach(function (g) {
+    if (g.length < 2 || g.some(function (x) { return !x.coupe; })) return;
+    var ref = [];
+    g.forEach(function (x) { if (x.coupe.bornes.length > 2) ref = ref.concat(x.coupe.largeurs); });
+    if (!ref.length) return;
+    var maxRef = Math.max.apply(null, ref), cands = new Map();
+    g.forEach(function (x) {
+      if (x.coupe.bornes.length === 2 && x.coupe.largeurs[0] > TOLERANCE_ENTREE * maxRef) {
+        var c = coupeChaine(x.m, 2);
+        if (c) cands.set(x, c);
+      }
+    });
+    if (!cands.size) return;
+    var avant = Math.max.apply(null, [].concat.apply([], g.map(function (x) { return x.coupe.largeurs; })));
+    var apres = Math.max.apply(null, [].concat.apply([], g.map(function (x) {
+      return (cands.get(x) || x.coupe).largeurs; })));
+    if (apres <= (1 - REDUCTION_ENTREE) * avant) cands.forEach(function (c, x) { x.coupe = c; x.d.issue = 'liste'; });
+  });
+  var poses = 0;
+  lus.forEach(function (x) {
+    if (!x.coupe || x.coupe.bornes.length < 3) return;
+    poserChaine(x.e.el, x.coupe.bornes);
+    x.e.pose = true; poses++;
+    x.d.bornes = x.coupe.bornes;
+  });
+  return {traitees: lus.length, poses: poses, detail: detail};
+}
+
+function candidat(el) {
+  if (el.querySelector('br')) return false;            // coupe posée par l'auteur
+  var ws = getComputedStyle(el).whiteSpace;
+  return !(ws === 'nowrap' || ws === 'pre');
+}
+
+function appliquer() {
+  var t0 = performance.now();
+  // 1. Tout remettre tel que la page l'a écrit.
+  etats.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.el.style.whiteSpace = e.ws; e.pose = false; } });
+  chaines.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.pose = false; } });
+  var ch = traiterChaines();
+  // 2. Lire, sans rien écrire : lignes du navigateur, largeurs, place disponible.
+  var travail = [];
+  etats.forEach(function (e) {
+    var bruts = motsBruts(e.el);
+    if (bruts.length < 2) return;
+    var lu = lire(e.el, bruts);
+    if (!lu || lu.n < 2) return;
+    travail.push({e: e, bruts: bruts, n: lu.n, w: lu.w, entier: lu.entier, larg: largeurContenu(e.el)});
+  });
+  // 3. Couper à n lignes, poser.
+  var poses = 0, detail = [];
+  travail.forEach(function (w) {
+    var texte = w.bruts.map(function (x, i) { return (i && !x.colle ? ' ' : '') + x.t; }).join('');
+    var d = {texte: texte.slice(0, 60), n: w.n, larg: w.larg, issue: ''};
+    detail.push(d);
+    var mm = mots(texte);
+    // indice du premier fragment brut de chaque morceau de la règle
+    var pc = morceauxMots(mm), debut = [], k = 0, ok = true;
+    pc.pieces.forEach(function (x, i) {
+      if (k >= w.bruts.length || !w.bruts[k].colle !== !pc.colles[i]) ok = false;
+      debut.push(k); k += x.split(' ').length;
+    });
+    if (!ok || k !== w.bruts.length) { d.issue = 'decoupage'; return; }   // découpage différent : ne rien toucher
+    debut.push(k);
+    var mesure = function (_t, i, j) { return w.w(debut[i], debut[j]); };
+    // la place : la boîte, ou le plus long mot qui doit y tenir entier. Une colonne s'élargit
+    // à son plus long mot, celui de la règle compris (« 50 % » soudé, validé le 2026-11-07),
+    // et à sa largeur minimale a exactement sa largeur, au bruit sous-pixel près. Un titre
+    // ne s'élargit pas : seul le plus long mot que le navigateur y garde entier ; un mot que
+    // la règle soude plus large que la boîte (« température » — », 2026-11-07, la ligne
+    // poussait la boîte et la page débordait) laisse le titre au navigateur.
+    var f0 = 0;
+    var plusLong = /^T[HD]$/.test(w.e.el.tagName)
+      ? Math.max.apply(null, mm.map(function (x) {   // le mot composé entier (2026-11-08)
+        var nf = x.split(' ').length + morceauxMots([x]).pieces.length - 1, a = f0;
+        f0 += nf; return w.w(a, f0);
+      }))
+      : w.entier;
+    // Le nombre de lignes : celui du navigateur, qui remplit chaque ligne au plus juste.
+    // Mais il a compté sur les mots non soudés : une colonne qu'un mot soudé élargit
+    // (« 50 ans ») prend le plus petit nombre de lignes qui tienne, au plus le sien (revue
+    // regle-ans-groupes-2026-11-08 : « Écart | à | la | base à | 50 ans », « à » et « la »
+    // tenaient ensemble). Ailleurs, moins de lignes ne « tiendrait » que par la tolérance
+    // ou une mesure qui ignore une marge (badge en fin de titre) : mesuré, ça débordait.
+    var elargie = /^T[HD]$/.test(w.e.el.tagName) && plusLong > w.larg + 0.5;
+    var c = null;
+    for (var k = elargie ? 2 : w.n; k <= w.n && !c; k++) {
+      c = coupeEquilibree(mm, k, mesure, {largeurMax: Math.max(w.larg, plusLong) + 0.5});
+    }
+    if (!c) { d.issue = 'aucune coupe a n lignes'; return; }
+    d.k = c.lignes.length;
+    var coupes = c.bornes.slice(1, -1).map(function (b) { return debut[b]; });
+    if (coupes.some(function (x) { return !w.bruts[x].blanc && !w.bruts[x].colle; })) { d.issue = 'pas de blanc'; return; }
+    // de la fin vers le début : les positions des mots précédents restent justes. Après un
+    // trait d'union, le <br> s'insère sans rien retirer.
+    for (var x = coupes.length - 1; x >= 0; x--) {
+      var f = w.bruts[coupes[x]], b = f.blanc;
+      if (f.colle) { RG.setStart(f.dn, f.da); RG.collapse(true); }
+      else { RG.setStart(b[0], b[1]); RG.setEnd(b[0], b[2]); RG.deleteContents(); }
+      RG.insertNode(document.createElement('br'));
+    }
+    w.e.el.style.whiteSpace = 'nowrap';
+    w.e.pose = true; poses++; d.issue = 'pose';
+  });
+  racine.__coupure = {ms: performance.now() - t0, fin: performance.now(), traites: travail.length,
+                      poses: poses, detail: detail, chaines: ch};
+}
+
+function demarrer() {
+  racine.__coupureRelancer = appliquer;   // mesures et gardes
+  document.querySelectorAll(CIBLES).forEach(function (el) {
+    if (candidat(el)) etats.push({el: el, html: el.innerHTML, ws: el.style.whiteSpace, pose: false});
+  });
+  document.querySelectorAll(CHAINES).forEach(function (el) {
+    chaines.push({el: el, html: el.innerHTML, pose: false});
+  });
+  appliquer();
+  var attente = null, larg = innerWidth;
+  addEventListener('resize', function () {
+    if (innerWidth === larg) return;
+    larg = innerWidth;
+    if (attente) cancelAnimationFrame(attente);
+    attente = requestAnimationFrame(function () { attente = null; appliquer(); });
+  });
+}
+
+if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(demarrer);
+else demarrer();
+})(typeof window !== 'undefined' ? window : this);
+</script></body></html>
