@@ -302,3 +302,63 @@ test_that("the 1D log pseudo-determinant of the penalty is exact, also for long 
   fit <- WH(d, rep(1000, 3000), q = 3, lambda = 1e6, verbose = 0)
   expect_true(is.finite(fit$diagnosis$REML))
 })
+
+# Reference of the 1D extrapolation: dense QR of the augmented least squares problem [W^1/2 ; lambda^1/2 D]
+# on the extended grid, zero weights on the new positions (conditioning sqrt(cond(A)), not cond(A) as the
+# extended normal equations that 2.0.0 factorized: off by 65 % at q = 3 for 1 000 new positions)
+qr_extended <- function(fit, n_left, n_right) {
+  q <- fit$q; wt <- c(rep(0, n_left), unname(fit$wt), rep(0, n_right))
+  b <- c(rep(0, n_left), unname(fit$tXWz), rep(0, n_right)); p <- length(wt)
+  X <- rbind(diag(sqrt(wt)), sqrt(fit$lambda) * diff(diag(p), differences = q))
+  rhs <- c(ifelse(wt > 0, b / sqrt(pmax(wt, 1e-300)), 0), rep(0, p - q))
+  qrX <- qr(X); o <- order(qrX$pivot)
+  K <- backsolve(qr.R(qrX), diag(p))[o, , drop = FALSE]
+  list(y = qr.coef(qrX, rhs), sd = sqrt(rowSums(K^2)), V = tcrossprod(K))
+}
+rel_max <- function(x, y) max(abs(x - y) / abs(y))
+
+# Tolerance 1e-8, from dev/audit/point8_predict_qr.R: the walk is within 4e-11 to 1.4e-9 of the QR on
+# standard errors and values at q <= 3, which is the noise of the reference itself. The QR of LINPACK
+# (dqrdc2, used here) and the pivoted QR of LAPACK (dgeqp3) differ from each other by up to 2.4e-9 (cross
+# block of vcov()), and dgeqp3 by 8e-8 on values spanning both sides; the two ways of computing the
+# boundary state agree to 2e-13. 2.0.0 is off by 3.7e-6 (q = 2, lambda = 1e3) to 65 % (q = 3, selected)
+test_that("a far 1D extrapolation is exact: values and standard errors against a dense QR", {
+
+  fit <- WH(portfolio_mort$d, portfolio_mort$ec, q = 3, verbose = 0)   # selected lambda
+  pred <- predict(fit, newdata = (50 - 1000):(94 + 1000))
+  left <- qr_extended(fit, 1000, 0); right <- qr_extended(fit, 0, 1000)
+  expect_lt(rel_max(unname(pred$std_y_pred[1:1000]), left$sd[1:1000]), 1e-8)
+  expect_lt(rel_max(unname(pred$y_pred[1:1000]), left$y[1:1000]), 1e-8)
+  expect_lt(rel_max(unname(pred$std_y_pred[1045 + 1:1000]), right$sd[45 + 1:1000]), 1e-8)
+  expect_lt(rel_max(unname(pred$y_pred[1045 + 1:1000]), right$y[45 + 1:1000]), 1e-8)
+  # observed rows: the fit itself, which the QR of the observed weights confirms
+  obs <- 1000 + 1:45
+  expect_identical(unname(pred$y_pred[obs]), unname(fit$y_hat))
+  expect_identical(unname(pred$std_y_pred[obs]), unname(fit$std_y_hat))
+  expect_lt(rel_max(unname(fit$std_y_hat), right$sd[1:45]), 1e-8)
+})
+
+test_that("vcov() of a 1D prediction is exact on its observed, cross and extrapolated blocks", {
+
+  fit <- WH(portfolio_mort$d, portfolio_mort$ec, q = 3, verbose = 0)
+  pred <- predict(fit, newdata = c(-250:49, 95:394))      # 300 positions on each side
+  ref <- qr_extended(fit, 300, 300)
+  V <- vcov(pred)
+  expect_lt(max(abs(V - ref$V)) / max(ref$V), 1e-8)
+  left <- 1:300; right <- 345 + 1:300
+  expect_lt(max(abs(V[left, right] - ref$V[left, right])) / max(abs(ref$V[left, right])), 1e-8)
+  expect_lt(rel_max(sqrt(diag(V)), unname(pred$std_y_pred)), 1e-12)
+  # a subset of the grid is the same subset of the covariance
+  sub <- predict(fit, newdata = c(-250, 0, 394))
+  expect_equal(vcov(sub), V[c(1, 251, 301:345, 645), c(1, 251, 301:345, 645)], tolerance = 1e-12)
+})
+
+test_that("a 1D extrapolation of 2 000 positions at q = 2 is exact", {
+
+  skip_on_cran()  # a dense QR of 2 045 columns: 5 s
+  fit <- WH(portfolio_mort$d, portfolio_mort$ec, q = 2, verbose = 0)
+  pred <- predict(fit, newdata = 50:(94 + 2000))
+  ref <- qr_extended(fit, 0, 2000); new <- 45 + 1:2000
+  expect_lt(rel_max(unname(pred$std_y_pred[new]), ref$sd[new]), 1e-8)
+  expect_lt(rel_max(unname(pred$y_pred[new]), ref$y[new]), 1e-8)
+})
