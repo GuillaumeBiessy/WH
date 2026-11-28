@@ -1,6 +1,6 @@
 ---
 title: "La suite de tests de WH 2.1 : ce qu'elle couvre et ce qu'en disent les contrôles du CRAN"
-subtitle: "326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. L'échec d'un test sous R-devel, qui bloquait la soumission, est corrigé."
+subtitle: "À l'inventaire, avant l'audit : 326 attentes en 47 blocs, une vingtaine de secondes, 92 % des lignes exécutées, 100 % du C++. Il reste quatre bouts de code mort hérités de la 2.0.0, un affichage par défaut jamais exercé et un test qui casse sur une copie installée. L'audit a depuis retiré ce code mort, ajouté ces tests et corrigé l'échec sous R-devel qui bloquait la soumission : voir la note d'audit."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH — novembre 2026"
@@ -192,7 +192,8 @@ Ce que le banc ne rejoue pas : BLIS, la LAPACK 3.12.0 de Fedora sous OpenBLAS, l
 
 ## Pour l'audit
 
-Gestes proposés, à valider dans la session d'audit. Le premier conditionne la soumission.
+Gestes proposés, à valider dans la session d'audit. Le premier conditionne la soumission. Le sort de chacun
+est donné dans `documentation/audit-2.1/note-audit-wh-2-1.html`.
 
 0. Faire passer `test-bugs.R:123` sous R-devel : comparer sans l'attribut des noms de dimensions, ou ne pas les
    poser sur `y_hat`, après avoir établi d'où R-devel les tire. Puis rejouer `/cran-tests` sur l'archive finale.

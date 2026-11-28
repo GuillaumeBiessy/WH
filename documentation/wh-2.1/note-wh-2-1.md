@@ -281,7 +281,7 @@ la marge y est héritée de la 1D, pas calibrée.
 Au 2026-11-28, après les deux correctifs repris de WHfull : 339 attentes sur 9 fichiers (`test-roxygen-exports.R` en
 plus) ; le détail par fichier ci-dessus date du 2026-10-26.
 
-Après l'audit du 2026-11-28 : 448 attentes, vertes sous R 4.6.2 (OpenBLAS et LAPACK de référence) et sous
+Après l'audit du 2026-11-28 : 453 attentes au gate, dont 448 vertes aussi sous R 4.6.2 à LAPACK de référence et sous
 R-devel ; détail dans `documentation/audit-2.1/note-audit-wh-2-1.html`.
 
 Durée : 22 s pour l'ensemble des fichiers sur la machine chargée, 31 s de bout en bout par le gate

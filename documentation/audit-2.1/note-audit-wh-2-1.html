@@ -211,13 +211,14 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">L'échec sous R-devel qui bloquait la soumission est corrigé dans le code, un bug de predict hérité de la 2.0.0 aussi. La relecture du code R et C++ ne trouve rien de bloquant. Restent une lenteur de predict en extrapolation lointaine, à corriger avant la soumission, et deux choix à confirmer.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#ce-qui-reste-à-corriger">Ce qui reste à corriger</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">L'échec sous R-devel qui bloquait la soumission est corrigé dans le code, un bug de predict hérité de la 2.0.0 aussi. La relecture du code R et C++ ne trouve rien de bloquant. Restent une lenteur de predict en extrapolation lointaine, à corriger avant la soumission, et deux choix à confirmer.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#ce-qui-reste-à-corriger">Ce qui reste à corriger</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
 <p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>).</p>
 <h2 id="la-réponse"><span class="num">2</span>La réponse</h2>
-<p>Rien de bloquant ne reste dans le code. Trois choses séparent encore <code>dev</code> de la soumission :</p>
+<p>Rien de bloquant ne reste dans le code. Quatre choses séparent encore <code>dev</code> de la soumission :</p>
 <ol type="1">
-<li>corriger la lenteur de <code>predict()</code> en extrapolation lointaine (section « Ce qui reste à corriger ») ;</li>
-<li>rejouer les contrôles du CRAN sur l’archive finale, par <code>/cran-tests</code> que tu tapes toi-même ;</li>
+<li>la lenteur de <code>predict()</code> en extrapolation lointaine (section « Ce qui reste à corriger ») : elle se corrige sans arbitrage, mais attendre cette correction pour soumettre est ton choix ;</li>
+<li>préparer l’archive : le numéro de version dans <code>DESCRIPTION</code> (aujourd’hui <code>2.0.0.9000</code>), le titre de la NEWS (« development version ») et <code>cran-comments.md</code>, qui porte encore le texte de la 2.0.0 ;</li>
+<li>rejouer les contrôles du CRAN sur cette archive finale, par <code>/cran-tests</code> que tu tapes toi-même ;</li>
 <li>ta validation de la promotion de <code>dev</code> vers <code>master</code>.</li>
 </ol>
 <h2 id="ce-que-laudit-a-corrigé"><span class="num">3</span>Ce que l’audit a corrigé</h2>
@@ -1887,7 +1888,7 @@ z
 <tbody>
 <tr>
 <td>Gate du dépôt (R 4.6.2 de production, OpenBLAS)</td>
-<td>448 attentes, vert</td>
+<td>453 attentes, vert</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence</td>
@@ -1907,10 +1908,185 @@ z
 </tr>
 </tbody>
 </table></div>
-<p>La suite comptait 339 attentes à l’ouverture de l’audit (chiffre de la note des tests). Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production.</p>
+<p>La suite comptait 339 attentes à l’ouverture de l’audit (chiffre de la note des tests) ; les cinq dernières, sur les tableaux à une dimension, ont été ajoutées après les trois passes sur copie installée et ne sont vertes qu’au gate. Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production.</p>
 <p>Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n’ont pas été rejoués sur le code corrigé.</p>
 <h2 id="ce-qui-reste-à-corriger"><span class="num">6</span>Ce qui reste à corriger</h2>
-<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>predict() en 2D est plus lent qu'en 2.0.0 quand l'extrapolation dépasse largement la table</div><div class="cb"><p><code>portfolio_LTC</code> (30 × 15) prédit sur une grille de 80 × 40 : <strong>3,7 s sur <code>dev</code> contre 1,65 s en 2.0.0</strong>, même R, même job, deux passes de <code>dev</code> à 3,68 et 3,70 s. La variance d’extrapolation boucle maintenant sur les cellules nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont les moins nombreuses. La correction consiste à boucler sur le plus petit des deux ensembles ; elle demande sa propre session, avec sa mesure et son test.</p></div></div>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>predict() en 2D est plus lent qu'en 2.0.0 quand l'extrapolation dépasse largement la table</div><div class="cb"><p><code>portfolio_LTC</code> (30 × 15) prédit sur une grille de 80 × 40 : <strong>3,7 s sur <code>dev</code> contre 1,65 s en 2.0.0</strong>, même R, même job, deux passes de <code>dev</code> à 3,68 et 3,70 s. La variance d’extrapolation boucle maintenant sur les cellules nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont les moins nombreuses. Piste <span class="pastille hyp">non mesurée</span> : boucler sur le plus petit des deux ensembles, toujours sans matrice dense <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="47.1" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 35.325 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m10-figure_1">
+  <g id="m10-patch_1">
+   <path d="M 0 14.505469 
+L 35.325 14.505469 
+L 35.325 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m10-text_1">
+   <!-- $p \times m$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m10-Cmmi10-70" d="M -159 -1241 
+Q -219 -1241 -219 -1159 
+Q -197 -1019 -134 -1019 
+Q 66 -1019 145 -983 
+Q 225 -947 269 -800 
+L 991 2081 
+Q 1038 2200 1038 2388 
+Q 1038 2663 850 2663 
+Q 650 2663 553 2423 
+Q 456 2184 366 1819 
+Q 366 1778 313 1778 
+L 238 1778 
+Q 222 1778 203 1801 
+Q 184 1825 184 1844 
+Q 253 2122 317 2315 
+Q 381 2509 517 2668 
+Q 653 2828 856 2828 
+Q 1075 2828 1240 2704 
+Q 1406 2581 1453 2369 
+Q 1628 2572 1840 2700 
+Q 2053 2828 2278 2828 
+Q 2547 2828 2745 2684 
+Q 2944 2541 3044 2308 
+Q 3144 2075 3144 1806 
+Q 3144 1394 2933 953 
+Q 2722 513 2361 220 
+Q 2000 -72 1588 -72 
+Q 1400 -72 1248 34 
+Q 1097 141 1013 313 
+L 722 -825 
+Q 706 -919 703 -934 
+Q 703 -1019 1125 -1019 
+Q 1191 -1019 1191 -1100 
+Q 1169 -1184 1155 -1212 
+Q 1141 -1241 1081 -1241 
+L -159 -1241 
+z
+M 1594 97 
+Q 1816 97 2006 280 
+Q 2197 463 2316 691 
+Q 2403 863 2479 1111 
+Q 2556 1359 2612 1640 
+Q 2669 1922 2669 2088 
+Q 2669 2234 2630 2362 
+Q 2591 2491 2502 2577 
+Q 2413 2663 2266 2663 
+Q 2031 2663 1823 2495 
+Q 1616 2328 1447 2081 
+L 1447 2059 
+L 1094 647 
+Q 1138 419 1263 258 
+Q 1388 97 1594 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmsy10-a3" d="M 941 184 
+Q 941 234 972 275 
+L 2303 1600 
+L 972 2931 
+Q 941 2963 941 3016 
+Q 941 3063 978 3103 
+Q 1016 3144 1069 3144 
+Q 1113 3144 1166 3103 
+L 2491 1778 
+L 3809 3103 
+Q 3863 3144 3903 3144 
+Q 3956 3144 3993 3106 
+Q 4031 3069 4031 3016 
+Q 4031 2963 4000 2931 
+L 2669 1600 
+L 4000 275 
+Q 4031 234 4031 184 
+Q 4031 131 3993 93 
+Q 3956 56 3903 56 
+Q 3856 56 3809 103 
+L 2491 1422 
+L 1166 103 
+Q 1119 56 1069 56 
+Q 1016 56 978 97 
+Q 941 138 941 184 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmmi10-6d" d="M 494 109 
+Q 494 147 500 166 
+L 978 2075 
+Q 1025 2253 1025 2388 
+Q 1025 2663 838 2663 
+Q 638 2663 541 2423 
+Q 444 2184 353 1819 
+Q 353 1800 334 1789 
+Q 316 1778 300 1778 
+L 225 1778 
+Q 203 1778 187 1801 
+Q 172 1825 172 1844 
+Q 241 2122 305 2315 
+Q 369 2509 505 2668 
+Q 641 2828 844 2828 
+Q 1084 2828 1268 2676 
+Q 1453 2525 1453 2291 
+Q 1644 2541 1900 2684 
+Q 2156 2828 2444 2828 
+Q 2747 2828 2967 2673 
+Q 3188 2519 3188 2234 
+Q 3384 2513 3648 2670 
+Q 3913 2828 4225 2828 
+Q 4556 2828 4757 2648 
+Q 4959 2469 4959 2138 
+Q 4959 1875 4842 1503 
+Q 4725 1131 4550 672 
+Q 4459 450 4459 288 
+Q 4459 97 4609 97 
+Q 4859 97 5025 365 
+Q 5191 634 5259 941 
+Q 5278 978 5313 978 
+L 5388 978 
+Q 5413 978 5430 961 
+Q 5447 944 5447 922 
+Q 5447 916 5441 903 
+Q 5353 541 5136 234 
+Q 4919 -72 4594 -72 
+Q 4369 -72 4209 83 
+Q 4050 238 4050 459 
+Q 4050 572 4103 709 
+Q 4284 1191 4404 1569 
+Q 4525 1947 4525 2234 
+Q 4525 2413 4453 2538 
+Q 4381 2663 4213 2663 
+Q 3863 2663 3606 2448 
+Q 3350 2234 3163 1881 
+Q 3150 1819 3144 1784 
+L 2731 141 
+Q 2709 53 2632 -9 
+Q 2556 -72 2463 -72 
+Q 2388 -72 2330 -22 
+Q 2272 28 2272 109 
+Q 2272 147 2278 166 
+L 2688 1797 
+Q 2753 2059 2753 2234 
+Q 2753 2413 2679 2538 
+Q 2606 2663 2431 2663 
+Q 2197 2663 2000 2559 
+Q 1803 2456 1656 2286 
+Q 1509 2116 1388 1881 
+L 953 141 
+Q 931 53 854 -9 
+Q 778 -72 684 -72 
+Q 606 -72 550 -22 
+Q 494 28 494 109 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m10-Cmmi10-70" transform="translate(0 0.875)"/>
+    <use xlink:href="#m10-Cmsy10-a3" transform="translate(67.851562 0.875)"/>
+    <use xlink:href="#m10-Cmmi10-6d" transform="translate(163.095703 0.875)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, que ton exigence de mémoire du 26 octobre interdit. La correction demande sa propre session, avec sa mesure et son test. Un seul régime est mesuré ici, une grille sept fois plus grande que la table.</p></div></div>
 <h2 id="constats-laissés-en-létat"><span class="num">7</span>Constats laissés en l’état</h2>
 <p>Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de la seule lecture du code.</p>
 <div class="scroll"><table>
@@ -1926,165 +2102,6 @@ z
 <tr>
 <td>Le refus d’un système singulier dépend de la place des poids nuls</td>
 <td>1D, 300 points, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
- 
- <defs>
-  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="m10-figure_1">
-  <g id="m10-patch_1">
-   <path d="M 0 14.505469 
-L 29.52 14.505469 
-L 29.52 0 
-L 0 0 
-L 0 14.505469 
-z
-" style="fill: none"/>
-  </g>
-  <g id="m10-text_1">
-   <!-- $q = 3$ -->
-   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
-    <defs>
-     <path id="m10-Cmmi10-71" d="M 941 -1159 
-Q 963 -1019 1025 -1019 
-Q 1256 -1019 1389 -981 
-Q 1522 -944 1563 -800 
-L 1838 288 
-Q 1472 -72 1106 -72 
-Q 703 -72 473 233 
-Q 244 538 244 953 
-Q 244 1363 455 1803 
-Q 666 2244 1027 2536 
-Q 1388 2828 1806 2828 
-Q 2000 2828 2156 2712 
-Q 2313 2597 2394 2406 
-Q 2431 2481 2601 2654 
-Q 2772 2828 2841 2828 
-Q 2913 2828 2913 2747 
-L 2016 -825 
-Q 2000 -919 1997 -934 
-Q 1997 -1019 2419 -1019 
-Q 2450 -1019 2467 -1044 
-Q 2484 -1069 2484 -1100 
-Q 2463 -1184 2448 -1212 
-Q 2434 -1241 2375 -1241 
-L 1006 -1241 
-Q 941 -1241 941 -1159 
-z
-M 1119 97 
-Q 1344 97 1558 267 
-Q 1772 438 1931 672 
-L 2291 2113 
-Q 2253 2338 2126 2500 
-Q 2000 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
-z
-" transform="scale(0.015625)"/>
-     <path id="m10-Cmr10-3d" d="M 481 850 
-Q 428 850 393 890 
-Q 359 931 359 978 
-Q 359 1031 393 1068 
-Q 428 1106 481 1106 
-L 4500 1106 
-Q 4547 1106 4581 1068 
-Q 4616 1031 4616 978 
-Q 4616 931 4581 890 
-Q 4547 850 4500 850 
-L 481 850 
-z
-M 481 2094 
-Q 428 2094 393 2131 
-Q 359 2169 359 2222 
-Q 359 2269 393 2309 
-Q 428 2350 481 2350 
-L 4500 2350 
-Q 4547 2350 4581 2309 
-Q 4616 2269 4616 2222 
-Q 4616 2169 4581 2131 
-Q 4547 2094 4500 2094 
-L 481 2094 
-z
-" transform="scale(0.015625)"/>
-     <path id="m10-Cmr10-33" d="M 609 494 
-Q 759 275 1012 169 
-Q 1266 63 1556 63 
-Q 1928 63 2084 380 
-Q 2241 697 2241 1100 
-Q 2241 1281 2208 1462 
-Q 2175 1644 2097 1800 
-Q 2019 1956 1883 2050 
-Q 1747 2144 1550 2144 
-L 1125 2144 
-Q 1069 2144 1069 2203 
-L 1069 2259 
-Q 1069 2309 1125 2309 
-L 1478 2338 
-Q 1703 2338 1851 2506 
-Q 2000 2675 2069 2917 
-Q 2138 3159 2138 3378 
-Q 2138 3684 1994 3881 
-Q 1850 4078 1556 4078 
-Q 1313 4078 1091 3986 
-Q 869 3894 738 3706 
-Q 750 3709 759 3711 
-Q 769 3713 781 3713 
-Q 925 3713 1022 3613 
-Q 1119 3513 1119 3372 
-Q 1119 3234 1022 3134 
-Q 925 3034 781 3034 
-Q 641 3034 541 3134 
-Q 441 3234 441 3372 
-Q 441 3647 606 3850 
-Q 772 4053 1033 4158 
-Q 1294 4263 1556 4263 
-Q 1750 4263 1965 4205 
-Q 2181 4147 2356 4039 
-Q 2531 3931 2642 3762 
-Q 2753 3594 2753 3378 
-Q 2753 3109 2633 2881 
-Q 2513 2653 2303 2487 
-Q 2094 2322 1844 2241 
-Q 2122 2188 2372 2031 
-Q 2622 1875 2773 1631 
-Q 2925 1388 2925 1106 
-Q 2925 753 2731 467 
-Q 2538 181 2222 20 
-Q 1906 -141 1556 -141 
-Q 1256 -141 954 -26 
-Q 653 88 461 316 
-Q 269 544 269 863 
-Q 269 1022 375 1128 
-Q 481 1234 641 1234 
-Q 744 1234 830 1186 
-Q 916 1138 964 1050 
-Q 1013 963 1013 863 
-Q 1013 706 903 600 
-Q 794 494 641 494 
-L 609 494 
-z
-" transform="scale(0.015625)"/>
-    </defs>
-    <use xlink:href="#m10-Cmmi10-71" transform="translate(0 0.390625)"/>
-    <use xlink:href="#m10-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
-    <use xlink:href="#m10-Cmr10-33" transform="translate(157.382812 0.390625)"/>
-   </g>
-  </g>
- </g>
-</svg></span>, 200 poids nuls : refusé s’ils sont à la fin, accepté s’ils sont au début ; 100 ou 150 poids nuls passent dans les deux sens. La 2.0.0 acceptait les deux, avec un écart relatif de 8e-5 entre les deux sens</td>
-<td>laisser : le cas refusé est celui que la NEWS annonce, et le refus est du côté prudent</td>
-</tr>
-<tr>
-<td>Départ de la sélection 2D sur une table presque vide</td>
-<td>85 % de poids nuls : arrêt sur une erreur brute de <code>uniroot</code>, sur les deux versions</td>
-<td>laisser, ou un message explicite au prochain cycle</td>
-</tr>
-<tr>
-<td>Écart-type d’une extrapolation 1D très lointaine</td>
-<td>positions −1000 à 1100, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
  <defs>
   <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
@@ -2233,6 +2250,165 @@ z
    </g>
   </g>
  </g>
+</svg></span>, 200 poids nuls : refusé s’ils sont à la fin, accepté s’ils sont au début ; 100 ou 150 poids nuls passent dans les deux sens. La 2.0.0 acceptait les deux, avec un écart relatif de 8e-5 entre les deux sens</td>
+<td>laisser : le cas refusé est celui que la NEWS annonce, et le refus est du côté prudent</td>
+</tr>
+<tr>
+<td>Départ de la sélection 2D sur une table presque vide</td>
+<td>85 % de poids nuls : arrêt sur une erreur brute de <code>uniroot</code>, sur les deux versions</td>
+<td>laisser, ou un message explicite au prochain cycle</td>
+</tr>
+<tr>
+<td>Écart-type d’une extrapolation 1D très lointaine</td>
+<td>positions −1000 à 1100, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m12-figure_1">
+  <g id="m12-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m12-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m12-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m12-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m12-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m12-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m12-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m12-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
 </svg></span> : écart relatif de 1,1e-5 avec <code>vcov()</code> (7e-11 en 2.0.0), aucun <code>NaN</code></td>
 <td>laisser : hors de tout usage</td>
 </tr>
@@ -2243,8 +2419,8 @@ z
 </tr>
 <tr>
 <td>Un PIRLS revenu à son estimation de départ se déclare convergé</td>
-<td><span class="pastille hyp">non reproduit</span> : aucun cas trouvé qui épuise les divisions du pas</td>
-<td>laisser : un pas que 10 divisions n’améliorent pas est un point stationnaire à la précision de la machine</td>
+<td><span class="pastille hyp">non reproduit</span> : lu dans le code, aucun cas construit qui épuise les divisions du pas</td>
+<td>question posée plus bas</td>
 </tr>
 <tr>
 <td>En 2D, une extrapolation numériquement singulière rendrait l’erreur brute de LAPACK, là où le 1D rend un message explicite</td>
@@ -2269,8 +2445,49 @@ z
 </tbody>
 </table></div>
 <p>Les colonnes <code>d</code> et <code>ec</code> qu’<code>output_to_df()</code> calcule sans les rendre restent en place, comme la note de la 2.1 l’a déjà consigné.</p>
-<h2 id="ce-qui-reste-à-décider"><span class="num">8</span>Ce qui reste à décider</h2>
+<h2 id="le-sort-des-gestes-proposés-par-la-note-des-tests"><span class="num">8</span>Le sort des gestes proposés par la note des tests</h2>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Geste</th>
+<th>Sort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Faire passer <code>test-bugs.R:123</code> sous R-devel</td>
+<td>fait, dans le code</td>
+</tr>
+<tr>
+<td>1. Retirer le code mort</td>
+<td>fait, sauf les colonnes <code>d</code> et <code>ec</code> d’<code>output_to_df()</code></td>
+</tr>
+<tr>
+<td>2. Le retour du PIRLS à l’estimation de départ est-il un avertissement de convergence ?</td>
+<td>question posée ci-dessous</td>
+</tr>
+<tr>
+<td>3. Tester l’affichage de <code>verbose</code></td>
+<td>fait</td>
+</tr>
+<tr>
+<td>4. Tester les messages de refus</td>
+<td>fait</td>
+</tr>
+<tr>
+<td>5. Garde du contrôle des exports roxygen</td>
+<td>fait dans WH : sur une copie installée, l’ancienne garde laissait passer le contrôle, la nouvelle le saute ; la même copie du test vit dans six autres dépôts, à corriger chacun dans le sien</td>
+</tr>
+<tr>
+<td>6. Tourner sous une LAPACK de référence</td>
+<td><code>dev/test_installed.R</code> le fait sur une copie installée ; il se lance à la main avant un atterrissage qui touche l’algèbre, le gate du dépôt ne l’appelle pas</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ce-qui-reste-à-décider"><span class="num">9</span>Ce qui reste à décider</h2>
 <div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Le refus d’un système singulier qui dépend de la place des poids nuls : le laisser tel quel, comme proposé, ou le rendre symétrique avant la soumission ? Le rendre symétrique rouvre la calibration du seuil que tu as validée le 28 novembre (« Oui, les deux »).</p></div></div>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Quand le PIRLS ne trouve aucun pas qui améliore la déviance pénalisée, il revient à son estimation précédente, le dit par un message sous <code>verbose</code> seulement, et l’ajustement se déclare convergé. Ta décision du 26 octobre veut les avertissements de convergence émis quel que soit <code>verbose</code>. En faire un avertissement toujours émis, avec <code>converged = FALSE</code>, ou le laisser tel quel ? Proposition : le laisser pour la 2.1, faute d’un cas qui le déclenche.</p></div></div>
 <p>La question sur les noms de <code>dim()</code> est posée plus haut. La correction de la lenteur de <code>predict()</code> ne demande pas d’arbitrage : c’est une régression contre la version publiée.</p>
 <footer><span>WH 2.0.0.9000 — branche dev — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
 

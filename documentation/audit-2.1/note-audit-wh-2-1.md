@@ -15,11 +15,14 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 ## La réponse
 
-Rien de bloquant ne reste dans le code. Trois choses séparent encore `dev` de la soumission :
+Rien de bloquant ne reste dans le code. Quatre choses séparent encore `dev` de la soumission :
 
-1. corriger la lenteur de `predict()` en extrapolation lointaine (section « Ce qui reste à corriger ») ;
-2. rejouer les contrôles du CRAN sur l'archive finale, par `/cran-tests` que tu tapes toi-même ;
-3. ta validation de la promotion de `dev` vers `master`.
+1. la lenteur de `predict()` en extrapolation lointaine (section « Ce qui reste à corriger ») : elle se
+   corrige sans arbitrage, mais attendre cette correction pour soumettre est ton choix ;
+2. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
+   NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
+3. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
+4. ta validation de la promotion de `dev` vers `master`.
 
 ## Ce que l'audit a corrigé
 
@@ -91,13 +94,13 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS) | 448 attentes, vert |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS) | 453 attentes, vert |
 | Suite sur copie installée, R-devel `r90926`, LAPACK de référence | 448 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2, LAPACK de référence | 448 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production | 448 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
-La suite comptait 339 attentes à l'ouverture de l'audit (chiffre de la note des tests). Le script
+La suite comptait 339 attentes à l'ouverture de l'audit (chiffre de la note des tests) ; les cinq dernières, sur les tableaux à une dimension, ont été ajoutées après les trois passes sur copie installée et ne sont vertes qu'au gate. Le script
 `dev/test_installed.R` rejoue la suite sur une copie installée sous n'importe quel R ; il affiche la taille de
 `Rlapack.dll`, qui distingue la LAPACK de référence (3 Mo) de celle d'OpenBLAS (51 Mo) que charge le R de production.
 
@@ -111,8 +114,10 @@ pas été rejoués sur le code corrigé.
 job, deux passes de `dev` à 3,68 et 3,70 s. La variance d'extrapolation boucle maintenant sur les cellules
 nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s
 à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont
-les moins nombreuses. La correction consiste à boucler sur le plus petit des deux ensembles ; elle demande sa propre
-session, avec sa mesure et son test.
+les moins nombreuses. Piste [non mesurée]{.pastille .hyp} : boucler sur le plus petit des deux ensembles, toujours sans matrice
+dense $p \times m$, que ton exigence de mémoire du 26 octobre interdit. La correction demande sa propre
+session, avec sa mesure et son test. Un seul régime est mesuré ici, une grille sept fois plus grande que la
+table.
 :::
 
 ## Constats laissés en l'état
@@ -125,7 +130,7 @@ Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de l
 | Départ de la sélection 2D sur une table presque vide | 85 % de poids nuls : arrêt sur une erreur brute de `uniroot`, sur les deux versions | laisser, ou un message explicite au prochain cycle |
 | Écart-type d'une extrapolation 1D très lointaine | positions −1000 à 1100, $q = 3$ : écart relatif de 1,1e-5 avec `vcov()` (7e-11 en 2.0.0), aucun `NaN` | laisser : hors de tout usage |
 | Sélection 2D sur une table dont les derniers âges ont un poids nul | 5, 10 et 14 âges : `dev` ajuste, la 2.0.0 échouait au départ de l'optimiseur | rien : le risque d'un refus après une sélection réussie ne s'est pas reproduit |
-| Un PIRLS revenu à son estimation de départ se déclare convergé | [non reproduit]{.pastille .hyp} : aucun cas trouvé qui épuise les divisions du pas | laisser : un pas que 10 divisions n'améliorent pas est un point stationnaire à la précision de la machine |
+| Un PIRLS revenu à son estimation de départ se déclare convergé | [non reproduit]{.pastille .hyp} : lu dans le code, aucun cas construit qui épuise les divisions du pas | question posée plus bas |
 | En 2D, une extrapolation numériquement singulière rendrait l'erreur brute de LAPACK, là où le 1D rend un message explicite | [non reproduit]{.pastille .hyp} | laisser tant qu'aucun cas ne l'atteint |
 | Le test des pivots ne traite pas un poids infini | [non reproduit]{.pastille .hyp} | laisser |
 | `backsolve_compact_cpp` ne vérifie pas la longueur de son second membre | [non reproduit]{.pastille .hyp} : tous les appels internes passent la bonne longueur, aucune entrée utilisateur ne l'atteint | une garde au prochain cycle |
@@ -134,12 +139,32 @@ Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de l
 Les colonnes `d` et `ec` qu'`output_to_df()` calcule sans les rendre restent en place, comme la note de la 2.1 l'a
 déjà consigné.
 
+## Le sort des gestes proposés par la note des tests
+
+| Geste | Sort |
+|---|---|
+| 0. Faire passer `test-bugs.R:123` sous R-devel | fait, dans le code |
+| 1. Retirer le code mort | fait, sauf les colonnes `d` et `ec` d'`output_to_df()` |
+| 2. Le retour du PIRLS à l'estimation de départ est-il un avertissement de convergence ? | question posée ci-dessous |
+| 3. Tester l'affichage de `verbose` | fait |
+| 4. Tester les messages de refus | fait |
+| 5. Garde du contrôle des exports roxygen | fait dans WH : sur une copie installée, l'ancienne garde laissait passer le contrôle, la nouvelle le saute ; la même copie du test vit dans six autres dépôts, à corriger chacun dans le sien |
+| 6. Tourner sous une LAPACK de référence | `dev/test_installed.R` le fait sur une copie installée ; il se lance à la main avant un atterrissage qui touche l'algèbre, le gate du dépôt ne l'appelle pas |
+
 ## Ce qui reste à décider
 
 ::: question
 Le refus d'un système singulier qui dépend de la place des poids nuls : le laisser tel quel, comme proposé, ou le
 rendre symétrique avant la soumission ? Le rendre symétrique rouvre la calibration du seuil que tu as validée le
 28 novembre (« Oui, les deux »).
+:::
+
+::: question
+Quand le PIRLS ne trouve aucun pas qui améliore la déviance pénalisée, il revient à son estimation précédente,
+le dit par un message sous `verbose` seulement, et l'ajustement se déclare convergé. Ta décision du 26 octobre
+veut les avertissements de convergence émis quel que soit `verbose`. En faire un avertissement toujours émis, avec
+`converged = FALSE`, ou le laisser tel quel ? Proposition : le laisser pour la 2.1, faute d'un cas qui le
+déclenche.
 :::
 
 La question sur les noms de `dim()` est posée plus haut. La correction de la lenteur de `predict()` ne demande pas

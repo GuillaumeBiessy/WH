@@ -12459,7 +12459,7 @@ z
 </tbody>
 </table></div>
 <p>Au 2026-11-28, après les deux correctifs repris de WHfull : 339 attentes sur 9 fichiers (<code>test-roxygen-exports.R</code> en plus) ; le détail par fichier ci-dessus date du 2026-10-26.</p>
-<p>Après l’audit du 2026-11-28 : 448 attentes, vertes sous R 4.6.2 (OpenBLAS et LAPACK de référence) et sous R-devel ; détail dans <code>documentation/audit-2.1/note-audit-wh-2-1.html</code>.</p>
+<p>Après l’audit du 2026-11-28 : 453 attentes au gate, dont 448 vertes aussi sous R 4.6.2 à LAPACK de référence et sous R-devel ; détail dans <code>documentation/audit-2.1/note-audit-wh-2-1.html</code>.</p>
 <p>Durée : 22 s pour l’ensemble des fichiers sur la machine chargée, 31 s de bout en bout par le gate <code>dev/run_tests_staged.R</code> (compilation optimisée, puis 75 s quand le C++ est à recompiler). Le gate est rouge dès qu’un test échoue, plante ou est sauté.</p>
 <p>Face aux BLAS : les échecs de WH au contrôle MKL du CRAN en 2023 et 2024 venaient de tests qui comparaient un calcul à lui-même avec une tolérance serrée (chantier « Erreurs MKL » d’ebmcd). Aucun test de la 2.1 ne compare deux résultats flottants à l’identique : les noyaux se comparent à l’algèbre dense à 1e-8 ou 1e-10, et les λ sélectionnés à l’étalon par leur effet sur les degrés de liberté, calibré ci-dessus. <code>R CMD check</code> : 0 erreur, 0 avertissement, 1 note (le fichier <code>.git</code> du worktree, exclu depuis par le <code>.Rbuildignore</code>), vignette non construite ; son code et celui du README tournent sans aucun avertissement.</p>
 <h2 id="ce-qui-reste-ouvert"><span class="num">10</span>Ce qui reste ouvert</h2>
