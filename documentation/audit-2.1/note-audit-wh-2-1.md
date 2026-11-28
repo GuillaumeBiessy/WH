@@ -154,7 +154,7 @@ pas été rejoués sur le code corrigé.
 | 2. Le retour du PIRLS à l'estimation de départ est-il un avertissement de convergence ? | oui, sauf à l'arrondi |
 | 3. Tester l'affichage de `verbose` | fait |
 | 4. Tester les messages de refus | fait |
-| 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans d'autres dépôts, corrigée dans chacun |
+| 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans six autres dépôts : correction lancée dans ebmcd, Linkplots et seriatim (aboutissement non vérifié ici), pas encore dans les trois autres |
 | 6. Tourner sous une LAPACK de référence | fait par `dev/test_installed.R`, à lancer à la main avant un atterrissage qui touche l'algèbre : le gate du dépôt ne l'appelle pas |
 
 ## Ce qui reste à décider
@@ -177,18 +177,21 @@ Deux règles ne dépendent plus de l'ordre. Elles lisent, pour chaque ligne $k$,
   1D, 0,2 à 0,6 fois le coût de la factorisation ; en 2D, 8 fois (15 × 30) à 34 fois (60 × 100). Une sélection 2D
   sur une table à cellules vides en serait plusieurs fois plus lente.
 
-| Cas (1D, $q = 3$, $\lambda = 10^3$ sauf mention) | Aujourd'hui | (a) | (b) |
+| Cas (série 1D de 300 points, $q = 3$, $\lambda = 10^3$, sauf mention) | Aujourd'hui | (a) | (b) |
 |---|---|---|---|
 | 150 poids nuls, en tête ou en fin | accepté | accepté | **refusé** |
 | 200 ou 400 poids nuls en fin | refusé | **accepté** | refusé |
 | 200 ou 400 poids nuls en tête | accepté | accepté | **refusé** |
-| Poids minuscules (× 1e-13, × 1e-15) en tête de série (erreur jusqu'à 6e-4) | accepté | **refusé** | **refusé** |
-| Les mêmes en fin de série | refusé | refusé | refusé |
+| 200 poids de 1e-15 à la place des poids nuls, en tête (erreur 1,3e-4) | accepté | **refusé** | **refusé** |
+| Les mêmes en fin | refusé | refusé | refusé |
+| Série courte du calibrage (30 points pondérés, 20 à poids nul), poids × 1e-13, poids nuls en tête (erreur 5,7e-4) | accepté | **refusé** | **refusé** |
+| Même série, poids nuls en fin ; ou poids × 1e-15, dans les deux sens | refusé | refusé | refusé |
 | Poids unité, $\lambda$ fixé à $10^{12}$ (erreur 2 à 3e-4) | accepté | **refusé** | **refusé** |
 | 34 ajustements de référence | acceptés | acceptés | acceptés |
 
 La règle (a) refuse donc plus tôt un très grand $\lambda$ fixé : à poids unité, dès $\lambda \approx 2 \cdot 10^{11}$
-au lieu de $10^{13}$. Mesures : `dev/pivot-tol/regle_symetrique.R` et `dev/pivot-tol/cout_inverse.R`, sorties dans
+au lieu de $10^{13}$. Elle traite aussi un poids nul et un poids minuscule différemment : 200 poids nuls passent
+(erreur 8e-7 sur les lignes observées), 200 poids de 1e-15 sont refusés (erreur 1,3e-4). Mesures : `dev/pivot-tol/regle_symetrique.R` et `dev/pivot-tol/cout_inverse.R`, sorties dans
 `dev/pivot-tol/resultats/`.
 
 ::: question
@@ -199,27 +202,31 @@ place des poids nuls ?
 ### L'écart-type d'une extrapolation 1D très lointaine
 
 Depuis le calcul accéléré de la diagonale de variance (inverse sélective de Takahashi), l'écart-type des positions
-extrapolées loin des données perd en précision le long de la suite de poids nuls. Sur `portfolio_mort`, $q = 3$,
-$\lambda = 10^3$, 1 050 positions extrapolées vers la gauche, l'écart relatif à `vcov()` vaut 1,3e-6 (7e-11 en
-2.0.0). Au-delà, `predict()` refuse désormais l'extrapolation comme trop lointaine pour la double précision.
+extrapolées loin des données perd en précision le long de la suite de poids nuls, et sur une extrapolation vers la
+droite celui des positions observées aussi. Sur `portfolio_mort`, $q = 3$, avec le paramètre de lissage
+sélectionné, l'écart relatif à `vcov()` va de 1,7e-6 (1 050 positions ajoutées à gauche) à 2,3e-5 (2 050 à gauche,
+ou 1 000 à droite) ; la 2.0.0 restait sous 1e-10 sur les mêmes cas.
 
-Le calcul exact de ces seules lignes, $\Sigma_{ii} = \lVert R^{-\top} e_i \rVert^2$ par substitution avant, rend
-2,7e-10 et garde le stockage bande, avec une mémoire en $O(q)$ par ligne. Son temps est quadratique en la longueur
-extrapolée : doubler celle-ci le multiplie par quatre.
+Le calcul exact des lignes rendues, $\Sigma_{ii} = \lVert R^{-\top} e_i \rVert^2$ par substitution avant, ramène
+l'écart sous 3,4e-10 sur tous ces cas. Il garde le stockage bande, avec une mémoire en $O(q)$ par ligne, et ne
+s'applique que lorsqu'il y a extrapolation. Son temps est quadratique en la longueur extrapolée : doubler celle-ci le
+multiplie par quatre. Temps de tout `predict()` (machine chargée, bruit de l'ordre d'un facteur 2 à 3) :
 
-| Extrapolation | `predict()` aujourd'hui | Surcoût du calcul exact | Écart actuel à `vcov()` |
+| Extrapolation | `predict()` aujourd'hui | `predict()` avec le calcul exact | Écart du calcul actuel au calcul exact |
 |---|--:|--:|--:|
-| $q = 3$, 550 positions | 0,5 ms | 1,7 ms | 9e-8 |
-| $q = 3$, 1 050 positions (le plus loin accepté) | 0,7 ms | 10 ms | 1,3e-6 |
-| $q = 2$, 2 050 positions | 4 ms | 56 ms | 1e-9 |
-| $q = 2$, 8 050 positions | 8 ms | 0,9 s | 8e-8 |
+| $q = 3$, 550 positions | 0,5 ms | 3 ms | 9e-8 |
+| $q = 3$, 1 050 positions | 0,7 ms | 7 ms | 1,3e-6 |
+| $q = 2$, 2 050 positions | 4 ms | 20 ms | 1e-9 |
+| $q = 2$, 8 050 positions | 8 ms | 0,3 à 0,9 s | 8e-8 |
 
-Mesures : `dev/audit/point8_lignes.R`. La correction est prête et testée (test rouge avant, vert après, 503 attentes
-vertes) sur la branche `claude/wh21-point8`, qui n'atterrit qu'avec ton accord.
+À $\lambda = 10^3$ fixé, une extrapolation au-delà de 1 000 positions environ est refusée comme trop lointaine pour la
+double précision ; la 2.0.0 s'y arrêtait sur une erreur brute de LAPACK. Mesures : `dev/audit/point8_lignes.R`.
+La correction est prête et testée (test rouge avant, vert après, 504 attentes vertes sous le R de production) sur
+la branche `claude/wh21-point8`, qui n'atterrit qu'avec ton accord.
 
 ::: question
-L'écart-type d'une extrapolation lointaine : calcul exact des lignes extrapolées (recommandé : précision de la 2.0.0,
-surcoût sous la seconde), ou calcul actuel, avec l'écart documenté ?
+L'écart-type d'une extrapolation lointaine : calcul exact des lignes rendues (recommandé : précision de la 2.0.0,
+`predict()` sous la seconde), ou calcul actuel, avec l'écart documenté ?
 :::
 
 ### Deux réglages à confirmer d'une ligne
