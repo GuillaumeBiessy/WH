@@ -64,8 +64,6 @@ test_that("a band factorization that fails or is not finite raises the classed c
   P <- create_P_compact_cpp(10L, 2L)
   indefinite <- P; indefinite[nrow(P), 5] <- - 1
   expect_error(cholesky_or_singular(indefinite + 0), class = "wh_singular_system")
-  expect_error(cholesky_or_singular(indefinite + 0, what = "extrapolation"), "extrapolation system",
-               class = "wh_singular_system")
   for (bad in c(Inf, NaN, NA)) {
     not_finite <- P + 1; not_finite[nrow(P), 5] <- bad
     expect_error(cholesky_or_singular(not_finite), "not finite", class = "wh_singular_system")
@@ -100,4 +98,28 @@ test_that("REML criterion: band computation equals the dense formula, in 1D and 
              crossprod(diff(diag(n[[2]]), differences = 2)) %x% diag(n[[1]]))
   fit2 <- WH(y = y2, wt = d2, lambda = c(1e1, 1e2), verbose = 0)
   expect_equal(fit2$diagnosis$REML, dense_reml(y2, d2, P2, c(1e1, 1e2)), tolerance = 1e-8)
+})
+
+test_that("2D extrapolation factor: R'R is the penalty of the new cells, R upper with a positive diagonal", {
+
+  # observed block 6 x 4 inside grids extended below, on the right, and on every side
+  for (case in list(list(N = c(10, 4), q = c(2, 2), off = c(0, 0)), list(N = c(6, 9), q = c(3, 2), off = c(0, 0)),
+                    list(N = c(9, 7), q = c(1, 3), off = c(2, 1)), list(N = c(8, 8), q = c(3, 3), off = c(1, 2)))) {
+    N <- case$N; q <- case$q; lambda <- c(7.5, 0.3)
+    obs <- c(matrix(seq_len(prod(N)), N[[1]])[case$off[[1]] + 1:6, case$off[[2]] + 1:4])
+    P <- lambda[[1]] * (diag(N[[2]]) %x% crossprod(diff(diag(N[[1]]), differences = q[[1]]))) +
+      lambda[[2]] * (crossprod(diff(diag(N[[2]]), differences = q[[2]])) %x% diag(N[[1]]))
+    ext <- qr_penalty_new_compact(N, q, lambda, obs); R <- ext$R
+    # numbered along the shorter dimension: the smaller band
+    expect_equal(nrow(R) - 1, min(N[[1]] * q[[2]], N[[2]] * q[[1]]))
+    expect_equal(ext$new_order, seq_len(prod(N))[- obs][ext$perm])
+    expect_true(all(R[nrow(R), ] > 0))
+    band <- nrow(R) - 1; m <- ncol(R)
+    Rd <- matrix(0, m, m)
+    for (j in seq_len(m)) for (i in max(1, j - band):j) Rd[i, j] <- R[band + 1 + i - j, j]
+    expect_lt(max(abs(crossprod(Rd) - P[ext$new_order, ext$new_order])) / max(abs(P)), 1e-14)
+  }
+  # a factor that is not finite is the classed refusal of the extrapolation
+  expect_error(qr_penalty_new_compact(c(10, 4), c(2, 2), c(Inf, 1), 1:8), "extrapolation system",
+               class = "wh_singular_system")
 })

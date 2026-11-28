@@ -474,10 +474,28 @@ combine_P_compact <- function(C) {
   return(C_out)
 }
 
-get_y_new_compact <- function(y, lambda_P, R_22, n_tot, ind_fit) {
+# Upper factor R of the penalty P_22 of the new cells of a 2D extrapolation (R'R = P_22[perm, perm]), in compact
+# storage, from the QR of its square root (qr_penalty_new_compact_cpp). The new cells are numbered along the
+# shorter dimension of the extended grid, which gives the band min(q_2 n_1, q_1 n_2): perm puts the new cells,
+# in grid order, in the order of the rows of R. A pivot that is not a positive finite number raises the
+# classed condition
+qr_penalty_new_compact <- function(n_tot, q, lambda, ind_fit) {
+
+  new_cells <- seq_len(prod(n_tot))[- ind_fit]
+  by_age <- q[[1]] * n_tot[[2]] < q[[2]] * n_tot[[1]]
+  band <- if (by_age) max(q[[1]] * n_tot[[2]], q[[2]]) else max(q[[2]] * n_tot[[1]], q[[1]])
+  perm <- if (by_age) order((new_cells - 1) %% n_tot[[1]], (new_cells - 1) %/% n_tot[[1]]) else seq_along(new_cells)
+  R <- qr_penalty_new_compact_cpp(as.integer(n_tot), as.integer(q), as.numeric(lambda),
+                                  as.integer(new_cells[perm]), as.integer(band))
+  if (!all(is.finite(R)) || !all(R[nrow(R), ] > 0)) stop_singular_system("extrapolation")
+  list(R = R, perm = perm, new_order = new_cells[perm])
+}
+
+# Values of the new cells, in the order of the rows of R_22 (perm)
+get_y_new_compact <- function(y, lambda_P, R_22, n_tot, ind_fit, perm) {
 
   y_aug <- numeric(prod(n_tot)); dim(y_aug) <- n_tot; y_aug[ind_fit] <- y
-  y_aux <- get_prod_P_y_compact_cpp(y_aug, lambda_P)[- ind_fit]
+  y_aux <- get_prod_P_y_compact_cpp(y_aug, lambda_P)[- ind_fit][perm]
   y_new <- - backsolve_compact_cpp(R_22, backsolve_compact_cpp(R_22, y_aux, transpose = TRUE))
   return(y_new)
 }

@@ -340,19 +340,20 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   # SIMPLIFY = FALSE: two compact penalties of the same size would otherwise be bound into one matrix
   P <- mapply(create_P_compact_cpp, n_tot, object$q, SIMPLIFY = FALSE)
   lambda_P <- list(object$lambda[[1]] * P[[1]], object$lambda[[2]] * P[[2]])
-  P_pred <- combine_P_compact(lambda_P)
-  # far from the observations the penalty of the new cells alone is no longer positive definite in double
-  # precision: a classed error, not the raw LAPACK one
-  R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_or_singular(what = "extrapolation")
+  # factor of the penalty of the new cells alone, by a band QR of its square root, new cells numbered along the
+  # shorter dimension: far from the observations a Cholesky of the penalty lost cond(P_22) eps (2.1e-3 on the
+  # values, q = 3, 30 durations added to portfolio_LTC). Values and variances come in the order of its rows
+  ext <- qr_penalty_new_compact(n_tot, object$q, object$lambda, ind_fit)
+  R_22 <- ext$R
 
-  y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit)
-  diag_V_pred <- diag_V_pred_compact_cpp(object$R, lambda_P, R_22, ind_fit) + diag_V_compact_cpp(R_22)
+  y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit, ext$perm)
+  diag_V_pred <- diag_V_pred_compact_cpp(object$R, lambda_P, R_22, ind_fit, ext$new_order) + diag_V_compact_cpp(R_22)
 
   y_pred <- std_y_pred <- numeric(prod(n_tot))
   y_pred[ind_fit] <- object$y_hat
-  y_pred[- ind_fit] <- y_new
+  y_pred[ext$new_order] <- y_new
   std_y_pred[ind_fit] <- object$std_y_hat
-  std_y_pred[- ind_fit] <- sqrt(diag_V_pred)
+  std_y_pred[ext$new_order] <- sqrt(diag_V_pred)
 
   y_pred <- y_pred[ind_keep]
   std_y_pred <- std_y_pred[ind_keep]
@@ -364,6 +365,7 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   object$std_y_pred <- std_y_pred
   object$lambda_P <- lambda_P
   object$R_22 <- R_22
+  object$perm_22 <- ext$perm
   object$ind_fit <- ind_fit
   object$ind_keep <- ind_keep
   object$n_tot_pred <- n_tot
@@ -435,12 +437,14 @@ vcov.WH_2d <- function(object, pred = TRUE, ...) {
     K_aug <- numeric(prod_n_tot * prod_n_tot); dim(K_aug) <- rep(prod_n_tot, 2)
     K_aug[object$ind_fit, object$ind_fit] <- K
 
-    P_aux <- get_prod_P_K_compact_cpp(K_aug, object$lambda_P)[- object$ind_fit, object$ind_fit]
+    # R_22 factors the penalty of the new cells in the order perm_22: the blocks are put back in grid order
+    perm <- object$perm_22; back <- order(perm)
+    P_aux <- get_prod_P_K_compact_cpp(K_aug, object$lambda_P)[- object$ind_fit, object$ind_fit][perm, , drop = FALSE]
     A <- backsolve_mat_compact_lapack(object$R_22, backsolve_mat_compact_lapack(object$R_22, P_aux, transpose = TRUE))
     K_22 <- invert_cholesky_compact_lapack(object$R_22)
 
-    V_22 <- tcrossprod(A) + tcrossprod(K_22)
-    V_12 <- - backsolve_mat_compact_lapack(object$R, t(A))
+    V_22 <- (tcrossprod(A) + tcrossprod(K_22))[back, back, drop = FALSE]
+    V_12 <- - backsolve_mat_compact_lapack(object$R, t(A))[, back, drop = FALSE]
 
     V_pred <- K_aug
     V_pred[object$ind_fit, object$ind_fit] <- V_11
@@ -699,13 +703,13 @@ is_numerically_singular <- function(R, wt, diag_A) {
 # Band Cholesky factor of a system in compact storage, overwritten by its factor. A factorization that fails,
 # or that returns a factor which is not finite, raises the classed condition of a system that cannot be
 # solved: LAPACK builds differ on which of the two a system with infinite or missing entries gets
-cholesky_or_singular <- function(C, what = "fit") {
+cholesky_or_singular <- function(C) {
 
   if (!all(is.finite(C[nrow(C), ]))) stop_singular_system("not_finite")
   R <- tryCatch(
     cholesky_compact_lapack(C, inplace = TRUE),
     error = function(e) if (grepl("dpbtrf", conditionMessage(e))) NULL else stop(e))
-  if (is.null(R) || !all(is.finite(R[nrow(R), ]))) stop_singular_system(what)
+  if (is.null(R) || !all(is.finite(R[nrow(R), ]))) stop_singular_system()
   R
 }
 

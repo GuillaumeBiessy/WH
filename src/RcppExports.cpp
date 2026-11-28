@@ -70,8 +70,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // diag_V_pred_compact_cpp
-NumericVector diag_V_pred_compact_cpp(const NumericMatrix& R, const List& lambda_P, const NumericMatrix& R_22, const IntegerVector& ind_fit);
-RcppExport SEXP _WH_diag_V_pred_compact_cpp(SEXP RSEXP, SEXP lambda_PSEXP, SEXP R_22SEXP, SEXP ind_fitSEXP) {
+NumericVector diag_V_pred_compact_cpp(const NumericMatrix& R, const List& lambda_P, const NumericMatrix& R_22, const IntegerVector& ind_fit, const IntegerVector& new_order);
+RcppExport SEXP _WH_diag_V_pred_compact_cpp(SEXP RSEXP, SEXP lambda_PSEXP, SEXP R_22SEXP, SEXP ind_fitSEXP, SEXP new_orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -79,7 +79,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const List& >::type lambda_P(lambda_PSEXP);
     Rcpp::traits::input_parameter< const NumericMatrix& >::type R_22(R_22SEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type ind_fit(ind_fitSEXP);
-    rcpp_result_gen = Rcpp::wrap(diag_V_pred_compact_cpp(R, lambda_P, R_22, ind_fit));
+    Rcpp::traits::input_parameter< const IntegerVector& >::type new_order(new_orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(diag_V_pred_compact_cpp(R, lambda_P, R_22, ind_fit, new_order));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -95,15 +96,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// submatrix_compact_cpp
-NumericMatrix submatrix_compact_cpp(const NumericMatrix& C, const IntegerVector& drop_indices);
-RcppExport SEXP _WH_submatrix_compact_cpp(SEXP CSEXP, SEXP drop_indicesSEXP) {
+// qr_penalty_new_compact_cpp
+NumericMatrix qr_penalty_new_compact_cpp(const IntegerVector& n_tot, const IntegerVector& q, const NumericVector& lambda, const IntegerVector& new_order, int band);
+RcppExport SEXP _WH_qr_penalty_new_compact_cpp(SEXP n_totSEXP, SEXP qSEXP, SEXP lambdaSEXP, SEXP new_orderSEXP, SEXP bandSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const NumericMatrix& >::type C(CSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type drop_indices(drop_indicesSEXP);
-    rcpp_result_gen = Rcpp::wrap(submatrix_compact_cpp(C, drop_indices));
+    Rcpp::traits::input_parameter< const IntegerVector& >::type n_tot(n_totSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type q(qSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type lambda(lambdaSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type new_order(new_orderSEXP);
+    Rcpp::traits::input_parameter< int >::type band(bandSEXP);
+    rcpp_result_gen = Rcpp::wrap(qr_penalty_new_compact_cpp(n_tot, q, lambda, new_order, band));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -162,9 +166,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_WH_band_inverse_compact_cpp", (DL_FUNC) &_WH_band_inverse_compact_cpp, 1},
     {"_WH_diag_V_compact_cpp", (DL_FUNC) &_WH_diag_V_compact_cpp, 1},
     {"_WH_get_prod_P_y_compact_cpp", (DL_FUNC) &_WH_get_prod_P_y_compact_cpp, 2},
-    {"_WH_diag_V_pred_compact_cpp", (DL_FUNC) &_WH_diag_V_pred_compact_cpp, 4},
+    {"_WH_diag_V_pred_compact_cpp", (DL_FUNC) &_WH_diag_V_pred_compact_cpp, 5},
     {"_WH_get_prod_P_K_compact_cpp", (DL_FUNC) &_WH_get_prod_P_K_compact_cpp, 2},
-    {"_WH_submatrix_compact_cpp", (DL_FUNC) &_WH_submatrix_compact_cpp, 2},
+    {"_WH_qr_penalty_new_compact_cpp", (DL_FUNC) &_WH_qr_penalty_new_compact_cpp, 5},
     {"_WH_cholesky_compact_lapack", (DL_FUNC) &_WH_cholesky_compact_lapack, 2},
     {"_WH_invert_cholesky_compact_lapack", (DL_FUNC) &_WH_invert_cholesky_compact_lapack, 2},
     {"_WH_backsolve_mat_compact_lapack", (DL_FUNC) &_WH_backsolve_mat_compact_lapack, 3},

@@ -220,8 +220,8 @@ test_that("predict adds the observed positions to newdata and handles non contig
 test_that("a 2D extrapolation too far for double precision fails with a classed error", {
 
   # penalty of the new cells alone, 400 rows away with smoothing parameters 16 decades apart: its band
-  # factorization fails under the LAPACK builds tried (reference and OpenBLAS; 2.0.0: raw LAPACK error).
-  # Whatever the build, a failure must be the classed one
+  # Cholesky failed under the LAPACK builds tried (reference and OpenBLAS; 2.0.0: raw LAPACK error); the band
+  # QR of its square root that replaced it goes through. Whatever happens, a failure must be the classed one
   set.seed(5); y <- matrix(rnorm(60), 10, 6, dimnames = list(1:10, 1:6))
   fit <- WH(y = y, wt = y * 0 + 1, lambda = c(1e-8, 1e8), verbose = 0)
   res <- tryCatch(predict(fit, newdata = list(1:410, 1:6)), error = identity)
@@ -361,4 +361,71 @@ test_that("a 1D extrapolation of 2 000 positions at q = 2 is exact", {
   ref <- qr_extended(fit, 0, 2000); new <- 45 + 1:2000
   expect_lt(rel_max(unname(pred$std_y_pred[new]), ref$sd[new]), 1e-7)
   expect_lt(rel_max(unname(pred$y_pred[new]), ref$y[new]), 1e-7)
+})
+
+# Reference of the 2D extrapolation, conditional on the observed fit: with X = [lambda_1^1/2 (I (x) D_1) ;
+# lambda_2^1/2 (D_2 (x) I)] the square root of the penalty of the extended table (column-major cells), X_1 / X_2
+# its observed / new columns, the new values are - argmin || X_1 y_hat + X_2 y_new ||, of variance
+# M V_11 M' + (X_2'X_2)^-1 with M = X_2^+ X_1, by the dense QR of X_2 (LINPACK). 2.0.0 and dev up to this fix
+# factorized X_2'X_2 itself by a band Cholesky, which loses cond(X_2'X_2) eps: 2.1e-3 on the values and 1.1e-5
+# on the standard errors at q = 3 with 30 durations added (dev/audit/point8_2d_diagnostic.R)
+qr_conditional_2d <- function(fit, n_add) {
+  n <- dim(fit$wt); N <- n + n_add; q <- fit$q; lambda <- fit$lambda
+  X <- rbind(sqrt(lambda[[1]]) * kronecker(diag(N[[2]]), diff(diag(N[[1]]), differences = q[[1]])),
+             sqrt(lambda[[2]]) * kronecker(diff(diag(N[[2]]), differences = q[[2]]), diag(N[[1]])))
+  obs <- c(matrix(seq_len(prod(N)), N[[1]])[seq_len(n[[1]]), seq_len(n[[2]])])
+  qr2 <- qr(X[, - obs]); o <- order(qr2$pivot)
+  M <- qr.coef(qr2, X[, obs])
+  K <- backsolve(qr.R(qr2), diag(nrow(M)))[o, , drop = FALSE]
+  V11 <- vcov(fit); V12 <- - V11 %*% t(M)
+  V <- matrix(0, prod(N), prod(N))
+  V[obs, obs] <- V11; V[obs, - obs] <- V12; V[- obs, obs] <- t(V12); V[- obs, - obs] <- M %*% (- V12) + tcrossprod(K)
+  list(obs = obs, y = - drop(M %*% c(fit$y_hat)), sd = sqrt(diag(V)[- obs]), V = V)
+}
+TOL_2D <- 1e-7
+newdata_2d <- function(fit, n_add) mapply(\(x, k) x[[1]]:(x[[length(x)]] + k),
+                                          lapply(dimnames(fit$wt), as.numeric), n_add, SIMPLIFY = FALSE)
+
+test_that("a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR", {
+
+  skip_on_cran()  # a dense QR of 900 columns and a vcov() of 1 350 cells: 4 s
+
+  fit <- WH(portfolio_LTC$d, portfolio_LTC$ec, q = c(3, 3), verbose = 0)   # selected lambda
+  # 30 durations added to the 15 observed: 900 new cells, more than the 450 observed
+  pred <- predict(fit, newdata = newdata_2d(fit, c(0, 30)))
+  ref <- qr_conditional_2d(fit, c(0, 30))
+  expect_lt(rel_max(c(pred$y_pred)[- ref$obs], ref$y), TOL_2D)
+  expect_lt(rel_max(c(pred$std_y_pred)[- ref$obs], ref$sd), TOL_2D)
+  expect_identical(c(pred$y_pred)[ref$obs], c(fit$y_hat))
+  expect_identical(c(pred$std_y_pred)[ref$obs], c(fit$std_y_hat))
+  V <- vcov(pred)
+  expect_lt(max(abs(V - ref$V)) / max(ref$V), TOL_2D)
+  cross <- abs(ref$V[ref$obs, - ref$obs])
+  expect_lt(max(abs(V[ref$obs, - ref$obs] - ref$V[ref$obs, - ref$obs])) / max(cross), TOL_2D)
+  expect_lt(rel_max(sqrt(diag(V)), c(pred$std_y_pred)), TOL_2D)
+})
+
+test_that("a far 2D extrapolation with fewer new cells than observed is exact", {
+
+  # 15 durations added: 450 new cells, as many as observed (the other branch of the variance loop)
+  fit <- WH(portfolio_LTC$d, portfolio_LTC$ec, q = c(3, 3), verbose = 0)
+  pred <- predict(fit, newdata = newdata_2d(fit, c(0, 15)))
+  ref <- qr_conditional_2d(fit, c(0, 15))
+  expect_lt(rel_max(c(pred$y_pred)[- ref$obs], ref$y), TOL_2D)
+  expect_lt(rel_max(c(pred$std_y_pred)[- ref$obs], ref$sd), TOL_2D)
+})
+
+test_that("a 2D extrapolation in both dimensions at once is exact", {
+
+  skip_on_cran()  # a dense QR of 1 200 columns and a vcov() of 1 650 cells
+  fit <- WH(portfolio_LTC$d, portfolio_LTC$ec, q = c(3, 3), verbose = 0)
+  pred <- predict(fit, newdata = newdata_2d(fit, c(25, 15)))
+  ref <- qr_conditional_2d(fit, c(25, 15))
+  expect_lt(rel_max(c(pred$y_pred)[- ref$obs], ref$y), TOL_2D)
+  expect_lt(rel_max(c(pred$std_y_pred)[- ref$obs], ref$sd), TOL_2D)
+  fit2 <- WH(portfolio_LTC$d, portfolio_LTC$ec, verbose = 0)                # q = 2, selected lambda
+  pred2 <- predict(fit2, newdata = newdata_2d(fit2, c(0, 30)))
+  ref2 <- qr_conditional_2d(fit2, c(0, 30))
+  expect_lt(rel_max(c(pred2$y_pred)[- ref2$obs], ref2$y), TOL_2D)
+  expect_lt(rel_max(c(pred2$std_y_pred)[- ref2$obs], ref2$sd), TOL_2D)
 })
