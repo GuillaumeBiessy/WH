@@ -259,9 +259,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), état fusionné | @GATE@ |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, état fusionné | @DEVEL@ |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, état fusionné | @REF@ |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris | 527 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 

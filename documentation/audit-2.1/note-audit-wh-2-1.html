@@ -211,7 +211,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut de même nature, plus faible, hérité de la 2.0.0 : sa correction attend ta décision.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut de même nature, plus faible, hérité de la 2.0.0 : sa correction attend ta décision.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
 <p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>). Tu as ensuite demandé, le 28 novembre : « On corrige tous les défauts restants. »</p>
 <h2 id="la-réponse"><span class="num">2</span>La réponse</h2>
 <p>Tous les défauts relevés par l’audit sont corrigés dans le code. Le dernier, l’extrapolation 1D lointaine, l’est par une méthode nouvelle et exacte (section « L’écart-type d’une extrapolation 1D très lointaine ») ; sa mesure a fait apparaître en 2D un défaut de même nature, plus faible, hérité de la 2.0.0. Quatre choses séparent donc <code>dev</code> de la soumission :</p>
@@ -9954,7 +9954,7 @@ z
  </g>
 </svg></span> divisé par le pivot lu, soit au plus 6e-4 au seuil. Les 34 ajustements de référence ne bougent pas : leur plus petit pivot vaut 3,99e7, loin du seuil de 1 000. Mesures : <code>dev/pivot-tol/calib_pivot.R</code> (sortie <code>calib_pivot-regle-a-2026-11-28.txt</code>, verdicts du paquet) et <code>dev/pivot-tol/regle_symetrique.R</code>, sorties dans <code>dev/pivot-tol/resultats/</code>.</p>
 <h3 id="des-arrêts-bruts-remplacés-par-des-messages-explicites">Des arrêts bruts remplacés par des messages explicites</h3>
-<div class="scroll"><table>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:43.87%"><col style="--w:26.99%"><col style="--w:29.14%"></colgroup>
 
 <thead>
 <tr>
@@ -11550,16 +11550,16 @@ z
 </thead>
 <tbody>
 <tr>
-<td>Gate du dépôt (R 4.6.2 de production, OpenBLAS), état fusionné</td>
-<td><span class="citation" data-cites="GATE">@GATE</span>@</td>
+<td>Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolation 1D exacte, règle (a) et départ 2D compris</td>
+<td>527 attentes, vert</td>
 </tr>
 <tr>
-<td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence, état fusionné</td>
-<td><span class="citation" data-cites="DEVEL">@DEVEL</span>@</td>
+<td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris</td>
+<td>527 attentes, 0 problème</td>
 </tr>
 <tr>
-<td>Suite sur copie installée, R 4.6.2, LAPACK de référence, état fusionné</td>
-<td><span class="citation" data-cites="REF">@REF</span>@</td>
+<td>Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolation 1D exacte, règle (a) et départ 2D compris</td>
+<td>527 attentes, 0 problème</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R 4.6.2 de production, avant la règle (a)</td>
@@ -11574,7 +11574,7 @@ z
 <p>La suite comptait 339 attentes à l’ouverture de l’audit. Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production. Sorties dans <code>dev/audit/resultats/</code>.</p>
 <p>Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n’ont pas été rejoués sur le code corrigé.</p>
 <h2 id="constats-laissés-en-létat"><span class="num">6</span>Constats laissés en l’état</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:47.01%"><col style="--w:39.25%"><col style="--w:13.74%"></colgroup>
 
 <thead>
 <tr>
@@ -11597,7 +11597,7 @@ z
 </tbody>
 </table></div>
 <h2 id="le-sort-des-gestes-proposés-par-la-note-des-tests"><span class="num">7</span>Le sort des gestes proposés par la note des tests</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:28.81%"><col style="--w:71.19%"></colgroup>
 
 <thead>
 <tr>
