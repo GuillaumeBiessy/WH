@@ -28,9 +28,12 @@ ext_rows <- function(newdata) {
 rel <- function(x, y) if (length(x)) max(abs(x - y) / y) else NA
 
 cat("\n== accuracy: max relative gap of std_y_pred to sqrt(diag(vcov())), extrapolated rows | observed rows\n")
-for (q in c(2, 3)) {
-  f <- WH(portfolio_mort$d, portfolio_mort$ec, q = q, lambda = 1e3, verbose = 0)
-  for (nd in list(left = -1000:94, right = 50:1094, both = -1000:1100)) {
+for (cfg in list(c(2, 1e3), c(3, 1e3), c(3, NA))) {
+  q <- cfg[[1]]
+  f <- if (is.na(cfg[[2]])) WH(portfolio_mort$d, portfolio_mort$ec, q = q, verbose = 0) else
+    WH(portfolio_mort$d, portfolio_mort$ec, q = q, lambda = cfg[[2]], verbose = 0)
+  cat(sprintf("-- q = %d, lambda %s %.4g\n", q, if (is.na(cfg[[2]])) "selected" else "fixed", f$lambda))
+  for (nd in list(left = -1000:94, left2 = -2000:94, right = 50:1094, both = -1000:1100)) {
     p <- tryCatch(predict(f, newdata = nd), error = function(e) conditionMessage(e))
     if (is.character(p)) {
       cat(sprintf("q=%d %-13s predict() error: %s\n", q, paste0(range(nd), collapse = ":"), p)); next
@@ -59,10 +62,10 @@ for (q in c(3, 2)) {
     if (is.character(p)) { cat(sprintf("q=%d newdata %-11s predict() error: %s\n", q, paste0(range(nd), collapse = ":"), p)); next }
     R <- p$R_pred; ext <- ext_rows(nd)
     t_tak <- per_call_ms(function() ns$diag_V_compact_cpp(R))
-    t_rows <- per_call_ms(function() ns$diag_V_rows_compact_cpp(R, ext))
+    t_rows <- per_call_ms(function() ns$diag_V_rows_compact_cpp(R, p$ind_keep))
     t_pred <- per_call_ms(function() predict(f, newdata = nd))
     gap <- rel(sqrt(ns$diag_V_compact_cpp(R)[ext]), sqrt(ns$diag_V_rows_compact_cpp(R, ext)))
-    cat(sprintf("q=%d newdata %-11s p=%5d m=%5d | selected inverse %7.2f ms | rows on extrapolated %8.2f ms | whole predict() today %7.2f ms | gap %.1e\n",
+    cat(sprintf("q=%d newdata %-11s p=%5d m=%5d | selected inverse %7.2f ms | rows on returned rows %8.2f ms | whole predict() of the installed copy %7.2f ms | gap %.1e\n",
                 q, paste0(range(nd), collapse = ":"), ncol(R), length(ext), t_tak, t_rows, t_pred, gap))
   }
 }

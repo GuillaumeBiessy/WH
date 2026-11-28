@@ -271,11 +271,15 @@ predict.WH_1d <- function(object, newdata = NULL, ...) {
   tXWz[ind_fit] <- object$tXWz
 
   fit <- fit_pen_reg(wt, tXWz, lambda_P, check_pivots = FALSE)
-  diag_V_pred <- diag_V_compact_cpp(fit$R)
-  # the selected inverse drifts along a long run of zero weights: extrapolated rows are computed one by one,
-  # in O((n_tot - i) q) each (O(n_tot^2 q) at worst), still in banded storage
-  ind_ext <- setdiff(grid$keep, ind_fit)
-  if (length(ind_ext) > 0) diag_V_pred[ind_ext] <- diag_V_rows_compact_cpp(fit$R, ind_ext)
+  # the selected inverse drifts along a long run of zero weights, on the extrapolated rows and on the observed
+  # ones: with an extrapolation, the returned rows are computed one by one, in O((n_tot - i) q) each
+  # (O(n_tot^2 q) at worst), still in banded storage
+  if (length(setdiff(grid$keep, ind_fit)) > 0) {
+    diag_V_pred <- rep(NA_real_, n_tot)
+    diag_V_pred[grid$keep] <- diag_V_rows_compact_cpp(fit$R, grid$keep)
+  } else {
+    diag_V_pred <- diag_V_compact_cpp(fit$R)
+  }
 
   y_pred <- fit$y_hat[grid$keep]
   std_y_pred <- sqrt(diag_V_pred)[grid$keep]
