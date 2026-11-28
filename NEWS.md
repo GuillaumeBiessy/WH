@@ -10,7 +10,7 @@
 
 * The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale).
 
-* A numerically singular penalized system is refused with an explicit error instead of being solved: with weights scaled down by 1e-15, the fitted values used to be off by 1e-2 without any message, and by 1e-20 the fit stopped on a raw LAPACK error. The test reads the Cholesky pivots and admits errors up to about 1e-3; it may refuse a fixed smoothing parameter far beyond the search interval (1e14 at unit weights).
+* A numerically singular penalized system is refused with an explicit error instead of being solved: with weights scaled down by 1e-15, the fitted values used to be off by 1e-2 without any message, and by 1e-20 the fit stopped on a raw LAPACK error. The test reads the Cholesky pivots and admits errors up to about 1e-3; it may refuse a fixed smoothing parameter far beyond the search interval (1e14 at unit weights), or a fit with a long run of zero weights (200 positions with `q = 3`). `predict()` does not apply this test to its extrapolation.
 
 * An evaluation of the selection criterion on a numerically singular system no longer stops the selection: it is scored `Inf` and the optimizer moves back.
 

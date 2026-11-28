@@ -36,7 +36,7 @@ X'WX, choix du BLAS) n'ont pas d'objet ici : WH n'a pas de matrice de modèle à
 
 Chaque correction a son bloc dans `tests/testthat/test-bugs.R` ou `test-inputs.R`, rouge sur la 2.0.0 installée et
 vert sur la version de développement (constaté le 2026-10-26). Les deux corrections reprises de WHfull le 2026-11-28
-ont été prouvées contre le code de développement privé de son seul correctif : leurs blocs y sont rouges.
+ont été prouvées contre le code de développement privé des deux correctifs : leurs blocs y sont rouges.
 
 | Bug de la 2.0.0 | Symptôme | Correction |
 |---|---|---|
@@ -75,10 +75,13 @@ Mesuré sur des ajustements 1D et 2D de p = 30 à 4 000 points, l'erreur sur les
 poids étalés sur dix décades, le rapport au maximum tombe à 1e-8 sans aucune singularité. Et `predict()` ne passe pas
 ce test : son système prolonge un ajustement déjà accepté, et une longue extrapolation à poids nuls y crée de petits
 pivots sans perte de précision (q = 3 sur 200 positions : partie observée égale à `y_hat` à 3e-6 près). Limiter le
-test aux lignes pondérées aurait épargné aussi l'ajustement, mais laissé passer une singularité dont les plus petits
-pivots tombent sur un coin vide de table 2D, en fin d'élimination. Un ajustement à longue suite de poids nuls peut
+test aux lignes pondérées aurait épargné aussi l'ajustement, mais laissé passer le défaut lui-même dès que des
+cellules sans poids ferment l'ordre d'élimination : poids × 1e-15, erreur de 1,8e-2 en 1D avec 20 âges sans poids
+en bout de table, de 7,2e-2 en 2D avec un coin vide, sans refus. Un ajustement à longue suite de poids nuls peut
 donc être refusé (q = 3, 200 âges sans poids en bout de table : écart de 1,4e-7 seulement, refusé).
 :::
+
+Les mesures se rejouent par `dev/pivot-tol/calib_pivot.R` (sortie datée dans `dev/pivot-tol/resultats/`).
 
 ## La récurrence de Takahashi
 
@@ -272,6 +275,9 @@ la marge y est héritée de la 1D, pas calibrée.
 | `test-methods.R` | `print`, chaque vue de `plot`, `output_to_df`, `vcov` | 26 |
 | `test-reference.R` | les 34 ajustements de la 2.0.0 | 81 |
 | **Total** | | **316** |
+
+Au 2026-11-28, après les deux correctifs repris de WHfull : 339 attentes sur 9 fichiers (`test-roxygen-exports.R` en
+plus) ; le détail par fichier ci-dessus date du 2026-10-26.
 
 Durée : 22 s pour l'ensemble des fichiers sur la machine chargée, 31 s de bout en bout par le gate
 `dev/run_tests_staged.R` (compilation optimisée, puis 75 s quand le C++ est à recompiler). Le gate est rouge dès
