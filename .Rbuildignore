@@ -13,3 +13,4 @@
 ^dev$
 ^CLAUDE\.md$
 ^\.git$
+^tests/testthat/test-roxygen-exports\.R$
