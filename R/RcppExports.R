@@ -13,6 +13,10 @@ band_inverse_compact_cpp <- function(C) {
     .Call(`_WH_band_inverse_compact_cpp`, C)
 }
 
+diag_V_rows_compact_cpp <- function(C, rows) {
+    .Call(`_WH_diag_V_rows_compact_cpp`, C, rows)
+}
+
 diag_V_compact_cpp <- function(C) {
     .Call(`_WH_diag_V_compact_cpp`, C)
 }

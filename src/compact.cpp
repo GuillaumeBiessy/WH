@@ -90,6 +90,36 @@ NumericMatrix band_inverse_compact_cpp(const NumericMatrix& C) {
   return S;
 }
 
+// Diagonal of A^{-1} on selected rows only (1-based indices), Sigma_ii = |R^{-T} e_i|^2: forward substitution
+// of R^T x = e_i from row i to the last row, x_k = 0 above i. O((p - i) q) time and O(q) memory per row (the q
+// last values of x in a ring buffer). Unlike the selected inverse, the error does not build up along the
+// recursion: used for the rows of a far 1D extrapolation, where the selected inverse loses accuracy.
+
+// [[Rcpp::export]]
+NumericVector diag_V_rows_compact_cpp(const NumericMatrix& C, const IntegerVector& rows) {
+
+  const int p = C.ncol();
+  const int q = C.nrow() - 1;
+  const int n_rows = rows.size();
+  NumericVector out(n_rows);
+  std::vector<double> x(q + 1);
+
+  for (int r = 0; r < n_rows; ++r) {
+    const int i = rows[r] - 1;
+    if (i < 0 || i >= p) Rcpp::stop("row index out of range");
+    double s = 0.0;
+    for (int k = i; k < p; ++k) {
+      double sum = (k == i) ? 1.0 : 0.0;
+      for (int l = std::max(i, k - q); l < k; ++l) sum -= C(q + l - k, k) * x[l % (q + 1)];
+      const double xk = sum / C(q, k);
+      x[k % (q + 1)] = xk;
+      s += xk * xk;
+    }
+    out[r] = s;
+  }
+  return out;
+}
+
 // Diagonal of A^{-1} from its Cholesky factor, through the selected inverse above.
 
 // [[Rcpp::export]]
