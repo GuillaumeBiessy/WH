@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "Tous les défauts relevés par l'audit sont corrigés, sauf deux dont la correction t'attend : le refus d'un système singulier selon la place des poids nuls, et la précision de l'écart-type d'une extrapolation 1D très lointaine. La suite passe sous R-devel et sous la LAPACK de référence."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, sauf un : l'écart-type d'une extrapolation 1D lointaine, faux aussi en 2.0.0, dont la refonte part dans une session séparée. La suite passe sous R-devel et sous la LAPACK de référence."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -15,11 +15,12 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 ## La réponse
 
-Rien de bloquant ne reste dans le code. Cinq choses séparent encore `dev` de la soumission :
+Un défaut reste dans le code : l'écart-type d'une extrapolation 1D lointaine (section « Ce qui reste ouvert »).
+Cinq choses séparent donc `dev` de la soumission :
 
-1. tes deux décisions de la section « Ce qui reste à décider » : chaque correction est mesurée, et prête sur sa
-   branche pour la seconde ;
-2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (même section) ;
+1. la refonte de cet écart-type, confiée à une session séparée ;
+2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (section « Ce qui reste à
+   décider ») ;
 3. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
    NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
 4. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
@@ -71,18 +72,60 @@ médiane de six appels.
 
 | `predict()` sur `portfolio_LTC` (30 × 15) | 2.0.0 | `dev` avant | `dev` après |
 |---|--:|--:|--:|
-| étendue à 80 × 40 (2 750 cellules nouvelles, 450 observées) | 2,6 s | 5,2 s | 2,1 s |
+| étendue à 80 × 40 (2 750 cellules nouvelles, 450 observées) | 2,6 s | 5,2 s | 2,1 s |
 
 Le second régime, une table de 100 × 40 étendue à 110 × 45, garde le même code : de 16 à 19 s en 2.0.0, de 1,9 à
 4,7 s sur `dev`, avant comme après. Les écarts-types prédits ne bougent qu'à l'arrondi (7e-14 au plus), et
 `output_to_df()` rend les mêmes tableaux.
+
+### Le refus d'un système singulier ne dépend plus de l'ordre des données
+
+WH refuse un lissage quand le calcul devient trop imprécis pour la double précision (seuil $10^3\,p\,\varepsilon$,
+validé par toi le 28 novembre et inchangé). Le test lisait les pivots de la factorisation de Cholesky, et dépendait
+donc de l'ordre des données : 1D, 300 points, $q = 3$, $\lambda = 10^3$, 200 poids nuls étaient refusés à la fin de
+la série et acceptés au début, alors que l'erreur réelle, mesurée contre une résolution dense par QR, est la même
+dans les deux sens. Tu as retenu la règle (a) le 28 novembre (« Règle (a) »).
+
+::: {.definition titre="La règle (a)"}
+Pour chaque position $k$ de poids positif, $1 / (A_{kk}\,\Sigma_{kk})$ est le pivot qu'elle aurait si elle était
+éliminée la dernière ($A$ le système pénalisé, $\Sigma = A^{-1}$ tiré de l'inverse sélective) : il ne dépend pas de
+l'ordre. Le système est refusé si le plus petit de ces pivots passe sous le seuil. Les positions à poids nul en sont
+exclues : leur variance grandit avec la distance aux observations, sans perte de précision sur les positions
+observées.
+:::
+
+Le calcul est presque toujours gratuit : $w_k / A_{kk}$, lu sur la diagonale, minore ce pivot, et l'inverse
+sélective n'est calculée que lorsque cette borne passe sous le seuil (5 des 1 590 systèmes des 34 ajustements de
+référence). À côté, un contrôle refuse les données dont les positions pondérées ne suffisent pas à déterminer la
+tendance polynomiale que la pénalité laisse libre (moins de $q$ positions en 1D ; en 2D, par exemple, des poids sur
+une seule ligne de la table) : ce cas échappe à la règle, puisque les positions pondérées restent bien déterminées.
+
+| Cas | Avant (pivots) | Maintenant (règle (a)) | Erreur réelle |
+|---|---|---|--:|
+| 300 points, $q = 3$, $\lambda = 10^3$, 200 poids nuls en fin | refusé | **accepté** | 3,2e-7 |
+| Les mêmes, poids nuls en tête | accepté | accepté | 8,2e-7 |
+| 200 poids de 1e-15 à la place des poids nuls, en fin | refusé | refusé | 5,4e-5 |
+| Les mêmes, en tête | accepté | **refusé** | 1,3e-4 |
+| 300 points à poids unité, $\lambda$ fixé à $10^{12}$ | accepté | **refusé** | 1,6e-4 |
+| Séries de 30 et 300 points, poids × 1e-13 | acceptés | **refusés** | 4e-5 à 7e-4 |
+| 3 000 points, $q = 3$, poids × 1e-11 | accepté | **refusé** | 2,4e-6 |
+| Tables 2D de 20 × 10 à 100 × 40, poids × 1e-13 | refusées | refusées | 2e-4 à 1e-3 |
+| Table 2D, poids sur une seule ligne | refusée, message d'un système numériquement singulier | refusée, message d'une tendance non déterminée | — |
+| 34 ajustements de référence (1 590 systèmes) | acceptés | acceptés, résultats identiques | — |
+
+La règle (a) refuse donc plus tôt : un très grand $\lambda$ fixé (à poids unité, dès $\lambda \approx 2 \cdot
+10^{11}$ au lieu de $10^{13}$), et des poids minuscules un peu plus tôt, jusqu'à un cas dont l'erreur n'était que de
+2,4e-6. Sur l'ensemble des cas mesurés, l'erreur reste sous $0{,}63\,p\,\varepsilon$ divisé par le pivot lu, soit
+au plus 6e-4 au seuil. Les 34 ajustements de référence ne bougent pas : leur plus petit pivot vaut 3,99e7, loin du
+seuil de 1 000. Mesures : `dev/pivot-tol/calib_pivot.R` (sortie `calib_pivot-regle-a-2026-11-28.txt`, verdicts
+du paquet) et `dev/pivot-tol/regle_symetrique.R`, sorties dans `dev/pivot-tol/resultats/`.
 
 ### Des arrêts bruts remplacés par des messages explicites
 
 | Cas | Avant | Maintenant |
 |---|---|---|
 | Sélection 2D sur une table presque vide (79 % de poids nuls et plus) | erreur brute d'`uniroot` (aussi en 2.0.0) | la sélection démarre ; aucune cellule observée : message explicite |
-| Système singulier aux valeurs de départ de la sélection 2D (poids sur une seule ligne) | erreur brute d'`optim` | message de WH |
+| Système singulier aux valeurs de départ de la sélection 2D | erreur brute d'`optim` | message de WH ; poids sur une seule ligne : tendance non déterminée (section précédente) |
 | Extrapolation 2D trop lointaine pour la double précision | erreur brute de LAPACK | même message qu'en 1D |
 | Poids de l'ajustement itératif qui débordent (départ ou expositions hors d'échelle) | « valeur manquante là où TRUE / FALSE est requis », y compris pendant une sélection | message explicite |
 | Second membre de mauvaise longueur dans la résolution bande (interne) | écriture sans contrôle | refus |
@@ -125,10 +168,10 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS) | 502 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence | 502 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence | 502 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2 de production | 502 attentes, 0 problème |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), règle (a) comprise | 513 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
 La suite comptait 339 attentes à l'ouverture de l'audit. Le script `dev/test_installed.R` rejoue la suite sur une
@@ -157,82 +200,31 @@ pas été rejoués sur le code corrigé.
 | 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans six autres dépôts : correction lancée dans ebmcd, Linkplots et seriatim (aboutissement non vérifié ici), pas encore dans les trois autres |
 | 6. Tourner sous une LAPACK de référence | fait par `dev/test_installed.R`, à lancer à la main avant un atterrissage qui touche l'algèbre : le gate du dépôt ne l'appelle pas |
 
+## Ce qui reste ouvert
+
+### L'écart-type d'une extrapolation 1D lointaine
+
+L'audit avait relevé que l'écart-type des positions extrapolées loin des données s'écartait de `vcov()` (1,7e-6 à
+2,3e-5 en relatif, sur `portfolio_mort`, $q = 3$), là où la 2.0.0 restait sous 1e-10. Tu as demandé le
+28 novembre un calcul exact (« Pour le point 8 je pense que l'on veut un calcul exact »). Le calcul ligne par ligne
+préparé pour cela s'accordait avec `vcov()` à 3e-10 près ; mais une résolution dense par QR du problème a montré
+ensuite que `vcov()` lui-même est faux sur une extrapolation lointaine : à $q = 3$, paramètre de lissage
+sélectionné, 1 000 positions extrapolées, `vcov()` et ce calcul se trompent de 65 % sur les positions extrapolées et
+de 5e-3 sur les positions observées. La 2.0.0 repose sur le même calcul : son accord à 7e-11 avec `vcov()` était
+l'accord de deux calculs faux.
+
+Ce candidat n'est donc pas intégré, et `predict()` en 1D reste tel que l'audit l'a trouvé. La correction, une
+extrapolation conduite comme une marche aléatoire d'ordre $q$ partant du bord des données (4e-11 contre la
+référence QR sur le même cas), est confiée à une session séparée. Non mesuré à ce stade : la précision des valeurs
+extrapolées elles-mêmes et le cas 2D. Mesure : `dev/audit/point8_reference_qr.R`, sur la branche
+`claude/wh21-point8`.
+
 ## Ce qui reste à décider
-
-### Le refus d'un système singulier selon la place des poids nuls
-
-WH refuse un lissage quand le calcul devient trop imprécis, en lisant les pivots de la factorisation de Cholesky
-(seuil $10^3\,p\,\varepsilon$, validé par toi le 28 novembre). Ce test dépend de l'ordre des données : 1D, 300
-points, $q = 3$, $\lambda = 10^3$, 200 poids nuls sont refusés à la fin de la série et acceptés au début, alors que
-l'erreur réelle, mesurée contre une résolution dense par QR, est la même dans les deux sens (3e-7 et 8e-7 sur les
-lignes observées).
-
-Deux règles ne dépendent plus de l'ordre. Elles lisent, pour chaque ligne $k$, le pivot qu'elle aurait si elle était
-éliminée la dernière, $1 / (A_{kk}\,\Sigma_{kk})$, tiré de l'inverse sélective ; le seuil est inchangé.
-
-- **(a)** sur les seules lignes à poids positif, avec un contrôle que les cellules pondérées suffisent à déterminer
-  la tendance polynomiale. Une borne gratuite, $\min_k w_k / A_{kk}$, évite le calcul dans presque tous les cas :
-  elle ne passe sous le seuil que sur 5 des 1 590 systèmes des 34 ajustements de référence.
-- **(b)** sur toutes les lignes. Elle paie une inverse sélective à chaque résolution dès qu'un poids est nul : en
-  1D, 0,2 à 0,6 fois le coût de la factorisation ; en 2D, 8 fois (15 × 30) à 34 fois (60 × 100). Une sélection 2D
-  sur une table à cellules vides en serait plusieurs fois plus lente.
-
-| Cas (série 1D de 300 points, $q = 3$, $\lambda = 10^3$, sauf mention) | Aujourd'hui | (a) | (b) |
-|---|---|---|---|
-| 150 poids nuls, en tête ou en fin | accepté | accepté | **refusé** |
-| 200 ou 400 poids nuls en fin | refusé | **accepté** | refusé |
-| 200 ou 400 poids nuls en tête | accepté | accepté | **refusé** |
-| 200 poids de 1e-15 à la place des poids nuls, en tête (erreur 1,3e-4) | accepté | **refusé** | **refusé** |
-| Les mêmes en fin | refusé | refusé | refusé |
-| Série courte du calibrage (30 points pondérés, 20 à poids nul), poids × 1e-13, poids nuls en tête (erreur 5,7e-4) | accepté | **refusé** | **refusé** |
-| Même série, poids nuls en fin ; ou poids × 1e-15, dans les deux sens | refusé | refusé | refusé |
-| Poids unité, $\lambda$ fixé à $10^{12}$ (erreur 2 à 3e-4) | accepté | **refusé** | **refusé** |
-| 34 ajustements de référence | acceptés | acceptés | acceptés |
-
-La règle (a) refuse donc plus tôt un très grand $\lambda$ fixé : à poids unité, dès $\lambda \approx 2 \cdot 10^{11}$
-au lieu de $10^{13}$. Elle traite aussi un poids nul et un poids minuscule différemment : 200 poids nuls passent
-(erreur 8e-7 sur les lignes observées), 200 poids de 1e-15 sont refusés (erreur 1,3e-4). Mesures : `dev/pivot-tol/regle_symetrique.R` et `dev/pivot-tol/cout_inverse.R`, sorties dans
-`dev/pivot-tol/resultats/`.
-
-::: question
-Le refus d'un système singulier : la règle (a), recommandée, la règle (b), ou la règle actuelle, qui dépend de la
-place des poids nuls ?
-:::
-
-### L'écart-type d'une extrapolation 1D très lointaine
-
-Depuis le calcul accéléré de la diagonale de variance (inverse sélective de Takahashi), l'écart-type des positions
-extrapolées loin des données perd en précision le long de la suite de poids nuls, et sur une extrapolation vers la
-droite celui des positions observées aussi. Sur `portfolio_mort`, $q = 3$, avec le paramètre de lissage
-sélectionné, l'écart relatif à `vcov()` va de 1,7e-6 (1 050 positions ajoutées à gauche) à 2,3e-5 (2 050 à gauche,
-ou 1 000 à droite) ; la 2.0.0 restait sous 1e-10 sur les mêmes cas.
-
-Le calcul exact des lignes rendues, $\Sigma_{ii} = \lVert R^{-\top} e_i \rVert^2$ par substitution avant, ramène
-l'écart sous 3,4e-10 sur tous ces cas. Il garde le stockage bande, avec une mémoire en $O(q)$ par ligne, et ne
-s'applique que lorsqu'il y a extrapolation. Son temps est quadratique en la longueur extrapolée : doubler celle-ci le
-multiplie par quatre. Temps de tout `predict()` (machine chargée, bruit de l'ordre d'un facteur 2 à 3) :
-
-| Extrapolation | `predict()` aujourd'hui | `predict()` avec le calcul exact | Écart du calcul actuel au calcul exact |
-|---|--:|--:|--:|
-| $q = 3$, 550 positions | 0,5 ms | 3 ms | 9e-8 |
-| $q = 3$, 1 050 positions | 0,7 ms | 7 ms | 1,3e-6 |
-| $q = 2$, 2 050 positions | 4 ms | 20 ms | 1e-9 |
-| $q = 2$, 8 050 positions | 8 ms | 0,3 à 0,9 s | 8e-8 |
-
-À $\lambda = 10^3$ fixé, une extrapolation au-delà de 1 000 positions environ est refusée comme trop lointaine pour la
-double précision ; la 2.0.0 s'y arrêtait sur une erreur brute de LAPACK. Mesures : `dev/audit/point8_lignes.R`.
-La correction est prête et testée (test rouge avant, vert après, 504 attentes vertes sous le R de production) sur
-la branche `claude/wh21-point8`, qui n'atterrit qu'avec ton accord.
-
-::: question
-L'écart-type d'une extrapolation lointaine : calcul exact des lignes rendues (recommandé : précision de la 2.0.0,
-`predict()` sous la seconde), ou calcul actuel, avec l'écart documenté ?
-:::
 
 ### Deux réglages à confirmer d'une ligne
 
 - **Le PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est à l'arrondi.** Sur les
-  1 229 pas des 34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de
+  1 229 pas des 34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de
   1e-16 à 1e-14 en relatif : des pas à l'arrondi autour de l'optimum. Un avertissement sur chaque retour aurait sonné
   à tort sur ces ajustements. La règle retenue : convergé si la hausse refusée est sous la tolérance de convergence,
   non convergé avec avertissement sinon.
@@ -240,3 +232,8 @@ L'écart-type d'une extrapolation lointaine : calcul exact des lignes rendues (r
   les seules cellules observées déplaçait le départ de toutes les sélections 2D à cellules vides, et donc leurs
   paramètres sélectionnés (écarts de 0,006 à 0,026 degré de liberté sur les ajustements de référence). Le plafond
   laisse le départ de la 2.0.0 inchangé dès que 40 % des cellules sont observées.
+
+::: question
+Confirmes-tu ces deux réglages : un PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est
+à l'arrondi, et le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées ?
+:::
