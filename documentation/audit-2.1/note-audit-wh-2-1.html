@@ -211,7 +211,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine, fausse elle aussi en 2.0.0, est maintenant exacte, et `predict()` 2D n'est pas plus lent.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine, fausse elle aussi en 2.0.0, est maintenant exacte.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
 <p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>). Tu as ensuite demandé, le 28 novembre : « On corrige tous les défauts restants. »</p>
 <h2 id="la-réponse"><span class="num">2</span>La réponse</h2>
 <p>Tous les défauts relevés par l’audit sont corrigés dans le code. Les deux derniers, les extrapolations 1D et 2D lointaines, fausses aussi en 2.0.0, le sont par des méthodes exactes (sections « L’écart-type d’une extrapolation 1D très lointaine » et « L’extrapolation 2D lointaine »). Trois choses séparent donc <code>dev</code> de la soumission :</p>
@@ -9584,8 +9584,14 @@ z
 <td class="n">0,44 à 0,56 s</td>
 <td class="n">0,27 à 0,41 s</td>
 </tr>
+<tr>
+<td><code>portfolio_LTC</code>, étendue en durées seules à 30 × 200 (bande inchangée)</td>
+<td class="n">0,82 à 1,46 s</td>
+<td class="n">0,94 à 1,92 s</td>
+</tr>
 </tbody>
 </table></div>
+<p>Quand la numérotation ne rétrécit pas la bande, c’est-à-dire quand la table ne s’étend que le long de sa dimension la plus longue une fois étendue, la QR coûte plus que la factorisation de Cholesky qu’elle remplace : sur 30 × 200, l’écart reste dans le bruit de la machine (quatre tours, médiane de 1,4 s sur <code>dev</code> et de 1,2 s après), mais le meilleur tour est 15 % plus lent (0,94 s contre 0,82 s). Ces temps ne se comparent pas à ceux de la section suivante, pris dans un autre job : seuls ceux d’un même job se comparent. Une grille demandée incluse dans la table, sans cellule nouvelle, rend l’ajustement sans rien factoriser.</p>
 <p>Mesures : <code>dev/audit/point8_2d_diagnostic.R</code>, <code>point8_2d_conditionnel.R</code>, <code>point8_2d_marges.R</code> et <code>bench_predict_2d.R</code>, sorties dans <code>dev/audit/resultats/</code>.</p>
 <h3 id="predict-en-2d-quand-lextrapolation-dépasse-largement-la-table">predict() en 2D, quand l’extrapolation dépasse largement la table</h3>
 <p>La variance d’extrapolation 2D bouclait sur les cellules nouvelles, là où la 2.0.0 bouclait sur les cellules observées : sur une grille sept fois plus grande que la table, <code>predict()</code> était deux fois plus lent qu’en 2.0.0. Elle boucle maintenant sur le plus petit des deux ensembles, toujours en stockage bande, avec des vecteurs de la taille de la grille seulement. Mesure : trois répétitions dans le même job, R 4.6.2 de production, machine chargée, médiane de six appels.</p>
@@ -13965,15 +13971,15 @@ z
 <tbody>
 <tr>
 <td>Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolations 1D et 2D exactes, règle (a) et départ 2D compris</td>
-<td>555 attentes, vert</td>
+<td>561 attentes, vert</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris</td>
-<td>555 attentes, 0 problème</td>
+<td>561 attentes, 0 problème</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris</td>
-<td>555 attentes, 0 problème</td>
+<td>561 attentes, 0 problème</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R 4.6.2 de production, avant la règle (a)</td>
@@ -13988,7 +13994,7 @@ z
 <p>La suite comptait 339 attentes à l’ouverture de l’audit. Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production. Sorties dans <code>dev/audit/resultats/</code>.</p>
 <p>Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n’ont pas été rejoués sur le code corrigé.</p>
 <h2 id="constats-laissés-en-létat"><span class="num">6</span>Constats laissés en l’état</h2>
-<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:47.01%"><col style="--w:39.25%"><col style="--w:13.74%"></colgroup>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:48.07%"><col style="--w:39.25%"><col style="--w:12.68%"></colgroup>
 
 <thead>
 <tr>
@@ -14004,7 +14010,7 @@ z
 <td>rien à corriger</td>
 </tr>
 <tr>
-<td>L’objet rendu par <code>predict()</code> porte des composantes internes de plus (<code>ind_keep</code> ; <code>n_tot_pred</code> en 2D, <code>n_pred</code> en 1D, qui remplace <code>R_pred</code>)</td>
+<td>L’objet rendu par <code>predict()</code> porte des composantes internes de plus (<code>ind_keep</code> ; <code>n_tot_pred</code> et <code>perm_22</code> en 2D, <code>n_pred</code> en 1D, qui remplace <code>R_pred</code>)</td>
 <td>lu dans le code</td>
 <td>rien : composantes non documentées</td>
 </tr>

@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine, fausse elle aussi en 2.0.0, est maintenant exacte, et `predict()` 2D n'est pas plus lent."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine, fausse elle aussi en 2.0.0, est maintenant exacte."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -181,6 +181,9 @@ cinq appels par tour :
 | `portfolio_LTC`, λ = (1 000, 1), étendue à 80 × 40 (2 750 cellules nouvelles) | 1,0 à 1,3 s | 0,53 à 0,58 s |
 | table de 100 × 40 étendue à 110 × 45 (950 cellules nouvelles) | 2,4 à 3,0 s | 1,8 à 2,1 s |
 | `portfolio_LTC`, $q = 3$, 25 âges et 15 durées de plus | 0,44 à 0,56 s | 0,27 à 0,41 s |
+| `portfolio_LTC`, étendue en durées seules à 30 × 200 (bande inchangée) | 0,82 à 1,46 s | 0,94 à 1,92 s |
+
+Quand la numérotation ne rétrécit pas la bande, c'est-à-dire quand la table ne s'étend que le long de sa dimension la plus longue une fois étendue, la QR coûte plus que la factorisation de Cholesky qu'elle remplace : sur 30 × 200, l'écart reste dans le bruit de la machine (quatre tours, médiane de 1,4 s sur `dev` et de 1,2 s après), mais le meilleur tour est 15 % plus lent (0,94 s contre 0,82 s). Ces temps ne se comparent pas à ceux de la section suivante, pris dans un autre job : seuls ceux d'un même job se comparent. Une grille demandée incluse dans la table, sans cellule nouvelle, rend l'ajustement sans rien factoriser.
 
 Mesures : `dev/audit/point8_2d_diagnostic.R`, `point8_2d_conditionnel.R`, `point8_2d_marges.R` et
 `bench_predict_2d.R`, sorties dans `dev/audit/resultats/`.
@@ -310,9 +313,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 555 attentes, 0 problème |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 561 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 561 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, extrapolations 1D et 2D exactes, règle (a) et départ 2D compris | 561 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
@@ -328,7 +331,7 @@ pas été rejoués sur le code corrigé.
 | Constat | Mesure | Sort |
 |---|---|---|
 | Sélection 2D sur une table dont les derniers âges ont un poids nul | 5, 10 et 14 âges : `dev` ajuste, la 2.0.0 échouait au départ de l'optimiseur | rien à corriger |
-| L'objet rendu par `predict()` porte des composantes internes de plus (`ind_keep` ; `n_tot_pred` en 2D, `n_pred` en 1D, qui remplace `R_pred`) | lu dans le code | rien : composantes non documentées |
+| L'objet rendu par `predict()` porte des composantes internes de plus (`ind_keep` ; `n_tot_pred` et `perm_22` en 2D, `n_pred` en 1D, qui remplace `R_pred`) | lu dans le code | rien : composantes non documentées |
 
 ## Le sort des gestes proposés par la note des tests
 
