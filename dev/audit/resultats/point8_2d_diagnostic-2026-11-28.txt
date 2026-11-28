@@ -1,0 +1,41 @@
+R version 4.6.2 (2026-10-29 ucrt) | La_library  
+selected q=2,2 +40 rows +0 cols, m=600, cond(P22) 3.6e+06, cond(P22) eps 8.1e-10
+  mean  : package 5.0e-09 | band chol, factored rhs 5.0e-09 | dense chol 4.2e-09 | QR R, SNE 6.0e-12 | refined 1/2/3 2.7e-12 / 2.5e-12 / 2.6e-12
+  var   : diag P22^-1 chol 5.6e-11 | diag M V11 M' chol 1.4e-10 | total sd chol 4.1e-11
+  QR R  : outside band 0.0e+00 | mean assembled rhs 5.7e-12, factored rhs 5.8e-12, one correction 2.4e-12 | diag P22^-1 1.1e-13 | diag M V11 M' (m > p branch) 2.4e-13 | total sd 4.4e-14
+selected q=2,2 +0 rows +10 cols, m=300, cond(P22) 2.1e+07, cond(P22) eps 4.6e-09
+  mean  : package 7.6e-10 | band chol, factored rhs 7.6e-10 | dense chol 5.7e-10 | QR R, SNE 8.5e-13 | refined 1/2/3 4.9e-13 / 4.9e-13 / 3.8e-13
+  var   : diag P22^-1 chol 5.1e-10 | diag M V11 M' chol 1.0e-09 | total sd chol 3.1e-10
+  QR R  : outside band 0.0e+00 | mean assembled rhs 9.0e-13, factored rhs 7.7e-13, one correction 5.3e-13 | diag P22^-1 6.3e-13 | diag M V11 M' (m <= p branch) 2.3e-13 | total sd 2.3e-13
+selected q=2,2 +0 rows +15 cols, m=450, cond(P22) 9.4e+07, cond(P22) eps 2.1e-08
+  mean  : package 4.4e-09 | band chol, factored rhs 4.4e-09 | dense chol 5.6e-09 | QR R, SNE 1.1e-12 | refined 1/2/3 1.2e-12 / 1.0e-12 / 1.1e-12
+  var   : diag P22^-1 chol 2.8e-09 | diag M V11 M' chol 6.0e-09 | total sd chol 1.5e-09
+  QR R  : outside band 0.0e+00 | mean assembled rhs 1.2e-12, factored rhs 1.0e-12, one correction 9.8e-13 | diag P22^-1 8.2e-13 | diag M V11 M' (m <= p branch) 4.5e-13 | total sd 2.9e-13
+selected q=2,2 +0 rows +30 cols, m=900, cond(P22) 1.3e+09, cond(P22) eps 2.9e-07
+  mean  : package 1.2e-05 | band chol, factored rhs 1.2e-05 | dense chol 2.9e-06 | QR R, SNE 2.4e-08 | refined 1/2/3 2.4e-08 / 2.4e-08 / 2.3e-08
+  var   : diag P22^-1 chol 1.9e-08 | diag M V11 M' chol 4.0e-08 | total sd chol 1.0e-08
+  QR R  : outside band 0.0e+00 | mean assembled rhs 2.4e-08, factored rhs 2.4e-08, one correction 2.4e-08 | diag P22^-1 3.5e-12 | diag M V11 M' (m > p branch) 2.6e-13 | total sd 1.5e-12
+selected q=2,2 +25 rows +15 cols, m=1200, cond(P22) 1.3e+08, cond(P22) eps 2.8e-08
+  mean  : package 5.2e-08 | band chol, factored rhs 5.2e-08 | dense chol 2.5e-08 | QR R, SNE 7.3e-12 | refined 1/2/3 7.5e-11 / 4.3e-11 / 4.6e-11
+  var   : diag P22^-1 chol 1.3e-09 | diag M V11 M' chol 3.1e-09 | total sd chol 9.5e-10
+  QR R  : outside band 0.0e+00 | mean assembled rhs 3.2e-11, factored rhs 6.0e-11, one correction 7.1e-11 | diag P22^-1 1.2e-12 | diag M V11 M' (m > p branch) 5.4e-13 | total sd 5.0e-13
+q3 q=3,3 +40 rows +0 cols, m=600, cond(P22) 2.7e+09, cond(P22) eps 5.9e-07
+  mean  : package 9.8e-06 | band chol, factored rhs 9.8e-06 | dense chol 1.6e-06 | QR R, SNE 2.0e-09 | refined 1/2/3 1.1e-09 / 1.0e-09 / 1.0e-09
+  var   : diag P22^-1 chol 3.5e-08 | diag M V11 M' chol 8.0e-08 | total sd chol 2.7e-08
+  QR R  : outside band 0.0e+00 | mean assembled rhs 8.0e-10, factored rhs 1.8e-09, one correction 9.7e-10 | diag P22^-1 4.4e-11 | diag M V11 M' (m > p branch) 3.1e-12 | total sd 4.4e-12
+q3 q=3,3 +0 rows +10 cols, m=300, cond(P22) 1.2e+10, cond(P22) eps 2.7e-06
+  mean  : package 3.1e-06 | band chol, factored rhs 3.1e-06 | dense chol 1.6e-05 | QR R, SNE 3.8e-10 | refined 1/2/3 7.5e-10 / 9.2e-10 / 9.3e-10
+  var   : diag P22^-1 chol 2.1e-07 | diag M V11 M' chol 4.4e-07 | total sd chol 1.4e-07
+  QR R  : outside band 0.0e+00 | mean assembled rhs 3.4e-10, factored rhs 5.5e-10, one correction 8.8e-10 | diag P22^-1 2.3e-10 | diag M V11 M' (m <= p branch) 3.4e-12 | total sd 3.5e-11
+q3 q=3,3 +0 rows +15 cols, m=450, cond(P22) 1.1e+11, cond(P22) eps 2.4e-05
+  mean  : package 6.6e-05 | band chol, factored rhs 6.6e-05 | dense chol 2.0e-04 | QR R, SNE 9.9e-10 | refined 1/2/3 7.0e-10 / 2.0e-09 / 7.2e-10
+  var   : diag P22^-1 chol 9.1e-07 | diag M V11 M' chol 2.1e-06 | total sd chol 5.8e-07
+  QR R  : outside band 0.0e+00 | mean assembled rhs 6.9e-10, factored rhs 8.5e-10, one correction 7.5e-10 | diag P22^-1 8.2e-10 | diag M V11 M' (m <= p branch) 1.3e-11 | total sd 1.5e-10
+q3 q=3,3 +0 rows +30 cols, m=900, cond(P22) 5.2e+12, cond(P22) eps 1.2e-03
+  mean  : package 2.1e-03 | band chol, factored rhs 2.1e-03 | dense chol 5.4e-03 | QR R, SNE 8.1e-09 | refined 1/2/3 3.4e-08 / 1.0e-07 / 2.8e-08
+  var   : diag P22^-1 chol 2.0e-05 | diag M V11 M' chol 3.7e-05 | total sd chol 1.1e-05
+  QR R  : outside band 0.0e+00 | mean assembled rhs 1.0e-08, factored rhs 8.9e-09, one correction 2.7e-08 | diag P22^-1 1.7e-08 | diag M V11 M' (m > p branch) 2.3e-11 | total sd 5.1e-09
+q3 q=3,3 +25 rows +15 cols, m=1200, cond(P22) 2.4e+11, cond(P22) eps 5.3e-05
+  mean  : package 6.7e-04 | band chol, factored rhs 6.7e-04 | dense chol 8.2e-04 | QR R, SNE 8.1e-09 | refined 1/2/3 1.1e-08 / 7.2e-09 / 2.3e-09
+  var   : diag P22^-1 chol 1.4e-06 | diag M V11 M' chol 2.8e-06 | total sd chol 8.9e-07
+  QR R  : outside band 0.0e+00 | mean assembled rhs 8.1e-09, factored rhs 9.2e-09, one correction 4.0e-09 | diag P22^-1 1.9e-09 | diag M V11 M' (m > p branch) 3.8e-11 | total sd 6.9e-10
