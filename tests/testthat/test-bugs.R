@@ -123,6 +123,53 @@ test_that("a numerically singular penalized system is refused, not solved in sil
   expect_equal(pred$y_pred[names(fit$y_hat)], fit$y_hat, tolerance = 1e-4)
 })
 
+test_that("the refusal of a numerically singular system does not depend on the order of the data", {
+
+  # 200 zero weights out of 300, q = 3: the same system at the end or at the start of the series. The rule
+  # on the Cholesky pivots refused it at the end only (its smallest pivot fell on the zero weight rows
+  # eliminated last); the weighted rows are determined to 1e-6 either way
+  set.seed(1); y0 <- cumsum(rnorm(300)) / 10
+  wt <- c(rep(1, 100), rep(0, 200)); x <- 1:300
+  expect_no_error(fit_end <- WH(y = setNames(y0, x), wt = setNames(wt, x), q = 3, lambda = 1e3, verbose = 0))
+  expect_no_error(fit_start <- WH(y = setNames(rev(y0), x), wt = setNames(rev(wt), x), q = 3, lambda = 1e3,
+                                  verbose = 0))
+  expect_equal(unname(rev(fit_start$y_hat)[1:100]), unname(fit_end$y_hat[1:100]), tolerance = 1e-5)
+
+  # weights 1e-15 in place of the zeros: the weighted rows are no longer determined, refused either way
+  tiny <- c(rep(1, 100), rep(1e-15, 200))
+  for (w in list(tiny, rev(tiny))) {
+    expect_error(WH(y = setNames(y0, x), wt = setNames(w, x), q = 3, lambda = 1e3, verbose = 0),
+                 "numerically singular", class = "wh_singular_system")
+  }
+
+  # unit weights and a fixed lambda of 1e12: fitted values off by 1.6e-4, refused (the pivots accepted it)
+  y1 <- setNames(1 + 0.1 * x / 10, x)
+  expect_error(WH(y = y1, wt = setNames(rep(1, 300), x), lambda = 1e12, verbose = 0),
+               "numerically singular", class = "wh_singular_system")
+})
+
+test_that("weighted positions that leave the polynomial trend free are refused", {
+
+  # the penalty leaves free the polynomials of degree below q (their tensor products in 2D): weights on a
+  # single row of a 2D table leave a direction carried by the zero weight cells alone, which no ratio on the
+  # weighted rows sees
+  d <- portfolio_LTC$d; ec <- portfolio_LTC$ec; y <- log(pmax(d, 1) / ec)
+  wt <- d; wt[- 10, ] <- 0
+  expect_error(WH(y = y, wt = wt, lambda = c(1e2, 1e2), verbose = 0), "polynomial trend",
+               class = "wh_singular_system")
+  expect_error(WH(y = y, wt = wt, verbose = 0), "polynomial trend", class = "wh_singular_system")
+  ec1 <- ec; ec1[, - 3] <- 0
+  expect_error(WH(d * (ec1 > 0), ec1, verbose = 0), "polynomial trend", class = "wh_singular_system")
+
+  # 1D: fewer weighted positions than q
+  x <- 1:30; w <- setNames(replace(numeric(30), c(4, 20), 1), x)
+  expect_error(WH(y = setNames(0.1 * x, x), wt = w, q = 3, lambda = 10, verbose = 0), "polynomial trend",
+               class = "wh_singular_system")
+  # two observed rows with q = 2 in that dimension are enough
+  wt2 <- d; wt2[- c(3, 25), ] <- 0
+  expect_no_error(WH(y = y, wt = wt2, lambda = c(1e2, 1e2), verbose = 0))
+})
+
 test_that("an exactly null penalized deviance does not keep the PIRLS iterating", {
 
   # one event per unit of exposure everywhere: the constant fit is exact, its deviance exactly zero, and
