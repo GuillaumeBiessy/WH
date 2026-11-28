@@ -108,7 +108,6 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
 
         } else {
 
-          if (is.null(dim(d)) || length(dim(d)) != dims) stop("d should be a numeric matrix")
           if (is.null(dim(ec)) || length(dim(ec)) != dims) stop("ec should be a numeric matrix")
           if (any(dim(d) != dim(ec))) stop("Dimensions of d and ec must match")
 
@@ -120,11 +119,7 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
         stop("Either y or both d and ec required in the regression framework")
       }
     } else {
-      if (dims == 1) {
-        if (!is.numeric(y)) stop("y should be a numeric vector")
-      } else {
-        if (is.null(dim(y)) || length(dim(y)) != 2) stop("y should be a numeric matrix")
-      }
+      if (dims == 1 && !is.numeric(y)) stop("y should be a numeric vector")
     }
     if (missing(wt)) {
       if (!missing(d)) {
@@ -169,7 +164,6 @@ WH <- function(d, ec, lambda = NULL, q = 2, criterion, reg, y, wt, verbose = 1, 
         if (verbose > 0) warning("No names found for d, setting names to: ", paste(range(seq_along(d)), collapse = " - "))
       }
     } else {
-      if (is.null(dim(d)) || length(dim(d)) != dims) stop("d should be a numeric matrix")
       if (is.null(dim(ec)) || length(dim(ec)) != dims) stop("ec should be a numeric matrix")
       if (any(dim(d) != dim(ec))) stop("Dimensions of d and ec must match")
       if (is.null(rownames(d))) {
