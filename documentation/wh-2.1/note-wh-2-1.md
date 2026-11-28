@@ -1,6 +1,6 @@
 ---
 title: "WH 2.1 : ce qui change par rapport à la 2.0.0"
-subtitle: "Huit bugs corrigés, une algèbre bande plus rapide qui garde son empreinte mémoire, la convergence signalée et une suite de tests qui compare chaque ajustement à la version publiée."
+subtitle: "Dix bugs corrigés, une algèbre bande plus rapide qui garde son empreinte mémoire, la convergence signalée et une suite de tests qui compare chaque ajustement à la version publiée."
 surtitre: "WH — note technique"
 date: "26 octobre 2026"
 pied: "WH 2.0.0.9000 — branche dev — octobre 2026"
@@ -25,7 +25,7 @@ X'WX, choix du BLAS) n'ont pas d'objet ici : WH n'a pas de matrice de modèle à
 
 | Domaine | Ce qui change | Effet sur les résultats d'un utilisateur de la 2.0.0 |
 |---|---|---|
-| Bugs | 8 corrections, chacune avec un test qui échoue sur la 2.0.0 | seulement là où la 2.0.0 plantait ou rendait faux |
+| Bugs | 10 corrections, chacune avec un test qui échoue sur la 2.0.0 | seulement là où la 2.0.0 plantait ou rendait faux |
 | Variance | inverse sélective de Takahashi | écart ≤ 2e-14 à λ fixé |
 | Extrapolation 2D | boucle C++ sur les cellules nouvelles | écart ≤ 3e-14 |
 | Critère 1D | log-déterminant exact de la pénalité | écart ≤ 1e-12 sur le critère |
@@ -35,7 +35,8 @@ X'WX, choix du BLAS) n'ont pas d'objet ici : WH n'a pas de matrice de modèle à
 ## Les bugs corrigés
 
 Chaque correction a son bloc dans `tests/testthat/test-bugs.R` ou `test-inputs.R`, rouge sur la 2.0.0 installée et
-vert sur la version de développement (constaté le 2026-10-26).
+vert sur la version de développement (constaté le 2026-10-26). Les deux corrections reprises de WHfull le 2026-11-28
+ont été prouvées contre le code de développement privé des deux correctifs : leurs blocs y sont rouges.
 
 | Bug de la 2.0.0 | Symptôme | Correction |
 |---|---|---|
@@ -44,9 +45,43 @@ vert sur la version de développement (constaté le 2026-10-26).
 | `predict()` suppose `newdata` contigu et contenant les observations | `newdata = 100:110` recycle en silence ; dans `c(40:99, 105)` la valeur rendue en 105 est celle de 100 | calcul sur la grille régulière qui couvre observations et `newdata`, rendu sur leur réunion |
 | Départ de λ en 2D par `uniroot` sans extension | plantage dès que les poids s'écartent de l'échelle unité | intervalle étendu seulement si la racine n'y est pas (départs ordinaires inchangés), repris de WHfull |
 | Évaluation dont le Cholesky échoue | à poids × 1e-8, Nelder-Mead explore un λ qui rend le système numériquement singulier : toute la sélection s'arrête | l'évaluation vaut `Inf`, l'optimiseur recule ; le nombre de ces évaluations est publié |
+| Système pénalisé numériquement singulier, factorisé sans regarder ses pivots (repris de WHfull, `BUG-CHOL-RANG`) | régression, log-taux exactement linéaire sur 30 âges, λ = 1 : poids × 1e-15, ajustement faux de 1,1e-2 sans aucun message ; × 1e-20, arrêt sur « LAPACK dpbtrf failed » | refus explicite quand un pivot devient trop petit pour la double précision (section « Le refus d'un système singulier ») ; en sélection, l'évaluation vaut `Inf` |
+| Déviance pénalisée exactement nulle (repris de WHfull, `BUG-PLANCHER-DEV-NULLE`) | ajustement exact (un décès par unité d'exposition partout) : le test d'arrêt relatif n'est jamais satisfait ; avec le plafond de la 2.1, 200 itérations, avertissement, `converged = FALSE` (la 2.0.0, sans plafond, ne s'arrêtait pas : déduit du code, non rejoué) | le test d'arrêt ajoute le plancher d'arrondi de la déviance, ε·Σd : 2 itérations, convergé |
 | Log-déterminant 1D par valeurs propres | q = 3 : faux de 3e-3 à 1 000 points, `NaN` à 3 000 | forme exacte (section « Le log-déterminant exact en 1D ») |
 | Entrées invalides | `NA`, négatifs, exposition nulle avec décès : « valeur manquante là où TRUE / FALSE est requis » ; un tableau 3D pris pour une matrice | refus explicite qui nomme l'argument |
 | `plot.WH_2d` | l'axe horizontal porte la durée mais s'appelle « x » ; la vue des résidus n'a pas de titre | étiquettes conformes au dessin, titre ajouté |
+
+## Le refus d'un système singulier
+
+WH résout le système pénalisé $(W + \lambda P)\,\hat y = W z$ par un Cholesky bande sans pivot. Quand les poids
+portent trop peu d'information face à la pénalité, la factorisation réussit encore mais perd ses chiffres : le
+pivot d'une ligne, ce qui reste de son terme diagonal une fois éliminées les lignes précédentes, devient minuscule
+devant ce terme. Le correctif mesure ce rapport sur chaque ligne et refuse le système quand
+
+$$\min_k \frac{R_{kk}^2}{(W + \lambda P)_{kk}} < 1000 \, p \, \varepsilon .$$
+
+Mesuré sur des ajustements 1D et 2D de p = 30 à 4 000 points, l'erreur sur les valeurs ajustées reste sous
+1,7 p ε divisé par ce rapport : le seuil admet des erreurs d'au plus 1e-3 environ.
+
+| Cas | Rapport minimal, en multiples du seuil | Décision |
+|---|--:|---|
+| Les 34 ajustements de référence, sur toutes leurs évaluations | ≥ 1,2e6 | acceptés, trajets de sélection inchangés |
+| Régression, poids × 1e-10, λ = 1 (erreur 2,5e-7) | 4,3e3 | accepté |
+| Régression, poids × 1e-15, λ = 1 (erreur 1,1e-2) | 0,04 | refusé |
+| Régression à poids unité, λ fixé à 1e14 (erreur 6,4e-4) | sous le seuil | refusé : λ hors de l'intervalle de recherche |
+
+::: ecart
+**Deux choix, mesurés.** Le rapport se prend au terme diagonal de la ligne elle-même, pas au plus grand : sur des
+poids étalés sur dix décades, le rapport au maximum tombe à 1e-8 sans aucune singularité. Et `predict()` ne passe pas
+ce test : son système prolonge un ajustement déjà accepté, et une longue extrapolation à poids nuls y crée de petits
+pivots sans perte de précision (q = 3 sur 200 positions : partie observée égale à `y_hat` à 3e-6 près). Limiter le
+test aux lignes pondérées aurait épargné aussi l'ajustement, mais laissé passer le défaut lui-même dès que des
+cellules sans poids ferment l'ordre d'élimination : poids × 1e-15, erreur de 1,8e-2 en 1D avec 20 âges sans poids
+en bout de table, de 7,2e-2 en 2D avec un coin vide, sans refus. Un ajustement à longue suite de poids nuls peut
+donc être refusé (q = 3, 200 âges sans poids en bout de table : écart de 1,4e-7 seulement, refusé).
+:::
+
+Les mesures se rejouent par `dev/pivot-tol/calib_pivot.R` (sortie datée dans `dev/pivot-tol/resultats/`).
 
 ## La récurrence de Takahashi
 
@@ -145,7 +180,9 @@ vraisemblance) et, quand λ est sélectionné, `outer` (évaluations du critère
 
 - un λ sélectionné à moins d'une décade d'une borne de l'intervalle de recherche [1e-6, 1e12] ;
 - Nelder-Mead rend un code de retour non nul, que la 2.0.0 ignorait ;
-- le PIRLS atteint son nouveau plafond de 200 itérations (la 2.0.0 bouclait sans fin à `tol_dev = 0`).
+- le PIRLS atteint son nouveau plafond de 200 itérations (la 2.0.0 bouclait sans fin à `tol_dev = 0`). Depuis le
+  plancher d'arrondi de la déviance, `tol_dev = 0` s'arrête à la précision machine (4 itérations sur
+  `portfolio_mort`, λ = 100) ; seule une tolérance négative mène au plafond.
 
 ::: ecart
 **Bord de l'intervalle : une décade, pas la tolérance de WHfull.** WHfull tient λ pour collé à la borne à moins de
@@ -239,6 +276,9 @@ la marge y est héritée de la 1D, pas calibrée.
 | `test-reference.R` | les 34 ajustements de la 2.0.0 | 81 |
 | **Total** | | **316** |
 
+Au 2026-11-28, après les deux correctifs repris de WHfull : 339 attentes sur 9 fichiers (`test-roxygen-exports.R` en
+plus) ; le détail par fichier ci-dessus date du 2026-10-26.
+
 Durée : 22 s pour l'ensemble des fichiers sur la machine chargée, 31 s de bout en bout par le gate
 `dev/run_tests_staged.R` (compilation optimisée, puis 75 s quand le C++ est à recompiler). Le gate est rouge dès
 qu'un test échoue, plante ou est sauté.
@@ -249,6 +289,11 @@ résultats flottants à l'identique : les noyaux se comparent à l'algèbre dens
 à l'étalon par leur effet sur les degrés de liberté, calibré ci-dessus. `R CMD check` : 0 erreur, 0 avertissement, 1 note (le fichier `.git` du worktree, exclu depuis par le `.Rbuildignore`), vignette non construite ; son code et celui du README tournent sans aucun avertissement.
 
 ## Ce qui reste ouvert
+
+- Une sélection que les refus arrêtent avant la borne n'est pas signalée au bord : le bord se juge sur λ dans
+  [1e-6, 1e12], sans tenir compte de l'échelle des poids. Sur `portfolio_LTC` en régression à poids × 1e-8,
+  l'ajustement retenu n'a plus que 4 degrés de liberté, le polynôme non pénalisé, sans avertissement de bord. Le
+  défaut précède le correctif, qui ne fait que déplacer le point d'arrêt.
 
 - **Avant la soumission** : rejouer les contrôles additionnels du CRAN (MKL, OpenBLAS, sanitizers, valgrind) par le
   skill `cran-tests`, que tu tapes toi-même, puis la promotion de `dev` vers `master` avec ta validation.

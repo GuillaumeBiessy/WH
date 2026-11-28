@@ -1,0 +1,50 @@
+R version 4.6.2 (2026-10-29 ucrt) | BLAS  | LAPACK  
+threshold: ratio < 1000 p eps
+
+== 1. error against ratio: err * ratio (in p eps) stays below ~2 (exact polynomial targets, fixed lambda)
+1D q=2 p=  30 wt x 1e-08 | err 1.32e-09 | ratio 4.34e+08 | err * ratio 0.57
+1D q=2 p=  30 wt x 1e-11 | err 7.50e-07 | ratio 4.35e+05 | err * ratio 0.33
+1D q=2 p=  30 wt x 1e-13 | err 4.19e-05 | ratio 4.35e+03 | err * ratio 0.18
+1D q=2 p= 300 wt x 1e-08 | err 8.75e-10 | ratio 1.95e+08 | err * ratio 0.17
+1D q=2 p= 300 wt x 1e-11 | err 1.53e-06 | ratio 4.08e+05 | err * ratio 0.62
+1D q=2 p= 300 wt x 1e-13 | err 1.10e-04 | ratio 4.1e+03 | err * ratio 0.45
+1D q=2 p=3000 wt x 1e-08 | err 7.59e-10 | ratio 2.03e+07 | err * ratio 0.02
+1D q=2 p=3000 wt x 1e-11 | err 1.51e-07 | ratio 1.1e+05 | err * ratio 0.02
+1D q=2 p=3000 wt x 1e-13 | err 1.42e-05 | ratio 3.18e+03 | err * ratio 0.05
+1D q=3 p=  30 wt x 1e-08 | err 6.32e-09 | ratio 2.35e+08 | err * ratio 1.49
+1D q=3 p=  30 wt x 1e-11 | err 2.43e-06 | ratio 2.36e+05 | err * ratio 0.57
+1D q=3 p=  30 wt x 1e-13 | err 7.31e-04 | ratio 2.36e+03 | err * ratio 1.72
+1D q=3 p= 300 wt x 1e-08 | err 6.24e-09 | ratio 4.54e+07 | err * ratio 0.28
+1D q=3 p= 300 wt x 1e-11 | err 2.15e-06 | ratio 1.31e+05 | err * ratio 0.28
+1D q=3 p= 300 wt x 1e-13 | err 1.34e-04 | ratio 2.01e+03 | err * ratio 0.27
+1D q=3 p=3000 wt x 1e-08 | err 1.46e-08 | ratio 4.59e+06 | err * ratio 0.07
+1D q=3 p=3000 wt x 1e-11 | err 2.40e-06 | ratio 1.36e+04 | err * ratio 0.03
+1D q=3 p=3000 wt x 1e-13 | err 3.35e-04 | ratio 288 | err * ratio 0.10
+2D 20x10 wt x 1e-08 | err 1.24e-08 | ratio 3.51e+07 | err * ratio 0.43
+2D 20x10 wt x 1e-11 | err 9.55e-06 | ratio 3.51e+04 | err * ratio 0.34
+2D 20x10 wt x 1e-13 | err 1.20e-03 | ratio 351 | err * ratio 0.42
+2D 60x30 wt x 1e-08 | err 5.14e-09 | ratio 3.01e+07 | err * ratio 0.15
+2D 60x30 wt x 1e-11 | err 1.30e-06 | ratio 3.03e+04 | err * ratio 0.04
+2D 60x30 wt x 1e-13 | err 2.28e-04 | ratio 303 | err * ratio 0.07
+2D 100x40 wt x 1e-08 | err 8.14e-09 | ratio 2.83e+07 | err * ratio 0.23
+2D 100x40 wt x 1e-11 | err 3.02e-06 | ratio 2.97e+04 | err * ratio 0.09
+2D 100x40 wt x 1e-13 | err 3.34e-04 | ratio 297 | err * ratio 0.10
+
+== 2. ratio to the largest diagonal entry instead: weights over 10 decades, well conditioned
+lambda 0.001 | own diagonal 2.84e+12 p eps, largest diagonal 1.52e+05 p eps | err vs dense 1.7e-14
+lambda 1 | own diagonal 2.5e+12 p eps, largest diagonal 1.5e+08 p eps | err vs dense 1.6e-12
+
+== 3. zero weight rows: accurate systems with small pivots there
+predict q=3, 50 positions each side | max|y_pred - y_hat| observed 8.2e-09 | ratio all rows 1.08e+06, weighted rows 1.55e+12 | refused: all rows FALSE, weighted rows FALSE
+predict q=3, 200 positions each side | max|y_pred - y_hat| observed 3.1e-06 | ratio all rows 540, weighted rows 5.06e+11 | refused: all rows TRUE, weighted rows FALSE
+regression q=3, tail of 100 zero weights | max|y_hat - fit without tail| 2.4e-09 | ratio all rows 4.56e+04, weighted rows 1.59e+12 | refused: all rows FALSE, weighted rows FALSE
+regression q=3, tail of 200 zero weights | max|y_hat - fit without tail| 1.4e-07 | ratio all rows 982, weighted rows 9.41e+11 | refused: all rows TRUE, weighted rows FALSE
+
+== 4. tiny weights with zero weight rows closing the elimination order: which rule sees it?
+1D, 30 weighted then 20 zero weights, wt x 1 | err 2.4e-13 | ratio all rows 3.12e+10, weighted rows 8.11e+13 | refused: all rows FALSE, weighted rows FALSE
+1D, 30 weighted then 20 zero weights, wt x 1e-10 | err 7.6e-07 | ratio all rows 4.35e+05, weighted rows 1.5e+13 | refused: all rows FALSE, weighted rows FALSE
+1D, 30 weighted then 20 zero weights, wt x 1e-15 | err 1.8e-02 | ratio all rows 4.34, weighted rows 1.5e+13 | refused: all rows TRUE, weighted rows FALSE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1 | err 1.4e-13 | ratio all rows 1.47e+10, weighted rows 2.41e+12 | refused: all rows FALSE, weighted rows FALSE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1e-10 | err 6.9e-07 | ratio all rows 1.13e+05, weighted rows 4.69e+11 | refused: all rows FALSE, weighted rows FALSE
+2D 60x30, empty corner 41:60 x 21:30, wt x 1e-15 | err 7.2e-02 | ratio all rows 1.12, weighted rows 4.69e+11 | refused: all rows TRUE, weighted rows FALSE
+EXIT=0

@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WH 2.1 : ce que WHfull et ebmcd apportent depuis octobre, et le choix de l'optimiseur de λ</title><style>@font-face{font-family:"LP Titre";font-weight:700;
+  src:local("Tw Cen MT Condensed Extra Bold"),local("TwCenMT-CondensedExtraBold")}
+:root{
+  --c-principal:#00225D; --c-accent:#008851; --c-second:#007194; --c-negatif:#940071;
+  --c-question:#245FDD; --c-avertissement:#ED7F10; --c-avertissement-texte:#A65A0B;
+  --c-vif:#00E3A6; --c-code:#940071; --texte-discret:#8C8E91;
+  --plein:#00225D; --sur-plein:#FFFFFF; --fond-page:#FFFFFF; --texte:#00225D; --texte-fort:#000000;
+  --texte-second:#5F6368; --trait:#D0D0D0; --fond-libelle:#F2F2F2; --fond-carte:#F4F6F9;
+  --fond-accent:#E8F4EE; --fond-avertissement:#FDF1E6; --fond-second:#E6F1F4;
+  --fond-negatif:#F6EAF3; --fond-question:#E9EFFC; --fond-principal:#EEF0F5;
+  --fond-schema:#FFFFFF;
+  --dose-bande-principal:30%;
+  --police-titre:"LP Titre","Tw Cen MT Condensed","Arial Narrow",sans-serif;
+  --police-corps:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --police-mono:Consolas,"Cascadia Mono","Courier New",monospace;
+  --puce-1:"➤"; --puce-2:"★"; --puce-3:"❖";
+  --c-puce-1:#008851; --c-puce-2:#007194; --c-puce-3:#940071;
+  --police-puces:"Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--fond-page);color:var(--texte);font-family:var(--police-corps);font-size:18px;
+  line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding:48px 32px 88px}
+header.cover{border-left:5px solid var(--c-accent);padding:6px 0 6px 24px;margin-bottom:36px}
+header.cover .titre-ligne{display:flex;justify-content:space-between;align-items:center;gap:32px;
+  margin:0 0 10px}
+header.cover .kicker{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  letter-spacing:.02em;color:var(--c-second);margin-bottom:4px}
+h1{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:42px;
+  line-height:1.08;margin:0 0 10px;letter-spacing:.2px;text-wrap:balance}
+header.cover h1{margin:0}
+header.cover .lede{color:var(--texte);font-size:19.5px;line-height:1.5;max-width:860px;margin:0}
+header.cover .meta{color:var(--texte-discret);font-size:13.5px;margin-top:12px}
+.logo{flex:0 0 auto}
+.logo img{width:100%;height:auto;display:block}
+header.cover .logo{width:150px}
+nav.toc{background:var(--fond-page);border:1px solid var(--trait);border-left:5px solid var(--c-principal);
+  border-radius:0 8px 8px 0;padding:22px 28px;margin:0 0 48px;font-size:18px;color:var(--c-principal)}
+nav.toc .toc-titre{font-family:var(--police-titre);font-weight:700;font-size:24px;margin:0 0 6px}
+nav.toc .part{display:block;margin:16px 0 4px;font-family:var(--police-titre);font-weight:700;
+  font-size:19px;letter-spacing:.02em;color:var(--c-second)}
+nav.toc ol{margin:0;padding-left:26px}
+nav.toc li{margin:4px 0;padding-left:2px}
+nav.toc li::marker{color:var(--c-accent);font-weight:700}
+nav.toc a{color:var(--c-principal);text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+.parthead{margin:64px 0 12px;padding:18px 24px;border-radius:8px;background:var(--plein);
+  color:var(--sur-plein)}
+.parthead .lab{display:block;font-family:var(--police-titre);font-size:19px;font-weight:700;
+  letter-spacing:.02em;color:var(--c-vif);margin-bottom:2px}
+.parthead .titre{font-family:var(--police-titre);font-weight:700;font-size:30px;line-height:1.15}
+.parthead .ph-sub{display:block;font-size:15px;margin-top:4px;opacity:.92}
+h2{font-family:var(--police-titre);font-weight:700;color:var(--c-principal);font-size:29px;line-height:1.2;
+  margin:52px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--c-accent)}
+h2 .num{color:var(--c-accent);margin-right:12px}
+h3{font-family:var(--police-titre);font-weight:700;color:var(--c-second);font-size:22px;
+  line-height:1.25;margin:30px 0 8px}
+h4{font-size:18px;font-weight:700;color:var(--c-principal);margin:20px 0 4px}
+p{margin:10px 0}
+strong,b{color:var(--c-principal);font-weight:700}
+a{color:var(--c-second)}
+ol{padding-left:24px;margin:10px 0}
+li{margin:5px 0}
+ul{list-style:none;padding-left:0;margin:10px 0}
+ul > li{position:relative;padding-left:1.5em}
+ul > li::before{content:var(--puce-1);position:absolute;left:.1em;top:0;color:var(--c-puce-1);
+  font-family:var(--police-puces);font-size:.9em;line-height:1.78}
+ul ul{margin:4px 0}
+ul ul > li::before{content:var(--puce-2);color:var(--c-puce-2);font-size:.85em;line-height:1.88}
+ul ul ul > li::before{content:var(--puce-3);color:var(--c-puce-3);font-size:.85em;line-height:1.88}
+ol li::marker{color:var(--c-accent);font-weight:700}
+code{font-family:var(--police-mono);font-size:.88em;background:var(--fond-libelle);color:var(--c-code);
+  padding:1px 5px;border-radius:3px;white-space:nowrap}
+pre{font-family:var(--police-mono);font-size:14px;line-height:1.45;background:var(--fond-libelle);
+  color:var(--texte);border:1px solid var(--trait);border-radius:4px;padding:12px 14px;
+  overflow-x:auto;margin:10px 0 16px}
+pre code{font-size:inherit;background:none;color:inherit;padding:0;border-radius:0;white-space:pre}
+.small{font-size:15px;color:var(--texte-second)}
+.wrap > ol:not([class]) > li{padding-left:2px}
+@media (min-width:721px){.wrap > p,.wrap > ul li,.wrap > ol li{text-align:justify;hyphens:auto}}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:auto;max-width:100%;margin:0 auto;font-size:16px}
+table.fit{table-layout:auto}
+col{width:auto !important}
+th,td{border:1px solid var(--trait);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--plein);color:var(--sur-plein);font-family:var(--police-titre);font-weight:700;
+  font-size:17px;letter-spacing:.2px}
+th.sous{font-size:15px;font-weight:400}
+td{color:var(--texte)}
+thead th:empty{background:transparent;border-top-style:hidden;border-left-style:hidden}
+td.lib,td.tot{font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.c,th.c{text-align:center}
+tr.total td{background:var(--plein);color:var(--sur-plein);font-weight:700;border-color:var(--plein)}
+.callout{margin:16px 0;border:1px solid var(--c);border-radius:6px;overflow:hidden;
+  color:var(--texte);font-size:17px;--c:var(--c-principal);--cf:var(--fond-principal);
+  --dose:var(--dose-bande-principal,12%);
+  --cfb:color-mix(in srgb,var(--c) var(--dose),var(--cf));background:var(--cf)}
+.callout .ct{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 12px;background:var(--cfb);
+  font-family:var(--police-titre);font-weight:700;font-size:17px;color:var(--c)}
+.callout .ct svg{width:22px;height:22px;flex:0 0 auto}
+.callout svg *{stroke-linecap:round !important;stroke-linejoin:round !important}
+.callout svg .plein{fill:currentColor}
+.callout svg .signe{stroke:var(--fond-page);stroke-width:2.6}
+.callout .cb{padding:10px 16px}
+.callout .cb > :first-child{margin-top:0}
+.callout .cb > :last-child{margin-bottom:0}
+.callout.piste,.callout.definition,.callout.ecart,.callout.question,.callout.attention{--dose:12%}
+.callout.piste{--c:var(--c-accent);--cf:var(--fond-accent)}
+.callout.definition{--c:var(--c-second);--cf:var(--fond-second)}
+.callout.ecart{--c:var(--c-negatif);--cf:var(--fond-negatif)}
+.callout.question{--c:var(--c-question);--cf:var(--fond-question)}
+.callout.attention{--c:var(--c-avertissement-texte);--cf:var(--fond-avertissement);
+  border-color:var(--c-avertissement)}
+.callout.court{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;background:var(--cf);
+  border-width:0 0 0 4px;border-radius:0 6px 6px 0}
+.callout.court > svg{width:22px;height:22px;flex:0 0 auto;color:var(--c)}
+.callout.court .cb{padding:0}
+.reg{margin:16px 0;padding:12px 18px;border-radius:0 6px 6px 0;background:var(--plein);
+  color:var(--sur-plein);font-weight:700;font-size:17px;border-left:4px solid var(--c-vif)}
+.reg .src{display:block;margin-top:6px;font-size:13.5px;font-weight:400;color:var(--c-vif)}
+.eqrow{display:flex;align-items:center;gap:16px;margin:18px 0;color:var(--texte)}
+.eqbody{flex:1 1 auto;min-width:0}
+.eqnum{flex:0 0 48px;text-align:right;color:var(--c-second);font-size:16px;font-weight:700}
+.formule{overflow-x:auto;padding:6px 2px}
+.formule svg{display:block;margin:0 auto}
+.formule.inline{display:inline;padding:0}
+.formule.inline svg{display:inline-block;vertical-align:middle;margin:0}
+.pastille{display:inline-block;font-family:var(--police-titre);font-weight:700;font-size:1em;
+  letter-spacing:.02em;line-height:1.15;padding:0 8px;border-radius:999px;white-space:nowrap;
+  vertical-align:baseline;border:1.5px solid currentColor}
+.pastille.ko{color:var(--c-negatif);background:var(--fond-negatif)}
+.pastille.ok{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.hyp{color:var(--c-avertissement-texte);background:var(--fond-avertissement)}
+.pastille.conv{color:var(--c-question);background:var(--fond-question)}
+.pastille.par{color:var(--c-accent);background:var(--fond-accent)}
+.pastille.ref{color:var(--c-principal);background:var(--fond-principal)}
+.pastille.don{color:var(--c-second);background:var(--fond-second)}
+.chaine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+  margin:18px 0;padding:12px 14px;background:var(--fond-carte);border-radius:8px}
+.chaine .etape{background:var(--plein);color:var(--sur-plein);font-weight:700;font-size:15.5px;
+  border-radius:999px;padding:4px 13px;white-space:nowrap}
+.chaine .fleche{color:var(--c-accent);font-weight:700}
+figure.schema{margin:24px auto;text-align:center;max-width:min(1120px,96vw)}
+figure.schema img{display:block;margin:0 auto;max-width:100%;height:auto;
+  border:1px solid var(--trait);border-radius:6px;padding:8px;background:var(--fond-schema)}
+figure.schema-svg .cadre{overflow-x:auto;border:1px solid var(--trait);border-radius:6px;padding:8px;
+  background:var(--fond-schema)}
+figure.schema-svg svg{display:block;margin:0 auto}
+figure.schema figcaption{margin-top:8px;font-size:15px;color:var(--texte-second);text-align:center}
+figure.schema figcaption b{color:var(--c-second)}
+footer{margin-top:72px;padding-top:16px;border-top:2px solid var(--c-principal);display:flex;
+  justify-content:space-between;align-items:center;gap:16px;font-size:14px;color:var(--texte-discret)}
+footer .logo{width:110px}
+.retour-libelle{display:block;margin:14px 0 4px;font-size:15px;font-weight:600;color:var(--c-second)}
+textarea.retour{display:block;box-sizing:border-box;width:100%;min-height:64px;margin:12px 0 22px;
+  padding:9px 11px;font:inherit;font-size:16px;color:var(--texte);background:var(--fond-question);
+  border:1px solid var(--trait);border-left:4px solid var(--c-question);border-radius:6px;resize:vertical}
+textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
+.retours-barre{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:9px 14px;background:var(--fond-page);color:var(--texte);border:1px solid var(--trait);
+  border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px}
+.retours-barre .retours-compte{color:var(--texte-discret)}
+.retours-barre button{font:inherit;cursor:pointer;padding:6px 13px;border-radius:7px;
+  border:1px solid var(--trait);background:var(--fond-carte);color:var(--texte)}
+.retours-barre button.retours-valider{background:var(--plein);border-color:var(--plein);
+  color:var(--sur-plein);font-weight:600}
+#retours-statut.st-cache{color:var(--c-avertissement-texte)}
+#retours-statut.st-ok{color:var(--c-second);font-weight:600}
+#retours-statut.st-err{color:var(--c-negatif);font-weight:700}
+@media print{.retours-barre{display:none} textarea.retour{resize:none}}
+@media (max-width:720px){
+  body{font-size:16.5px}
+  .wrap{padding:28px 16px 64px}
+  header.cover{padding-left:16px}
+  header.cover .titre-ligne{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+  header.cover .logo{width:110px}
+  h1{font-size:32px} h2{font-size:23px} h3{font-size:19px} .parthead .titre{font-size:24px}
+  footer{flex-direction:column}
+  .formule svg{max-width:none !important}
+  .eqrow{gap:8px} .eqnum{flex-basis:30px}
+}
+@media print{
+  body{font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  h2,h3,.parthead{break-after:avoid}
+  table,figure,.callout,.reg{break-inside:avoid}
+  .parthead,th,tr.total td,.reg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.compteurs{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 26px}
+.compteur{--c:var(--c-accent);min-width:150px;padding:12px 22px 13px 18px;background:var(--fond-page);
+  border:1px solid var(--trait);border-top:4px solid var(--c);border-radius:6px}
+.compteur b{display:block;font-family:var(--police-titre);font-size:2.2em;line-height:1.05;
+  color:var(--c);font-variant-numeric:tabular-nums}
+.compteur span{display:block;margin-top:5px;font-size:15.5px;color:var(--texte)}
+.compteur.principal{--c:var(--c-principal)}
+.compteur.second{--c:var(--c-second)}
+.compteur.question{--c:var(--c-question)}
+.compteur.avertissement{--c:var(--c-avertissement-texte)}
+.compteur.negatif{--c:var(--c-negatif)}
+@media print{.compteur{break-inside:avoid}}
+.bandeau-tableau{--c:var(--c-question);display:table;max-width:100%;margin:18px auto 22px}
+.bandeau-tableau-titre{font-family:var(--police-titre);font-weight:700;font-size:19px;
+  padding:7px 14px;border-radius:6px 6px 0 0;background:var(--c);color:var(--sur-plein)}
+.bandeau-tableau .scroll{margin:0}
+.bandeau-tableau table{margin:0}
+.bandeau-tableau.accent{--c:var(--c-accent)}
+.bandeau-tableau.second{--c:var(--c-second)}
+.bandeau-tableau.principal{--c:var(--c-principal)}
+@media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>WH 2.1 : ce que WHfull et ebmcd apportent depuis octobre, et le choix de l'optimiseur de λ</h1></div><p class="lede">Deux correctifs de WHfull ont leur pendant dans WH ; en 2D, Newton en stockage bande atteint le minimum du critère que Nelder-Mead manque de peu, sans ajustement mesurablement meilleur ni gain de temps systématique.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#inventaire-des-apports-de-whfull-et-debmcd">Inventaire des apports de WHfull et d’ebmcd</a></li><li><a href="#deux-correctifs-de-whfull-qui-ont-leur-pendant-dans-wh">Deux correctifs de WHfull qui ont leur pendant dans WH</a></li><li><a href="#sélection-de-λ-optim-fellner-schall-ou-newton">Sélection de λ : optim, Fellner-Schall ou Newton</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+<p>Depuis l’inventaire du 26 octobre, WHfull et ebmcd ont reçu de nouvelles corrections et optimisations numériques. Lesquelles valent pour WH, sont-elles déjà dans la version de développement, et que rapportent-elles ? Et faut-il abandonner <code>optim</code> (Brent en 1D, Nelder-Mead en 2D) pour Fellner-Schall ou Newton dans la sélection des paramètres de lissage, comme WHfull le fait ?</p>
+<p>Le cadre est celui de la demande du 28 novembre, verbatim : « On peut améliorer WH mais il doit rester simple et focalisé sur le lissage WH (pas d’autres lissages). On pourrait par contre rouvrir l’arbitrage de l’utilisation d’optim (on pourrait passer sur FS ou Newton si justifié) ». S’y ajoute l’exigence du 26 octobre : stockage bande et mémoire O(p·q), aucune matrice dense de la taille du problème.</p>
+<p>Rien dans cette note n’est intégré à <code>dev</code> : les prototypes et leurs mesures vivent sur la branche <code>claude/wh21-optim-lambda</code> (<code>dev/proto-lambda/</code>, sorties datées dans <code>resultats/</code>). Mesures sous R 4.6.2, BLAS de référence, WH 2.0.0.9000 installé dans une bibliothèque privée.</p>
+<h2 id="inventaire-des-apports-de-whfull-et-debmcd"><span class="num">2</span>Inventaire des apports de WHfull et d’ebmcd</h2>
+<p>Périmètre lu : les commits de <code>R/</code>, <code>src/</code> et <code>DESCRIPTION</code> sur la base <code>dev</code> de chaque dépôt, depuis sa pointe au 26 octobre (WHfull <code>3fb07ce</code> → <code>0cf07ae</code>, 5 commits ; ebmcd <code>d618fd3</code> → <code>9b6fcc9</code>, 172 commits, dont 155 portent, d’après leur sujet, sur Lee-Carter, la prévision, les graphiques, les modèles de température, la construction des composantes ou la base B-spline brute, sans équivalent dans WH ; les 17 autres sont dans le tableau).</p>
+<div class="scroll"><table style="width:100%;" class="ajuste"><colgroup class="ajuste"><col style="--w:14.09%"><col style="--w:20.70%"><col style="--w:17.52%"><col style="--w:19.03%"><col style="--w:16.88%"><col style="--w:11.78%"></colgroup>
+
+<thead>
+<tr>
+<th>Origine</th>
+<th>Apport</th>
+<th>Dans WH <code>dev</code> ?</th>
+<th>Pertinent pour WH</th>
+<th>Ce qu’il rapporte, mesuré</th>
+<th>Coût d’intégration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WHfull <code>0843088</code></td>
+<td>refus d’un système pénalisé numériquement singulier (<code>BUG-CHOL-RANG</code>)</td>
+<td>non</td>
+<td>oui</td>
+<td>voir § Deux correctifs : erreur silencieuse de 1e-2 évitée, messages LAPACK remplacés par un message lisible</td>
+<td>une garde sur les pivots du Cholesky bande, un test : 30 min</td>
+</tr>
+<tr>
+<td>WHfull <code>569afeb</code>, <code>2199fa2</code></td>
+<td>plancher d’arrondi de la déviance dans le test d’arrêt du PIRLS (<code>BUG-PLANCHER-DEV-NULLE</code>)</td>
+<td>non</td>
+<td>oui, sous une autre forme</td>
+<td>voir § Deux correctifs : 200 itérations et un faux « non convergé » évités sur une déviance nulle</td>
+<td>une ligne, un test : 15 min</td>
+</tr>
+<tr>
+<td>WHfull <code>8199c6b</code></td>
+<td><code>person()</code> non qualifié dans <code>Authors@R</code>, refusé sinon par R 4.6</td>
+<td>oui</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>WHfull <code>a075ce4</code>, <code>0cf07ae</code></td>
+<td>contrôle de la documentation roxygen au gate</td>
+<td>oui (<code>dev/verifier_roxygen.R</code>)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>e9c4a5d8</code>, <code>83250923</code>, <code>0bb764af</code>, <code>64a55d57</code></td>
+<td>noyaux X’WX plus rapides, accumulation de Li &amp; Wood</td>
+<td>—</td>
+<td>non : WH n’a pas de matrice de modèle (X = I)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>720a7569</code>, <code>b60b5b52</code>, <code>eedfb488</code></td>
+<td>prédiction sans bandes de confiance quand on ne les demande pas</td>
+<td>non</td>
+<td>possible</td>
+<td><code>predict</code> 2D, 100×40 étendu à 110×45 : 0,59 s, dont 0,57 s pour la variance et 3 ms pour la moyenne ; 60×30 → 70×35 : 0,11 s, presque tout en variance</td>
+<td>un argument de <code>predict.WH_2d</code> : change l’interface publique, à décider</td>
+</tr>
+<tr>
+<td>ebmcd <code>39af35ee</code>, <code>5e8e8eb7</code></td>
+<td>objet de sortie allégé (poids de travail non stockés)</td>
+<td>—</td>
+<td>non : l’objet de WH garde le facteur bande, 6,4 Mo sur 100×40 (4 000 × 201 réels)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>f579bc81</code>, <code>a0927260</code>, <code>64b4bbba</code></td>
+<td>normalisation des λ de chaque groupe de pénalités</td>
+<td>—</td>
+<td>non : WH a une pénalité par dimension, et la normalisation changerait l’échelle des λ affichés</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>484be6ca</code></td>
+<td>intervalle de départ de λ et son repli</td>
+<td>oui (<code>extendInt</code> de <code>find_starting_lambda</code>, 2.1)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>5938f373</code>, <code>6272284e</code>, <code>b286fa91</code></td>
+<td>pas de Newton modifié quand l’information n’est pas définie positive (mode joint de Lee-Carter)</td>
+<td>—</td>
+<td>non : le système interne de WH, W + λP, est toujours défini positif</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>ebmcd <code>3fc57f53</code>, <code>e4695b66</code>, <code>5ee85b8c</code>, <code>9e4de4b9</code>, <code>1582f2f2</code></td>
+<td>Newton externe sur λ : règle de bord à la mgcv, seuil d’arrêt absolu, arrêt sur le décrément de Newton</td>
+<td>—</td>
+<td>seulement si WH adopte Newton</td>
+<td>voir § Sélection de λ : c’est ce qui manque au prototype sur la grille 100×40</td>
+<td>à reprendre avec Newton</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="deux-correctifs-de-whfull-qui-ont-leur-pendant-dans-wh"><span class="num">3</span>Deux correctifs de WHfull qui ont leur pendant dans WH</h2>
+<p>Les scénarios sont ceux des tests de WHfull, rejoués sur WH par <code>dev/proto-lambda/bugs_whfull.R</code>.</p>
+<h3 id="système-pénalisé-numériquement-singulier">Système pénalisé numériquement singulier</h3>
+<p>WHfull factorise avec pivot et lit le rang ; WH factorise sans pivot (<code>dpbtrf</code>, stockage bande), qui n’échoue qu’au premier pivot négatif ou nul. Entre les deux, la solution se dégrade sans avertissement. Cas : log-taux exactement linéaire sur 30 âges, λ = 1, poids multipliés par un facteur ; la cible est la droite elle-même.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Poids ×</th>
+<th class="n">Écart maximal de <code>y_hat</code> à la droite</th>
+<th>Ce que voit l’utilisateur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td class="n">9e-16</td>
+<td>rien</td>
+</tr>
+<tr>
+<td>1e-10</td>
+<td class="n">2,5e-7</td>
+<td>rien</td>
+</tr>
+<tr>
+<td>1e-15</td>
+<td class="n">1,1e-2</td>
+<td>rien : résultat faux en silence</td>
+</tr>
+<tr>
+<td>1e-20</td>
+<td class="n">—</td>
+<td>« LAPACK dpbtrf failed with info = 29 »</td>
+</tr>
+</tbody>
+</table></div>
+<p>Même scénario avec λ sélectionné et données bruitées, poids × 1e-20 : WH rend un ajustement à 3,99 de celui des poids d’origine, avec pour seul signe « Inf replaced by maximum positive value ». En vraisemblance, décès et expositions × 1e-20 : « LAPACK dpbtrf failed with info = 44 ».</p>
+<div class="callout piste"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Piste d'amélioration</div><div class="cb"><p>Correctif proposé : après la factorisation, comparer chaque pivot au carré à la diagonale du système, et refuser sous un seuil de l’ordre de p·ε avec le message de WHfull (« the penalized system is numerically singular… ») ; dans la sélection de λ, ce refus reste une évaluation à +∞, comme l’échec de <code>dpbtrf</code> aujourd’hui. Le seuil est à caler pour ne refuser aucun des 34 ajustements de référence. Non prototypé.</p></div></div>
+<h3 id="déviance-nulle-dans-le-test-darrêt-du-pirls">Déviance nulle dans le test d’arrêt du PIRLS</h3>
+<p>Le symptôme de WHfull (un retour arrière du pas compté comme un échec sur un ajustement exact) ne se produit pas dans WH : un retour arrière y vaut convergence. Ajustement exact à déviance d’ordre arrondi, λ = 1e3 : 4 itérations, convergé. Mais le test d’arrêt de WH est purement relatif, <code>old_dev_pen - dev_pen &lt; tol_dev * old_dev_pen</code> : une déviance pénalisée <strong>exactement nulle</strong> ne le satisfait jamais. Cas : taux constant et décès égaux aux expositions, λ = 1e3 : 200 itérations, « PIRLS stopped after 200 iterations without meeting its convergence criterion », champ <code>converged = FALSE</code>, alors que l’ajustement est exact. Le cas est rare (log-taux exactement polynomial de degré inférieur à q et décès qui tombent juste sur leur espérance), mesuré sous une seule BLAS.</p>
+<div class="callout piste"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Piste d'amélioration</div><div class="cb"><p>Correctif proposé : ajouter au seuil le plancher d’arrondi d’une déviance de Poisson, ε · Σd, comme WHfull.</p></div></div>
+<h2 id="sélection-de-λ-optim-fellner-schall-ou-newton"><span class="num">4</span>Sélection de λ : optim, Fellner-Schall ou Newton</h2>
+<h3 id="les-cinq-méthodes-comparées">Les cinq méthodes comparées</h3>
+<p>Toutes minimisent le même critère que WH (<code>compute_REML</code>, la vraisemblance marginale approchée en vraisemblance de Poisson) et s’appuient sur les mêmes ajustements à λ fixé ; seul l’algorithme qui choisit λ change. Le bras <code>optim</code> reproduit à l’identique les λ de <code>WH()</code> sur chacun des dix cas.</p>
+<ul>
+<li><strong><code>optim</code></strong> : Brent en 1D, Nelder-Mead en 2D, la méthode actuelle.</li>
+<li><strong>Fellner-Schall</strong> : la mise à jour multiplicative de WHfull. Elle ne demande que la trace de V·P, que l’inverse sélective de Takahashi fournit en bande.</li>
+<li><strong>Newton en bande</strong> : gradient analytique du critère, en bande, et hessien par différences finies de ce gradient (une ou deux évaluations de plus par itération), avec repli sur Fellner-Schall si le hessien n’est pas défini positif. Mémoire O(p·q).</li>
+<li><strong>Nelder-Mead puis Newton</strong> : la méthode actuelle, suivie de quelques pas de Newton en bande depuis son point.</li>
+<li><strong>L-BFGS-B</strong> : quasi-Newton de <code>optim</code> avec le gradient analytique en bande.</li>
+</ul>
+<p>Le Newton exact de WHfull, au hessien analytique, a été mesuré comme référence. Son hessien demande la matrice V dense : mémoire O(p²), contraire à l’exigence de stockage bande, et 11 s sur la grille 60×30 contre 3 s pour <code>optim</code>. Il sert ici à repérer le vrai minimum : sur chaque cas où il tourne, il atteint le critère le plus bas, à 1e-11 près.</p>
+<div class="callout definition"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path class="signe" d="M12 7v14"/></svg>Définition</div><div class="cb"><p><strong>Écart de critère</strong> : critère atteint par la méthode, moins le meilleur critère atteint sur le cas, PIRLS serré à 1e-13 ; 0 pour la meilleure. <strong>Écart d’edf</strong> : même différence sur les degrés de liberté totaux <code>sum(edf)</code>, la mesure qu’utilise <code>test-reference.R</code>, qui tolère 1e-3.</p></div></div>
+<p>Instrument calibré avant la mesure : le gradient analytique s’accorde avec les différences centrées du critère à 4,5e-7 près au pire (relatif), le hessien exact avec les différences du gradient à 5,2e-6 près.</p>
+<h3 id="cas-mesurés">Cas mesurés</h3>
+<p><code>mort</code> est <code>portfolio_mort</code> (45 âges), en vraisemblance (<code>ml</code>), en régression (<code>reg</code>) et avec q = 3 ; <code>LTC</code> est <code>portfolio_LTC</code> (30 × 15) en <code>ml</code>, <code>reg</code> et q = (1, 3), les trois sélections 2D de <code>test-reference.R</code>. S’y ajoutent deux cas où λ doit partir au bord (log-taux linéaire en 1D, et en 2D linéaire dans les deux dimensions) et les deux grilles simulées de <code>dev/bench/bench.R</code>, 60 × 30 et 100 × 40, dont la vraie surface est linéaire selon la première dimension et non linéaire selon la seconde. Les λ sont donnés dans l’ordre de <code>WH()</code>.</p>
+<h3 id="en-1d-rien-à-gagner">En 1D : rien à gagner</h3>
+<p>Brent atteint le minimum à 1,2e-5 degré de liberté près sur les trois cas réels, en 12 à 13 ajustements et quelques millisecondes ; Newton en bande y fait 16 ajustements et 11 calculs de gradient. Au bord (log-taux linéaire), toutes les méthodes finissent au bord, <code>sum(edf)</code> = 2,000. Fellner-Schall y fait 172 itérations.</p>
+<h3 id="en-2d-la-précision-et-la-robustesse">En 2D : la précision et la robustesse</h3>
+<div class="scroll"><table style="width:100%;">
+
+<thead>
+<tr>
+<th>Cas</th>
+<th><code>optim</code></th>
+<th>Newton en bande</th>
+<th>Nelder-Mead puis Newton</th>
+<th>L-BFGS-B</th>
+<th>Fellner-Schall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTC <code>ml</code></td>
+<td>9,2e-7 · −4,0e-3</td>
+<td>7e-12 · 1e-7</td>
+<td>0 · 0</td>
+<td>3e-11 · 6e-6</td>
+<td>4,1e-4 · +9,7e-2</td>
+</tr>
+<tr>
+<td>LTC <code>reg</code></td>
+<td>2,6e-6 · +1,06e-2</td>
+<td>8e-13 · −1e-9</td>
+<td>2e-12 · −2e-7</td>
+<td>6e-13 · 3e-7</td>
+<td>7,2e-7 · +2,0e-3</td>
+</tr>
+<tr>
+<td>LTC <code>ml</code> q = (1, 3)</td>
+<td>1,5e-7 · −7,0e-4</td>
+<td>6e-14 · 1e-6</td>
+<td>1e-13 · 1e-6</td>
+<td>2e-10 · −1,1e-4</td>
+<td>5,7e-4 · −2,8e-1</td>
+</tr>
+<tr>
+<td>linéaire en 2D</td>
+<td>1,1e-4 · −6,7e-3</td>
+<td>2,2e-7 · −5,0e-5</td>
+<td>1,1e-4 · −8,5e-3</td>
+<td>1,0e-4 · −3,2e-3</td>
+<td>5,3e-5 · −1,4e-2</td>
+</tr>
+<tr>
+<td>simulé 60 × 30</td>
+<td>5,1e-2 · −3,25</td>
+<td>4e-9 · 3,3e-4</td>
+<td>5,1e-2 · −3,25</td>
+<td><strong>14 · −9,0</strong></td>
+<td>4,3e-5 · +4,3e-2</td>
+</tr>
+<tr>
+<td>simulé 100 × 40</td>
+<td>5e-6 · 1e-5</td>
+<td>3,0e-3 · +5,7e-2</td>
+<td>0 · 0</td>
+<td>1,3e-4 · +1,8e-2</td>
+<td>3,3e-4 · +2,4e-2</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chaque case donne l’écart de critère, puis l’écart d’edf. Source : <code>resultats/proto_lambda-2026-11-28.txt</code>.</p>
+<p>Trois constats :</p>
+<ul>
+<li><strong>Nelder-Mead s’arrête trop tôt.</strong> Sur les trois sélections 2D de la suite de tests, il laisse 4e-3, 1,06e-2 et 7e-4 degré de liberté sur la table. Le gain de critère à finir le travail est minime (1e-6) ; mais passer au minimum exact déplacerait deux des trois attentes de <code>test-reference.R</code> au-delà de leur tolérance.</li>
+<li><strong>Sur la grille 60 × 30, Nelder-Mead manque le minimum du critère, sans dommage mesurable.</strong> Il s’arrête au bord, λ₁ = 2,3e11 : ajustement linéaire selon la première dimension, 9,8 degrés de liberté. Le minimum du critère est intérieur (λ₁ = 4,8e5, 13,0 degrés de liberté), plus bas de 0,05. Or la vraie surface simulée est exactement linéaire selon cette dimension, et le point de Nelder-Mead en est le plus proche : écart quadratique moyen à la vraie surface de 0,0174, contre 0,0195 au minimum du critère. Les deux ajustements diffèrent d’au plus 0,67 écart-type (0,17 en médiane). WH 2.0.0 suit le même chemin (177 évaluations sur cette grille dans les deux versions, <code>dev/bench/timings-*.txt</code>) ; la 2.1 avertit de ce λ au bord. Source : <code>resultats/checks_lambda-2026-11-28.txt</code>.</li>
+<li><strong>Fellner-Schall n’optimise pas le même critère en vraisemblance.</strong> Mené à convergence serrée, il annule le gradient privé du terme qui dérive les poids de travail par rapport à λ (3e-9 sur <code>mort</code>, 1e-9 sur LTC), pas le gradient complet (9e-3 et 6e-2) : il vise une autre approximation de la vraisemblance marginale, et reste à 1e-2 (<code>mort</code>) et 0,1 (LTC) degré de liberté du minimum. En régression, où ce terme n’existe pas, il rejoint Newton à 2e-6 près. Le Fellner-Schall de WHfull 0.1.0 s’arrête lui aussi loin du minimum (LTC : λ = 1 229 / 0,84 contre 1 211 / 1,09). Écarté pour cette raison. L-BFGS-B est écarté aussi : sur la grille 60 × 30, il part aux deux bords et s’y arrête, à 14 points de critère du minimum.</li>
+</ul>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Écart constaté</div><div class="cb"><p>Sur la grille 100 × 40, le minimum est au bord (λ₁ → ∞) et Newton en bande s’arrête avant : 5,7e-2 degré de liberté et 3e-3 en critère, après cinq replis sur Fellner-Schall ; les deux ajustements diffèrent de moins de 0,01 écart-type. C’est le cas que la règle de bord d’ebmcd, reprise de mgcv (<code>3fc57f53</code> : un λ dont le gradient et la courbure sont négligeables ne bouge plus), traite. Elle n’est pas prototypée ici.</p></div></div>
+<h3 id="le-coût">Le coût</h3>
+<p>Les nombres d’évaluations sont déterministes ; les temps sont indicatifs, car la machine était partagée avec la session du banc CRAN. Un calcul de gradient coûte une inverse sélective de Takahashi : négligeable sur LTC (450 cellules), environ cinq factorisations de Cholesky sur 100 × 40 (estimé sur ce run : 16 ms par factorisation, 90 ms par inverse sélective).</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Cas</th>
+<th><code>optim</code></th>
+<th>Newton en bande</th>
+<th>Nelder-Mead puis Newton</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTC <code>ml</code></td>
+<td>63 · 162 · 0 · 216 ms</td>
+<td>17 · 41 · 13 · 108 ms</td>
+<td>67 · 170 · 4 · 278 ms</td>
+</tr>
+<tr>
+<td>LTC <code>reg</code></td>
+<td>61 · 61 · 0 · 50 ms</td>
+<td>17 · 17 · 13 · 82 ms</td>
+<td>66 · 66 · 4 · 72 ms</td>
+</tr>
+<tr>
+<td>LTC <code>ml</code> q = (1, 3)</td>
+<td>63 · 141 · 0 · 118 ms</td>
+<td>21 · 46 · 16 · 156 ms</td>
+<td>68 · 151 · 4 · 340 ms</td>
+</tr>
+<tr>
+<td>linéaire en 2D</td>
+<td>71 · 176 · 0 · 500 ms</td>
+<td>57 · 119 · 43 · 632 ms</td>
+<td>108 · 250 · 10 · 850 ms</td>
+</tr>
+<tr>
+<td>simulé 60 × 30</td>
+<td>177 · 372 · 0 · 3,4 s</td>
+<td>37 · 81 · 28 · 3,3 s</td>
+<td>212 · 444 · 7 · 5,6 s</td>
+</tr>
+<tr>
+<td>simulé 100 × 40</td>
+<td>75 · 177 · 0 · 2,8 s</td>
+<td>81 · 169 · 61 · 13,6 s</td>
+<td>90 · 215 · 4 · 3,7 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chaque case donne : ajustements à λ fixé · factorisations de Cholesky · inverses sélectives · temps.</p>
+<p>Newton en bande divise par trois à cinq le nombre d’ajustements sur LTC et sur la grille 60 × 30, pour un temps de 0,5 à 1,6 fois celui d’<code>optim</code> : chaque itération ajoute des inverses sélectives. Sur la grille 100 × 40, où le minimum est au bord, il coûte de 5 à 7 fois le temps d’<code>optim</code> (deux runs, 4,8 et 6,7).</p>
+<h3 id="ce-quun-changement-emporterait">Ce qu’un changement emporterait</h3>
+<ul>
+<li><strong>Le périmètre</strong> : seulement le critère REML en 2D. AIC, BIC et GCV n’ont pas de gradient analytique dans ce prototype et garderaient <code>optim</code> ; le 1D garde Brent. WH aurait donc deux chemins de sélection au lieu d’un.</li>
+<li><strong>Les résultats des utilisateurs</strong> : les λ sélectionnés en 2D changent, de 7e-4 à 1e-2 degré de liberté sur LTC et de 3,25 degrés de liberté sur la grille 60 × 30. Les attentes 2D REML de <code>test-reference.R</code> (trois ajustements et deux prédictions) se recaleraient sur le nouveau minimum.</li>
+<li><strong>Le code</strong> : gradient en bande (environ 40 lignes R, sur l’inverse sélective déjà en place), hessien par différences, recherche linéaire, repli, règle de bord à la mgcv ; tests du gradient contre les différences finies. Estimation : une demi-journée de session, plus un passage du banc CRAN.</li>
+</ul>
+<h2 id="ce-qui-reste-à-décider"><span class="num">5</span>Ce qui reste à décider</h2>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Remplace-t-on Nelder-Mead par Newton en stockage bande pour la sélection REML en 2D ?</p></div></div>
+<div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb"><p>« Garder optim » : la 2.1 garde Brent en 1D et Nelder-Mead en 2D.</p></div></div>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:16.00%"><col style="--w:45.85%"><col style="--w:38.15%"></colgroup>
+
+<thead>
+<tr>
+<th>Option</th>
+<th>Ce qu’elle apporte</th>
+<th>Ce qu’elle coûte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>optim</code> inchangé</strong> (proposition de la session)</td>
+<td>rien à reprendre : le minimum manqué l’est de 1e-6 en critère sur LTC, et sur la grille 60 × 30 l’ajustement de Nelder-Mead est le plus proche de la vraie surface</td>
+<td>l’écart au minimum reste, comme en 2.0.0</td>
+</tr>
+<tr>
+<td>Newton en bande, après un second prototype de la règle de bord</td>
+<td>le minimum exact du critère, en 3 à 5 fois moins d’ajustements sur les petites grilles</td>
+<td>une session de prototype puis une d’intégration ; 5 à 7 fois plus lent sur 100 × 40 tant que la règle de bord n’est pas mesurée ; un second chemin de sélection ; recalage de jusqu’à cinq attentes de la suite</td>
+</tr>
+<tr>
+<td>Nelder-Mead suivi de quelques pas de Newton</td>
+<td>le minimum exact sur LTC, pas sur la grille 60 × 30</td>
+<td>4 à 5 ajustements de plus sur LTC, 15 à 37 sur les autres grilles ; recalage des mêmes attentes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Deux décisions plus petites, indépendantes de la première :</p>
+<ul>
+<li>intégrer à la 2.1 les deux correctifs de la section « Deux correctifs de WHfull qui ont leur pendant dans WH » (garde des pivots du Cholesky bande, plancher d’arrondi de la déviance), chacun avec son test ;</li>
+<li>ajouter à <code>predict.WH_2d</code> une option qui saute la variance d’extrapolation (97 % du temps de <code>predict</code> sur 100 × 40), au prix d’un argument de plus dans l’interface publique.</li>
+</ul>
+<footer><span>WH 2.0.0.9000 — branche dev — prototypes sur claude/wh21-optim-lambda (6924f34) — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
+
+   Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
+   les titres de section (h1, h2, h3) et les en-têtes de colonne (th) suivent la règle
+   commune de equilibrer-texte-court/scripts/equilibrage.py, appliquée par un script dans
+   la page, à la largeur de chaque écran.
+
+   Deux parties :
+   - le cœur (mots, coupeEquilibree) : copie de l'algorithme d'equilibrage.py, sans mode
+     additif. Les constantes de la règle (marque CONSTANTES ci-dessous) sont posées par
+     livrable_html.script_coupure() depuis le module Python : seul l'algorithme est
+     recopié. La copie se tient égale à l'original par
+     _preuves/equilibrage_parite_html_2026-11-07.py (Node, corpus commun) : tout
+     changement de la règle se reporte ici et se rejoue par cette preuve ;
+   - la pose dans la page : pour chaque élément que le navigateur passe à la ligne, le
+     nombre de lignes est celui du navigateur (jamais une ligne de plus, verdict du
+     2026-11-07), ou le plus petit qui tienne dans une colonne qu'un mot soudé élargit
+     (« 50 ans », revue du 2026-11-08) ; la coupe de la
+     règle à ce nombre de lignes est posée par <br>, l'élément en white-space:nowrap. Sans
+     coupe qui tienne, l'élément reste tel que le navigateur le rend. Les chaînes d'étapes (.chaine) suivent
+     la même règle, étape par étape (verdict du 2026-11-07, voir « Chaînes d'étapes » plus
+     bas). Recalculée quand la fenêtre change. */
+(function (racine) {
+'use strict';
+var FERMANTS = new Set(["!", "%", ")", ",", ".", ":", ";", "?", "]", "}", "»", "”", "…", "‰"]), FIN_DE_LIGNE = new Set(["+", "-", "/", "<", "=", ">", "±", "·", "×", "–", "—", "←", "→", "↔", "⇒", "−", "≈", "≠", "≤", "≥"]), OUVRANTS = new Set(["(", "[", "{", "«", "“"]);
+var FERMANTS_ET_FIN = new Set([...FERMANTS, ...FIN_DE_LIGNE]);
+var UNITES = new Set(["$", "Go", "Ko", "K€", "L", "M$", "Md€", "Mo", "M€", "an", "ans", "bp", "cm", "g", "h", "ha", "k$", "kg", "km", "k€", "m", "min", "mm", "ms", "pb", "pp", "pt", "px", "s", "t", "£", "°", "°C", "‰", "€"]), MOTS_OUTILS = new Set(["a", "an", "and", "at", "au", "aux", "avec", "by", "ce", "ces", "cet", "cette", "chez", "dans", "de", "des", "du", "en", "entre", "et", "for", "from", "in", "la", "le", "les", "leur", "leurs", "ne", "ni", "of", "on", "or", "ou", "par", "pour", "que", "qui", "sa", "sans", "ses", "son", "sous", "sur", "the", "to", "un", "une", "vers", "with", "à"]);
+var GROUPES = ["()", "[]", "{}", "«»", "“”"], INSECABLES = "\u00a0\u202f\u2007";
+var BANDE = 1.05, PARENTHESE = 1.2, EPS = 1e-06;
+var TRAIT_AVANT = 2, TRAIT_APRES = 3;
+var NOMBRE = new RegExp("^(?:\\(?[0-9]{1,3})$"), GROUPE = new RegExp("^(?:[0-9]{3}(?:[.,;:)]|$))");
+var CHIFFRE_FINAL = new RegExp("[0-9\u00b2\u00b3\u00b9\u2070\u2074-\u2079]$"), NUMERO = new RegExp("^(?:(?:[0-9]+(?:\\.[0-9]+)*\\.?|[A-Z][0-9]{0,2}\\.?|R[0-9]+))$");
+
+function enMinuscule(s) { return s.toLowerCase(); }
+
+// Le mot brut sans ses espaces insécables.
+function nu(x) { return [...x].filter(function (ch) { return INSECABLES.indexOf(ch) < 0; }).join(''); }
+
+function faitDe(x, signes) {
+  var y = [...nu(x)];
+  return y.length > 0 && y.every(function (ch) { return signes.has(ch); });
+}
+
+function sansFermantsFinaux(s) {
+  var c = [...s];
+  while (c.length && FERMANTS.has(c[c.length - 1])) c.pop();
+  return c.join('');
+}
+
+// Aucune coupe ne sépare les mots bruts brut[i-1] et brut[i] (equilibrage._soude).
+function soude(brut, i) {
+  var avant = brut[i - 1], apres = brut[i];
+  var a = [...nu(avant)], b = nu(apres);
+  var premier = [...b][0], dernier = a[a.length - 1];
+  if ((premier !== undefined && FERMANTS.has(premier)) || faitDe(apres, FIN_DE_LIGNE)
+      || (dernier !== undefined && OUVRANTS.has(dernier))) return true;
+  if (NOMBRE.test(avant) && GROUPE.test(apres)) return true;
+  if (CHIFFRE_FINAL.test(a.join('')) && UNITES.has(sansFermantsFinaux(b))) return true;
+  var tete = NUMERO.test(nu(brut[0]));
+  if (i === 1 && (tete || faitDe(avant, FERMANTS_ET_FIN))) return true;
+  return i === 2 && tete && faitDe(avant, FIN_DE_LIGNE);
+}
+
+function mots(texte) {
+  var brut = texte.replace(/[\n\t\v]/g, ' ').split(' ').filter(function (x) { return x; });
+  var out = [];
+  for (var i = 0; i < brut.length; i++) {
+    if (out.length && soude(brut, i)) out[out.length - 1] += ' ' + brut[i];
+    else out.push(brut[i]);
+  }
+  return out;
+}
+
+function finOutil(ligne) {
+  var x = ligne.split(' ');
+  if (x.length > 1 && UNITES.has(x[x.length - 1]) && CHIFFRE_FINAL.test(nu(x[x.length - 2]))) return false;
+  return MOTS_OUTILS.has(enMinuscule(x[x.length - 1]));
+}
+
+// Ce que pèse la règle des groupes : la plus longue ligne à deux lignes ; dès trois,
+// la plus longue plus l'écart à la plus courte, 2 max - min.
+function ecart(c, n) {
+  return n < 3 ? c.largeur : 2 * c.largeur - Math.min.apply(null, c.largeurs);
+}
+
+// Positions de coupe à l'intérieur d'un groupe fermé de GROUPES (equilibrage.dans_groupes).
+function dansGroupes(mm) {
+  var groupes = [], out = new Set();
+  GROUPES.forEach(function (paire) {
+    var o = [...paire][0], f = [...paire][1], ouvertes = [];
+    mm.forEach(function (x, k) {
+      for (var ch of x) {
+        if (ch === o) ouvertes.push(k);
+        else if (ch === f && ouvertes.length) groupes.push([ouvertes.pop(), k]);
+      }
+    });
+  });
+  groupes.forEach(function (g) { for (var k = g[0] + 1; k <= g[1]; k++) out.add(k); });
+  return out;
+}
+
+// Les mots coupés après chaque trait d'union entre deux lettres (equilibrage.morceaux) :
+// {pieces, colles}, colles[k] vrai quand le morceau k suit le k-1 sans espace. Une lettre :
+// la classe \p{L}, celle de str.isalpha.
+var LETTRE = /^\p{L}$/u;
+// Lettres d'affilée juste avant (sens -1) ou juste après (sens 1) c[k] (equilibrage._lettres).
+function lettres(c, k, sens) {
+  var n = 0;
+  for (var i = k + sens; i >= 0 && i < c.length && LETTRE.test(c[i]); i += sens) n++;
+  return n;
+}
+// Indices (en points de code) des traits d'union après lesquels le mot c (tableau de points
+// de code) peut se couper : TRAIT_AVANT lettres avant, TRAIT_APRES après (plancher).
+function traits(c) {
+  var out = [];
+  for (var k = 1; k < c.length - 1; k++) {
+    if (c[k] === '-' && lettres(c, k, -1) >= TRAIT_AVANT && lettres(c, k, 1) >= TRAIT_APRES) out.push(k);
+  }
+  return out;
+}
+function morceauxMots(mm) {
+  var pieces = [], colles = [];
+  mm.forEach(function (x) {
+    var c = [...x], a = 0;
+    traits(c).forEach(function (k) {
+      pieces.push(c.slice(a, k + 1).join('')); colles.push(a > 0); a = k + 1;
+    });
+    pieces.push(c.slice(a).join('')); colles.push(a > 0);
+  });
+  return {pieces: pieces, colles: colles};
+}
+
+// Largeur de la ligne faite des morceaux i..j-1, mesurée une fois. mesure(texte, i, j).
+function Table(mm, mesure, lim, colles) {
+  this.mots = mm; this.mesure = mesure; this.lim = lim; this.interdits = new Set(); this._w = new Map();
+  this.colles = colles;
+}
+Table.prototype.texte = function (i, j) {
+  var s = '';
+  for (var k = i; k < j; k++) s += (k === i || this.colles[k] ? '' : ' ') + this.mots[k];
+  return s;
+};
+Table.prototype.w = function (i, j) {
+  var k = i * 100003 + j;
+  if (!this._w.has(k)) this._w.set(k, +this.mesure(this.texte(i, j), i, j));
+  return this._w.get(k);
+};
+Table.prototype.tient = function (i, j) {
+  if (this.interdits.has(j) && j < this.mots.length) return false;
+  return this.lim == null || this.w(i, j) <= this.lim + EPS;
+};
+Table.prototype.coupe = function (b) {
+  var lignes = [], larg = [];
+  for (var x = 0; x < b.length - 1; x++) { lignes.push(this.texte(b[x], b[x + 1])); larg.push(this.w(b[x], b[x + 1])); }
+  return {lignes: lignes, largeurs: larg, largeur: Math.max.apply(null, larg), bornes: b.slice()};
+};
+
+// Comparaison de clés (tableaux de booléens et de nombres), dans l'ordre.
+function avant(a, b) {
+  for (var x = 0; x < a.length; x++) { var p = +a[x], q = +b[x]; if (p !== q) return p < q; }
+  return false;
+}
+
+function deuxLignes(t, m, bande) {
+  var cand = [];
+  for (var k = 1; k < m; k++) {
+    if (t.tient(0, k) && t.tient(k, m)) cand.push([k, t.w(0, k), t.w(k, m)]);
+  }
+  if (!cand.length) return null;
+  var wOpt = Math.min.apply(null, cand.map(function (c) { return Math.max(c[1], c[2]); }));
+  var kk;
+  if (bande != null) {
+    var dans = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt * bande + EPS; });
+    var cle = function (c) { return [finOutil(t.mots[c[0] - 1]), !(c[1] >= c[2] - EPS), Math.max(c[1], c[2]), c[0]]; };
+    var best = dans[0];
+    dans.forEach(function (c) { if (avant(cle(c), cle(best))) best = c; });
+    return t.coupe([0, best[0], m]);
+  }
+  var opt = cand.filter(function (c) { return Math.max(c[1], c[2]) <= wOpt + EPS; });
+  var mOpt = Math.max.apply(null, opt.map(function (c) { return Math.min(c[1], c[2]); }));
+  kk = Math.min.apply(null, opt.filter(function (c) { return Math.min(c[1], c[2]) >= mOpt - EPS; })
+                                .map(function (c) { return c[0]; }));
+  return t.coupe([0, kk, m]);
+}
+
+function nLignes(t, m, n) {
+  var inf = Infinity, r, i, j, v, best;
+  var A = [], B = [], S = [];
+  for (r = 0; r <= n; r++) { A.push(new Array(m + 1).fill(inf)); B.push(new Array(m + 1).fill(-inf)); S.push(new Array(m + 1).fill(false)); }
+  A[0][0] = 0;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = inf;
+    for (i = r - 1; i < j; i++) if (A[r - 1][i] < inf && t.tient(i, j)) { v = Math.max(A[r - 1][i], t.w(i, j)); if (v < best) best = v; }
+    A[r][j] = best;
+  }
+  var wOpt = A[n][m];
+  if (wOpt === inf) return null;
+  var bonne = function (i, j) { return t.tient(i, j) && t.w(i, j) <= wOpt + EPS; };
+  B[0][0] = inf;
+  for (r = 1; r <= n; r++) for (j = r; j <= m - (n - r); j++) {
+    best = -inf;
+    for (i = r - 1; i < j; i++) if (B[r - 1][i] > -inf && bonne(i, j)) { v = Math.min(B[r - 1][i], t.w(i, j)); if (v > best) best = v; }
+    B[r][j] = best;
+  }
+  var mOpt = B[n][m];
+  var dansBande = function (i, j) { return bonne(i, j) && t.w(i, j) >= mOpt - EPS; };
+  S[0][m] = true;
+  for (r = 1; r <= n; r++) for (i = m - 1; i >= 0; i--) {
+    for (j = i + 1; j <= m; j++) if (S[r - 1][j] && dansBande(i, j)) { S[r][i] = true; break; }
+  }
+  var bornes = [0];
+  i = 0;
+  for (r = n; r > 1; r--) {
+    for (j = i + 1; j < m; j++) if (S[r - 1][j] && dansBande(i, j)) break;
+    bornes.push(j); i = j;
+  }
+  bornes.push(m);
+  return t.coupe(bornes);
+}
+
+// Les mots (de mots()) sur n lignes par la règle ; null si aucune coupe ne tient. Un mot
+// composé se coupe après son trait d'union sous la règle des groupes (2026-11-08) : mesure
+// reçoit les indices des morceaux (morceauxMots), bornes en rend les coupes.
+// opts : largeurMax, bande (défaut BANDE ; null : optimum simple), parenthese (défaut
+// PARENTHESE ; null : sans la règle des parenthèses, mots composés coupés librement).
+function coupeEquilibree(mm, n, mesure, opts) {
+  opts = opts || {};
+  var bande = opts.bande === undefined ? BANDE : opts.bande;
+  var parenthese = opts.parenthese === undefined ? PARENTHESE : opts.parenthese;
+  var pc = morceauxMots(mm);
+  var m = pc.pieces.length;
+  if (n < 1 || m < n) return null;
+  var t = new Table(pc.pieces, mesure, opts.largeurMax == null ? null : opts.largeurMax, pc.colles);
+  var resoudre = function (b) {
+    if (n === 1) return t.tient(0, m) ? t.coupe([0, m]) : null;
+    if (n === 2) return deuxLignes(t, m, b);
+    return nLignes(t, m, n);
+  };
+  var c = resoudre(bande);
+  var groupes = (parenthese != null && n >= 2) ? dansGroupes(t.mots) : new Set();
+  if (parenthese != null && n >= 2) pc.colles.forEach(function (c, k) { if (c) groupes.add(k); });
+  if (c !== null && groupes.size) {
+    var libre = ecart(resoudre(null), n);
+    t.interdits = groupes;
+    var entiere = resoudre(null);
+    if (entiere !== null && ecart(entiere, n) < libre * parenthese - EPS) c = resoudre(bande);
+    t.interdits = new Set();
+  }
+  return c;
+}
+
+var coeur = {mots: mots, coupeEquilibree: coupeEquilibree, finOutil: finOutil,
+             morceauxMots: morceauxMots};
+if (typeof module !== 'undefined' && module.exports) { module.exports = coeur; return; }
+
+/* ---- Pose dans la page ---- */
+
+var CIBLES = '.wrap h1, .wrap h2, .wrap h3, .wrap th';
+var ESPACE = /[ \n\t\v]+/g;   // les blancs où le navigateur peut couper (jamais l'insécable)
+
+// Mots bruts de l'élément : suites sans blanc, à travers les nœuds de texte (un numéro en
+// <span> collé au mot suivant n'a aucun point de coupe : un seul mot), scindés après chaque
+// trait d'union entre deux lettres (morceauxMots, 2026-11-08 : un fragment « colle » au
+// précédent, sans blanc). Chaque fragment garde le blanc qui le précède (nœud, début, fin),
+// pour y poser un <br>. Les traits d'union retenus sont ceux du cœur (traits), plancher compris.
+function motsBruts(el) {
+  var out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nd, colle = false;
+  while ((nd = w.nextNode())) {
+    var d = nd.data, k = 0, m;
+    ESPACE.lastIndex = 0;
+    while (k < d.length) {
+      ESPACE.lastIndex = k; m = ESPACE.exec(d);
+      var fin = m ? m.index : d.length;
+      if (fin > k) {
+        if (colle && out.length) {
+          var p = out[out.length - 1]; p.t += d.slice(k, fin); p.fn = nd; p.fb = fin; p.segs.push([nd, k, fin]);
+        } else out.push({t: d.slice(k, fin), dn: nd, da: k, fn: nd, fb: fin, blanc: null, segs: [[nd, k, fin]]});
+        colle = true;
+      }
+      if (!m) break;
+      colle = false;
+      if (out.length) out[out.length - 1].suivant = [nd, m.index, m.index + m[0].length];
+      k = m.index + m[0].length;
+    }
+  }
+  for (var i = 1; i < out.length; i++) out[i].blanc = out[i - 1].suivant || null;
+  var res = [];
+  out.forEach(function (x) {
+    // (nœud, décalage) du caractère o du mot ; fin : borne de fin d'un fragment
+    var pos = function (o, fin) {
+      for (var s of x.segs) { var L = s[2] - s[1]; if (o < L || (fin && o === L)) return [s[0], s[1] + o]; o -= L; }
+      return [x.fn, x.fb];
+    };
+    var a = 0, c = [...x.t];
+    traits(c).forEach(function (k) {
+      var e = c.slice(0, k + 1).join('').length, p0 = pos(a, false), p1 = pos(e, true);
+      res.push({t: x.t.slice(a, e), dn: p0[0], da: p0[1], fn: p1[0], fb: p1[1], blanc: a ? null : x.blanc, colle: a > 0});
+      a = e;
+    });
+    if (!a) { x.colle = false; res.push(x); return; }
+    var q = pos(a, false);
+    res.push({t: x.t.slice(a), dn: q[0], da: q[1], fn: x.fn, fb: x.fb, blanc: null, colle: true});
+  });
+  return res;
+}
+
+var RG = null;   // une seule Range : chaque Range vivante alourdit toute mutation du DOM
+function morceaux(x) {
+  if (!RG) RG = document.createRange();
+  RG.setStart(x.dn, x.da); RG.setEnd(x.fn, x.fb);
+  return [].filter.call(RG.getClientRects(), function (q) { return q.width >= 0.01; });
+}
+
+// Lecture en place, dans la mise en page que le navigateur fait de toute façon (aucun clone,
+// aucune mise en page forcée de plus) : les lignes rendues (morceaux de texte groupés par
+// leur centre vertical), la largeur de chaque mot (somme de ses morceaux : un mot coupé au
+// trait d'union en a deux) et le blanc entre deux mots voisins sur une même ligne ; un blanc
+// en fin de ligne prend la médiane des autres.
+function lire(el, bruts) {
+  var n = 0, bas = null, larg = [], l0 = [], l1 = [], g = [], d = [];
+  for (var x of bruts) {
+    var qs = morceaux(x), s = 0;
+    if (!qs.length) return null;
+    qs.forEach(function (q, k) {
+      if (bas === null || (q.top + q.bottom) / 2 > bas) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+      if (!k) l0.push(n);
+      s += q.width;
+    });
+    l1.push(n); larg.push(s); g.push(qs[0].left); d.push(qs[qs.length - 1].right);
+  }
+  var blancs = [], connus = [];
+  for (var k = 1; k < bruts.length; k++) {
+    var b = bruts[k].colle ? 0 : l1[k - 1] === l0[k] ? g[k] - d[k - 1] : null;
+    blancs.push(b); if (b !== null) connus.push(b);
+  }
+  connus.sort(function (a, b) { return a - b; });
+  var med = connus.length ? connus[connus.length >> 1] : null;
+  if (med === null) {
+    var cv = (lire.cv = lire.cv || document.createElement('canvas').getContext('2d'));
+    cv.font = getComputedStyle(el).font; med = cv.measureText(' ').width;
+  }
+  // P : sommes des mots ; B : sommes des blancs (B[k] : blancs avant les mots 1..k)
+  var P = [0], B = [0];
+  larg.forEach(function (w) { P.push(P[P.length - 1] + w); });
+  blancs.forEach(function (b) { B.push(B[B.length - 1] + (b === null ? med : b)); });
+  // plus long mot brut que le navigateur garde sur une ligne (un mot coupé au trait d'union
+  // n'en est pas : la boîte n'a pas à le contenir entier)
+  var entier = 0;
+  larg.forEach(function (w, k) { if (l0[k] === l1[k] && w > entier) entier = w; });
+  return {n: n, entier: entier, w: function (a, b) { return P[b] - P[a] + B[b - 1] - B[a]; }};
+}
+
+// Largeur exacte (getBoundingClientRect : clientWidth est arrondi au pixel). Une cellule
+// d'un tableau à bordures fusionnées ne porte que la moitié de ses bordures.
+function largeurContenu(el) {
+  var cs = getComputedStyle(el), t = el.closest('table');
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  if (/^T[HD]$/.test(el.tagName) && t && getComputedStyle(t).borderCollapse === 'collapse') bord /= 2;
+  return el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord;
+}
+
+var etats = [];   // {el, html, ws, pose}
+
+/* Chaînes d'étapes (L.chaine : pastilles .etape reliées par des flèches .fleche, en flex qui
+   passe à la ligne). Verdict du 2026-11-07 (revue chaine-etapes-2026-11-07, JOURNAL.md) :
+   une chaîne qui passe à la ligne garde le nombre de lignes du navigateur, ses étapes
+   réparties par la règle (un jeton par étape ; une étape n'est jamais coupée, la flèche reste
+   en fin de ligne) ; les chaînes empilées (éléments .chaine voisins) passent ensuite par le
+   second temps du mécanisme des listes de linkpact-powerpoint/scripts/titres.py ; une
+   chaîne dont une étape ne tient pas sur une ligne avec sa flèche reste au navigateur
+   (« ne pas y toucher »). Chaque ligne est posée en rangée flex-basis:100% (un <br> ne fait
+   rien dans un flex) : la coupe du navigateur reposée garde la hauteur au pixel. */
+var CHAINES = '.wrap .chaine';
+var TOLERANCE_ENTREE = 1.05, REDUCTION_ENTREE = 0.25;   // titres.py, tenus égaux par test_coupure.py
+var chaines = [];   // {el, html, pose}
+
+// Jetons des étapes : des lettres, ni mot-outil ni unité (jamais des chiffres : la règle
+// soude un numéro), le même découpage que mots() ; test_coupure.py en rejoue la coupe.
+var LETTRES = 'bcdefijklnopqruvwxyz';
+function jetons(m) {
+  var out = [];
+  for (var i = 0; i < m; i++) out.push(LETTRES[i % LETTRES.length].repeat(1 + Math.floor(i / LETTRES.length)));
+  return out;
+}
+
+// Lecture d'une chaîne : largeur des pastilles et des flèches, écart, place, nombre de
+// lignes du navigateur.
+function lireChaine(c) {
+  var cs = getComputedStyle(c), r = c.getBoundingClientRect();
+  if (r.width < 1) return null;
+  var et = [], fl = [], bas = null, n = 0;
+  [].forEach.call(c.children, function (x) {
+    var q = x.getBoundingClientRect();
+    if ((q.top + q.bottom) / 2 > bas || bas === null) { n++; bas = q.bottom; } else bas = Math.max(bas, q.bottom);
+    if (x.classList.contains('etape')) et.push(q.width);
+    else if (x.classList.contains('fleche')) fl.push(q.width);
+  });
+  if (et.length < 2 || fl.length !== et.length - 1) return null;
+  var bord = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  return {et: et, fl: fl, n: n, gap: parseFloat(cs.columnGap) || 0,
+          larg: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - bord};
+}
+
+// Largeur des étapes i..j-1 sur une ligne : pastilles, flèches entre elles et celle qui suit
+// la dernière quand une étape vient après, un écart entre deux éléments.
+function largeurLigne(m, i, j) {
+  var nfl = j - i - 1 + (j < m.et.length ? 1 : 0), s = 0;
+  for (var k = i; k < j; k++) s += m.et[k];
+  for (k = i; k < i + nfl; k++) s += m.fl[k];
+  return s + m.gap * (j - i + nfl - 1);
+}
+
+// La règle à n lignes : bornes [0, …, m] et largeurs, ou null (une ligne ne tient pas).
+function coupeChaine(m, n) {
+  var jj = jetons(m.et.length);
+  if (mots(jj.join(' ')).length !== jj.length) return null;
+  var c = coupeEquilibree(jj, n, function (_t, i, j) { return largeurLigne(m, i, j); },
+                          {largeurMax: m.larg + 0.5});
+  if (!c) return null;
+  var b = [0];
+  c.lignes.forEach(function (l) { b.push(b[b.length - 1] + l.split(' ').length); });
+  return {bornes: b, largeurs: c.largeurs};
+}
+
+function poserChaine(c, bornes) {
+  var items = [].slice.call(c.children), gap = getComputedStyle(c).columnGap, e = 0, b = 1, ligne = null;
+  c.textContent = '';
+  items.forEach(function (it) {
+    if (it.classList.contains('etape')) {
+      if (ligne === null || e === bornes[b]) {
+        if (ligne !== null) b++;
+        ligne = document.createElement('div');
+        ligne.className = 'chaine-ligne';
+        ligne.style.cssText = 'display:flex;flex-basis:100%;justify-content:center;align-items:center;gap:' + gap;
+        c.appendChild(ligne);
+      }
+      e++;
+    }
+    ligne.appendChild(it);
+  });
+}
+
+// Chaînes voisines (l'une sous l'autre) : un groupe pour le second temps des listes.
+function groupesChaines(lus) {
+  var gs = [];
+  lus.forEach(function (x) {
+    var g = gs[gs.length - 1];
+    if (g && g[g.length - 1].e.el.nextElementSibling === x.e.el) g.push(x); else gs.push([x]);
+  });
+  return gs;
+}
+
+function traiterChaines() {
+  // lire tout, puis poser : aucune mise en page forcée entre deux lectures
+  var lus = [], detail = [];
+  chaines.forEach(function (e) { var m = lireChaine(e.el); if (m) lus.push({e: e, m: m}); });
+  lus.forEach(function (x) {
+    var d = {etapes: x.m.et.length, n: x.m.n, issue: ''};
+    detail.push(d); x.d = d;
+    if (x.m.n < 2) {
+      x.coupe = {bornes: [0, x.m.et.length], largeurs: [largeurLigne(x.m, 0, x.m.et.length)]};
+      d.issue = 'une ligne'; return;
+    }
+    x.coupe = coupeChaine(x.m, x.m.n);
+    d.issue = x.coupe ? 'regle' : 'navigateur';   // une étape trop longue : rien ne tient
+  });
+  groupesChaines(lus).forEach(function (g) {
+    if (g.length < 2 || g.some(function (x) { return !x.coupe; })) return;
+    var ref = [];
+    g.forEach(function (x) { if (x.coupe.bornes.length > 2) ref = ref.concat(x.coupe.largeurs); });
+    if (!ref.length) return;
+    var maxRef = Math.max.apply(null, ref), cands = new Map();
+    g.forEach(function (x) {
+      if (x.coupe.bornes.length === 2 && x.coupe.largeurs[0] > TOLERANCE_ENTREE * maxRef) {
+        var c = coupeChaine(x.m, 2);
+        if (c) cands.set(x, c);
+      }
+    });
+    if (!cands.size) return;
+    var avant = Math.max.apply(null, [].concat.apply([], g.map(function (x) { return x.coupe.largeurs; })));
+    var apres = Math.max.apply(null, [].concat.apply([], g.map(function (x) {
+      return (cands.get(x) || x.coupe).largeurs; })));
+    if (apres <= (1 - REDUCTION_ENTREE) * avant) cands.forEach(function (c, x) { x.coupe = c; x.d.issue = 'liste'; });
+  });
+  var poses = 0;
+  lus.forEach(function (x) {
+    if (!x.coupe || x.coupe.bornes.length < 3) return;
+    poserChaine(x.e.el, x.coupe.bornes);
+    x.e.pose = true; poses++;
+    x.d.bornes = x.coupe.bornes;
+  });
+  return {traitees: lus.length, poses: poses, detail: detail};
+}
+
+function candidat(el) {
+  if (el.querySelector('br')) return false;            // coupe posée par l'auteur
+  var ws = getComputedStyle(el).whiteSpace;
+  return !(ws === 'nowrap' || ws === 'pre');
+}
+
+function appliquer() {
+  var t0 = performance.now();
+  // 1. Tout remettre tel que la page l'a écrit.
+  etats.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.el.style.whiteSpace = e.ws; e.pose = false; } });
+  chaines.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.pose = false; } });
+  var ch = traiterChaines();
+  // 2. Lire, sans rien écrire : lignes du navigateur, largeurs, place disponible.
+  var travail = [];
+  etats.forEach(function (e) {
+    var bruts = motsBruts(e.el);
+    if (bruts.length < 2) return;
+    var lu = lire(e.el, bruts);
+    if (!lu || lu.n < 2) return;
+    travail.push({e: e, bruts: bruts, n: lu.n, w: lu.w, entier: lu.entier, larg: largeurContenu(e.el)});
+  });
+  // 3. Couper à n lignes, poser.
+  var poses = 0, detail = [];
+  travail.forEach(function (w) {
+    var texte = w.bruts.map(function (x, i) { return (i && !x.colle ? ' ' : '') + x.t; }).join('');
+    var d = {texte: texte.slice(0, 60), n: w.n, larg: w.larg, issue: ''};
+    detail.push(d);
+    var mm = mots(texte);
+    // indice du premier fragment brut de chaque morceau de la règle
+    var pc = morceauxMots(mm), debut = [], k = 0, ok = true;
+    pc.pieces.forEach(function (x, i) {
+      if (k >= w.bruts.length || !w.bruts[k].colle !== !pc.colles[i]) ok = false;
+      debut.push(k); k += x.split(' ').length;
+    });
+    if (!ok || k !== w.bruts.length) { d.issue = 'decoupage'; return; }   // découpage différent : ne rien toucher
+    debut.push(k);
+    var mesure = function (_t, i, j) { return w.w(debut[i], debut[j]); };
+    // la place : la boîte, ou le plus long mot qui doit y tenir entier. Une colonne s'élargit
+    // à son plus long mot, celui de la règle compris (« 50 % » soudé, validé le 2026-11-07),
+    // et à sa largeur minimale a exactement sa largeur, au bruit sous-pixel près. Un titre
+    // ne s'élargit pas : seul le plus long mot que le navigateur y garde entier ; un mot que
+    // la règle soude plus large que la boîte (« température » — », 2026-11-07, la ligne
+    // poussait la boîte et la page débordait) laisse le titre au navigateur.
+    var f0 = 0;
+    var plusLong = /^T[HD]$/.test(w.e.el.tagName)
+      ? Math.max.apply(null, mm.map(function (x) {   // le mot composé entier (2026-11-08)
+        var nf = x.split(' ').length + morceauxMots([x]).pieces.length - 1, a = f0;
+        f0 += nf; return w.w(a, f0);
+      }))
+      : w.entier;
+    // Le nombre de lignes : celui du navigateur, qui remplit chaque ligne au plus juste.
+    // Mais il a compté sur les mots non soudés : une colonne qu'un mot soudé élargit
+    // (« 50 ans ») prend le plus petit nombre de lignes qui tienne, au plus le sien (revue
+    // regle-ans-groupes-2026-11-08 : « Écart | à | la | base à | 50 ans », « à » et « la »
+    // tenaient ensemble). Ailleurs, moins de lignes ne « tiendrait » que par la tolérance
+    // ou une mesure qui ignore une marge (badge en fin de titre) : mesuré, ça débordait.
+    var elargie = /^T[HD]$/.test(w.e.el.tagName) && plusLong > w.larg + 0.5;
+    var c = null;
+    for (var k = elargie ? 2 : w.n; k <= w.n && !c; k++) {
+      c = coupeEquilibree(mm, k, mesure, {largeurMax: Math.max(w.larg, plusLong) + 0.5});
+    }
+    if (!c) { d.issue = 'aucune coupe a n lignes'; return; }
+    d.k = c.lignes.length;
+    var coupes = c.bornes.slice(1, -1).map(function (b) { return debut[b]; });
+    if (coupes.some(function (x) { return !w.bruts[x].blanc && !w.bruts[x].colle; })) { d.issue = 'pas de blanc'; return; }
+    // de la fin vers le début : les positions des mots précédents restent justes. Après un
+    // trait d'union, le <br> s'insère sans rien retirer.
+    for (var x = coupes.length - 1; x >= 0; x--) {
+      var f = w.bruts[coupes[x]], b = f.blanc;
+      if (f.colle) { RG.setStart(f.dn, f.da); RG.collapse(true); }
+      else { RG.setStart(b[0], b[1]); RG.setEnd(b[0], b[2]); RG.deleteContents(); }
+      RG.insertNode(document.createElement('br'));
+    }
+    w.e.el.style.whiteSpace = 'nowrap';
+    w.e.pose = true; poses++; d.issue = 'pose';
+  });
+  racine.__coupure = {ms: performance.now() - t0, fin: performance.now(), traites: travail.length,
+                      poses: poses, detail: detail, chaines: ch};
+}
+
+function demarrer() {
+  racine.__coupureRelancer = appliquer;   // mesures et gardes
+  document.querySelectorAll(CIBLES).forEach(function (el) {
+    if (candidat(el)) etats.push({el: el, html: el.innerHTML, ws: el.style.whiteSpace, pose: false});
+  });
+  document.querySelectorAll(CHAINES).forEach(function (el) {
+    chaines.push({el: el, html: el.innerHTML, pose: false});
+  });
+  appliquer();
+  var attente = null, larg = innerWidth;
+  addEventListener('resize', function () {
+    if (innerWidth === larg) return;
+    larg = innerWidth;
+    if (attente) cancelAnimationFrame(attente);
+    attente = requestAnimationFrame(function () { attente = null; appliquer(); });
+  });
+}
+
+if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(demarrer);
+else demarrer();
+})(typeof window !== 'undefined' ? window : this);
+</script></body></html>

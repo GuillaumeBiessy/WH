@@ -10,7 +10,11 @@
 
 * The starting smoothing parameters of a 2D selection are found whatever the scale of the weights (the search failed when the weights were far from the unit scale).
 
-* An evaluation of the selection criterion whose Cholesky factorization fails (smoothing parameters making the system numerically singular) no longer stops the selection: it is scored `Inf` and the optimizer moves back.
+* A numerically singular penalized system is refused with an explicit error instead of being solved: with weights scaled down by 1e-15, the fitted values used to be off by 1e-2 without any message, and by 1e-20 the fit stopped on a raw LAPACK error. The test reads the Cholesky pivots and admits errors up to about 1e-3; it may refuse a fixed smoothing parameter far beyond the search interval (1e14 at unit weights), or a fit with a long run of zero weights (200 positions with `q = 3`). `predict()` does not apply this test to its extrapolation.
+
+* An evaluation of the selection criterion on a numerically singular system no longer stops the selection: it is scored `Inf` and the optimizer moves back.
+
+* An exact fit (penalized deviance exactly zero) no longer runs the iterative fit to its cap and reports it as not converged: the stopping test of the PIRLS now includes the rounding floor of the deviance. A zero `tol_dev` therefore stops at rounding precision.
 
 * The 1D REML / LAML criterion uses the exact log pseudo-determinant of the penalty instead of a sum over computed eigenvalues, which lost accuracy on long series (`q = 3`: off by 3e-3 at 1000 points, `NaN` at 3000).
 

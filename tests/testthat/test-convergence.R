@@ -40,9 +40,10 @@ test_that("a Nelder-Mead failure is reported and the fit published as not conver
   expect_false(fit$convergence$outer$code == 0)
 })
 
-test_that("the PIRLS stops at its iteration cap (2.0.0 looped forever at tol_dev = 0)", {
+test_that("the PIRLS stops at its iteration cap when its tolerance cannot be met", {
 
-  expect_warning(fit <- WH(portfolio_mort$d, portfolio_mort$ec, lambda = 1e2, tol_dev = 0, verbose = 0),
+  # a negative relative tolerance is never met (2.0.0 looped forever, already at tol_dev = 0)
+  expect_warning(fit <- WH(portfolio_mort$d, portfolio_mort$ec, lambda = 1e2, tol_dev = - 1, verbose = 0),
                  "PIRLS stopped after 200 iterations")
   expect_false(fit$convergence$converged)
   expect_equal(fit$convergence$inner$iterations, 200)

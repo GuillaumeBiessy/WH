@@ -270,7 +270,7 @@ predict.WH_1d <- function(object, newdata = NULL, ...) {
   wt[ind_fit] <- object$wt
   tXWz[ind_fit] <- object$tXWz
 
-  fit <- fit_pen_reg(wt, tXWz, lambda_P)
+  fit <- fit_pen_reg(wt, tXWz, lambda_P, check_pivots = FALSE)
   diag_V_pred <- diag_V_compact_cpp(fit$R)
 
   y_pred <- fit$y_hat[grid$keep]
@@ -668,15 +668,31 @@ plot.WH_2d <- function(x, what = "y_hat", trans, ...) {
 
 # Fit functions----
 
-fit_pen_reg <- function(wt, tXWz, lambda_P) {
+fit_pen_reg <- function(wt, tXWz, lambda_P, check_pivots = TRUE) {
 
   lambda_P[nrow(lambda_P), ] <- lambda_P[nrow(lambda_P), ] + wt
-  R <- cholesky_compact_lapack(lambda_P, inplace = TRUE)
+  diag_A <- lambda_P[nrow(lambda_P), ]
+  R <- tryCatch(
+    cholesky_compact_lapack(lambda_P, inplace = TRUE),
+    error = function(e) if (grepl("dpbtrf", conditionMessage(e))) NULL else stop(e))
+  if (is.null(R)) stop_singular_system(extrapolation = !check_pivots)
+  # A pivot too small for double precision is the same numerical singularity as a failed factorization.
+  # predict() skips this test: its system extends a fit that passed it, and on its zero weight rows a small
+  # pivot reflects the variance of a long extrapolation, not a loss of precision
+  if (check_pivots && min(R[nrow(R), ] ^ 2 / diag_A) < wh_pivot_tol * length(diag_A)) stop_singular_system()
   y_hat <- backsolve2(R, tXWz) # O(p ^ 2) cost, much faster than inverting Psi
   dim(y_hat) <- dim(wt)
 
   list(y_hat = y_hat, R = R)
 }
+
+stop_singular_system <- function(extrapolation = FALSE) stop(errorCondition(
+  if (extrapolation) paste(
+    "the extrapolation system is numerically singular: `newdata` extends too far from the observations",
+    "for double precision") else paste(
+    "the penalized system is numerically singular: the weights `wt` (or exposures `ec`) carry too little",
+    "information relative to the penalty for double precision; rescale them or check `lambda`"),
+  class = "wh_singular_system", call = NULL))
 
 fit_WH_fixed_lambda_reg <- function(y, wt, tXWz, lambda_P, q, lambda) {
 
@@ -757,7 +773,8 @@ fit_WH_fixed_lambda_ml <- function(d, off, lambda_P, q, lambda, verbose, tol_dev
     new_wt <- valid_beta$new_wt
     dev_pen <- valid_beta$dev_pen
 
-    converged <- counter > 1 && old_dev_pen - dev_pen < tol_dev * old_dev_pen
+    # the rounding floor lets an exactly null penalized deviance (exact fit) converge
+    converged <- counter > 1 && old_dev_pen - dev_pen < tol_dev * old_dev_pen + wh_dev_floor_rel * sum(d)
     cond <- !converged && counter < wh_max_iter
   }
   if (verbose > 0) print_fit_infos("PIRLS", lambda, counter, "penalized deviance", dev_pen, old_dev_pen, final = TRUE)
@@ -928,8 +945,8 @@ WH_outer <- function(
 
     lambda_P <- combine_lambda_P(lambda, P)
 
-    # An extreme lambda may make W + lambda P numerically singular: the Cholesky factorization then
-    # fails, and this evaluation scores Inf so that the optimizer moves back
+    # An extreme lambda may make W + lambda P numerically singular: fit_pen_reg then refuses the system,
+    # and this evaluation scores Inf so that the optimizer moves back
     fit <- tryCatch(
       if (reg) {
         fit_WH_fixed_lambda_reg(
@@ -939,11 +956,12 @@ WH_outer <- function(
           d = d, off = off, lambda_P = lambda_P, q = q, lambda = lambda,
           verbose = verbose - 1, tol_dev = tol_dev, eta_start = eta_start, step_halving = step_halving[[2]])
       },
-      error = function(e) if (grepl("dpbtrf", conditionMessage(e))) NULL else stop(e))
+      wh_singular_system = function(e) NULL)
     if (is.null(fit)) {
       n_failed <<- n_failed + 1
-      if (verbose > 1) cat("Iteration", counter_outer, ": Cholesky factorization failed, criterion set to Inf\n")
-      return(Inf)
+      if (verbose > 1) cat("Iteration", counter_outer, ": numerically singular system, criterion set to Inf\n")
+      # stats::optimize would itself replace Inf by the largest double, with a warning
+      return(if (dims == 1) .Machine$double.xmax else Inf)
     }
     if (!reg) eta_start <<- fit$y_hat  # update starting parameters (globally)
     l_sat <- if (reg) get_l_sat(n = n_pos) else 0
