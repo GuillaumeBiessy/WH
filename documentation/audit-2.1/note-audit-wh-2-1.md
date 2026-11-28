@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut du même ordre, plus faible : sa correction attend ta décision."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, dont le refus d'un système singulier, qui ne dépend plus de l'ordre des données, et l'extrapolation 1D lointaine, fausse aussi en 2.0.0, maintenant exacte. La suite passe sous R-devel et sous la LAPACK de référence. L'extrapolation 2D lointaine porte un défaut de même nature, plus faible, hérité de la 2.0.0 : sa correction attend ta décision."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -17,7 +17,7 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 
 Tous les défauts relevés par l'audit sont corrigés dans le code. Le dernier, l'extrapolation 1D lointaine, l'est
 par une méthode nouvelle et exacte (section « L'écart-type d'une extrapolation 1D très lointaine ») ; sa mesure a fait
-apparaître un défaut du même ordre en 2D, plus faible. Cinq choses séparent donc `dev` de la soumission :
+apparaître en 2D un défaut de même nature, plus faible, hérité de la 2.0.0. Cinq choses séparent donc `dev` de la soumission :
 
 1. ta décision sur l'extrapolation 2D lointaine (section « Ce qui reste à décider ») ;
 2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (section « Ce qui reste à
@@ -117,12 +117,13 @@ Le brief de la correction demandait de calculer l'état au bord sans soustraire 
 tiré des différences de l'ajustement et l'état tiré de $G' R^{-T} \,(\text{second membre})$, qui n'en soustrait
 aucune, s'accordent de 2e-13 à 2,7e-10, hors le cas du PIRLS ci-dessus ; les différences ont été gardées parce qu'elles prolongent l'estimation
 rendue. Les tests confrontent valeurs, écarts-types et `vcov()` à la QR de LINPACK écrite en base R dans le test,
-avec une tolérance de 1e-8 : la QR pivotée de LAPACK s'écarte elle-même de 8e-8 sur des valeurs prolongées des
-deux côtés à la fois. Mesures : `dev/audit/point8_predict_qr.R` et `point8_marche_prototype.R`, sorties dans
+avec une tolérance de 1e-7, dix fois l'écart le plus grand mesuré sous les trois R du banc (9,3e-9) : les deux QR
+s'écartent entre elles jusqu'à 7,7e-9 sur ces valeurs, et la QR pivotée de LAPACK de 8e-8 sur des valeurs prolongées
+des deux côtés à la fois. Mesures : `dev/audit/point8_predict_qr.R` et `point8_marche_prototype.R`, sorties dans
 `dev/audit/resultats/`.
 
-**Et en 2D.** La même mesure, contre une référence dense écrite pour le 2D, révèle un défaut du même ordre, plus
-faible (section « Ce qui reste à décider »). En 2D, la prédiction garde l'ajustement observé et extrapole
+**Et en 2D.** La même mesure, contre une référence dense écrite pour le 2D, révèle un défaut de même nature, plus
+faible, hérité de la 2.0.0 (section « Ce qui reste à décider »). En 2D, la prédiction garde l'ajustement observé et extrapole
 conditionnellement à lui : la référence est donc la loi conditionnelle des cellules nouvelles, calculée par QR de la
 pénalité restreinte à elles. Calibrée sur une petite extension (10 âges et 5 durées de plus : 1,8e-10), elle donne :
 
@@ -283,7 +284,7 @@ pas été rejoués sur le code corrigé.
 Mesurée contre sa référence dense (section « L'écart-type d'une extrapolation 1D très lointaine »), l'extrapolation
 2D se dégrade avec la distance à la table et avec $q$ : à $q = 3$, paramètre sélectionné, 30 durées ajoutées à
 `portfolio_LTC`, les valeurs s'écartent de 2,1e-3 et les écarts-types de 1,1e-5 ; à $q = 2$, de 1,2e-5 et 1e-8. La
-2.0.0 calcule de la même façon. La cause probable, non vérifiée, est celle du 1D : la factorisation de la pénalité
+2.0.0 donne exactement les mêmes écarts (mesuré) : le défaut est hérité. La cause probable, non vérifiée, est celle du 1D : la factorisation de la pénalité
 restreinte aux cellules nouvelles, dont le conditionnement croît avec leur nombre. Le remède du 1D ne se transpose
 pas tel quel : en 2D, les cellules nouvelles d'une même ligne se pénalisent entre elles, et l'extrapolation n'est
 plus un prolongement colonne par colonne. Il faudrait donc instruire une méthode, puis la mesurer comme le 1D.

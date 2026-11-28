@@ -342,7 +342,7 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   lambda_P <- list(object$lambda[[1]] * P[[1]], object$lambda[[2]] * P[[2]])
   P_pred <- combine_P_compact(lambda_P)
   # far from the observations the penalty of the new cells alone is no longer positive definite in double
-  # precision: same classed error as the 1D extrapolation, not the raw LAPACK one
+  # precision: a classed error, not the raw LAPACK one
   R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_or_singular(what = "extrapolation")
 
   y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit)
