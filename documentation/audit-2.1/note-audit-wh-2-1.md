@@ -67,7 +67,7 @@ L'audit avait relevé que l'écart-type des positions extrapolées loin des donn
 demandé le 28 novembre un calcul exact (« Pour le point 8 je pense que l'on veut un calcul exact »). Une résolution
 dense par QR du problème, prise pour référence, a montré que le défaut était plus large : `predict()` résolvait le
 système pénalisé étendu aux positions nouvelles, dont le conditionnement croît avec leur nombre, et `vcov()` comme
-la 2.0.0 reposaient sur le même calcul. À $q = 3$, paramètre de lissage sélectionné, 1 000 positions au-delà de
+la 2.0.0 reposaient sur le même calcul. À $q = 3$, paramètre de lissage sélectionné, 1 000 positions au-delà de
 `portfolio_mort`, les **valeurs** extrapolées elles-mêmes étaient fausses de 1 à 2,4 fois leur taille, leurs
 écarts-types de 68 %, et les valeurs rendues sur les positions observées s'écartaient de l'ajustement de 5e-4.
 
@@ -91,7 +91,7 @@ qui se cumule vers le haut : $x_{t+1} = U x_t + \mathbf{1}\,\varepsilon$, avec $
 
 Aucun système n'est plus résolu sur les positions nouvelles : le coût est linéaire en leur nombre,
 $O((n + m)\,q^2)$, en stockage bande. Le refus d'une extrapolation 1D « trop lointaine pour la double précision »
-n'a plus d'objet et disparaît : `dev` refusait encore 50 000 positions à $q = 2$.
+n'a plus d'objet et disparaît : `dev` refusait encore 50 000 positions à $q = 2$.
 
 **Les mesures**, contre deux QR denses du problème augmenté (celle de LINPACK et celle, pivotée, de LAPACK), écart
 relatif maximal sur les positions extrapolées, R 4.6.2 de production. Après correction, chaque écart est de l'ordre
@@ -99,13 +99,13 @@ de celui des deux QR entre elles : c'est le bruit de la référence.
 
 | Cas (`portfolio_mort`) | 2.0.0 | `dev` avant | `dev` après | écart des deux QR entre elles |
 |---|--:|--:|--:|--:|
-| $q = 3$, λ sélectionné, 1 000 positions à gauche : valeurs | 1,0 | 0,98 | 1,8e-10 | 9,6e-11 |
+| $q = 3$, λ sélectionné, 1 000 positions à gauche : valeurs | 1,0 | 0,98 | 1,8e-10 | 9,6e-11 |
 | même cas, écarts-types | 0,68 | 0,65 | 6,3e-10 | 6,5e-10 |
-| $q = 3$, λ sélectionné, 1 000 positions à droite : valeurs | 2,3 | 2,2 | 9,1e-9 | 7,7e-9 |
+| $q = 3$, λ sélectionné, 1 000 positions à droite : valeurs | 2,3 | 2,2 | 9,1e-9 | 7,7e-9 |
 | même cas, écarts-types | 0,67 | 0,65 | 1,1e-9 | 1,1e-9 |
-| $q = 2$, λ sélectionné, 2 000 positions à droite : valeurs / écarts-types | 2,3e-3 / 2,6e-4 | 2,2e-3 / 2,5e-4 | 5,5e-11 / 6,7e-12 | 2,7e-11 / 5,9e-12 |
-| `vcov()`, régression, $q = 3$, 1 000 positions de chaque côté (écart maximal rapporté au plus grand terme) | 3,3 | 3,3 | 2,0e-9 | — |
-| `predict()`, $q = 3$, 50 000 positions | 10,5 s | 0,06 s | 0,06 s | — |
+| $q = 2$, λ sélectionné, 2 000 positions à droite : valeurs / écarts-types | 2,3e-3 / 2,6e-4 | 2,2e-3 / 2,5e-4 | 5,5e-11 / 6,7e-12 | 2,7e-11 / 5,9e-12 |
+| `vcov()`, régression, $q = 3$, 1 000 positions de chaque côté (écart maximal rapporté au plus grand terme) | 3,3 | 3,3 | 2,0e-9 | — |
+| `predict()`, $q = 3$, 50 000 positions | 10,5 s | 0,06 s | 0,06 s | — |
 
 À $\lambda = 10^3$ fixé, $q = 2$, les valeurs extrapolées s'écartent de la QR de 1,4e-8 : ce n'est pas un défaut
 de calcul. Le PIRLS rend une estimation qui diffère de 9e-10 de la solution exacte de son dernier système, que la
