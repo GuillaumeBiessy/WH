@@ -1,6 +1,6 @@
 ---
 title: "Audit de WH 2.1 contre la 2.0.0 du CRAN"
-subtitle: "L'échec sous R-devel qui bloquait la soumission est corrigé dans le code, un bug de predict hérité de la 2.0.0 aussi. La relecture du code R et C++ ne trouve rien de bloquant. Restent une lenteur de predict en extrapolation lointaine, à corriger avant la soumission, et deux choix à confirmer."
+subtitle: "Tous les défauts relevés par l'audit sont corrigés, sauf deux dont la correction t'attend : le refus d'un système singulier selon la place des poids nuls, et la précision de l'écart-type d'une extrapolation 1D très lointaine. La suite passe sous R-devel et sous la LAPACK de référence."
 surtitre: "WH — note technique"
 date: "28 novembre 2026"
 pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
@@ -11,18 +11,19 @@ pied: "WH 2.0.0.9000 — branche dev — novembre 2026"
 La version de développement (`dev`) peut-elle être soumise au CRAN à la place de la 2.0.0 (`master`) ? L'audit a
 relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN
 contrôle, et reproduit chaque constat de la relecture sur les deux versions installées
-(`dev/audit/repro_audit.R`).
+(`dev/audit/repro_audit.R`). Tu as ensuite demandé, le 28 novembre : « On corrige tous les défauts restants. »
 
 ## La réponse
 
-Rien de bloquant ne reste dans le code. Quatre choses séparent encore `dev` de la soumission :
+Rien de bloquant ne reste dans le code. Cinq choses séparent encore `dev` de la soumission :
 
-1. la lenteur de `predict()` en extrapolation lointaine (section « Ce qui reste à corriger ») : elle se
-   corrige sans arbitrage, mais attendre cette correction pour soumettre est ton choix ;
-2. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
+1. tes deux décisions de la section « Ce qui reste à décider » : chaque correction est mesurée, et prête sur sa
+   branche pour la seconde ;
+2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (même section) ;
+3. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
    NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
-3. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
-4. ta validation de la promotion de `dev` vers `master`.
+4. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
+5. ta validation de la promotion de `dev` vers `master`.
 
 ## Ce que l'audit a corrigé
 
@@ -33,7 +34,7 @@ la matrice ajustée `y_hat` portait des noms sur ses dimensions (`names(dim())` 
 bloc extrait de la prédiction, et le test compare cet attribut. Les valeurs étaient égales.
 
 Ces noms viennent des données : `portfolio_LTC$d` a un `dim` nommé. La sélection des paramètres de lissage en 2D
-transpose la table, puis la remet dans son sens. Sous R 4.6.2, `t()` efface les noms de `dim()` ; sous R-devel
+transpose la table, puis la remet dans son sens. Sous R 4.6.2, `t()` efface les noms de `dim()`. Sous R-devel
 (`r90926`), `t()` les permute et les garde, comme `aperm()` l'a toujours fait. Un ajustement à paramètres
 fixés, qui ne transpose rien, les gardait sous toutes les versions.
 
@@ -45,19 +46,13 @@ fixés, qui ne transpose rien, les gardait sous toutes les versions.
 | `predict()` | sans noms | sans noms |
 
 La sortie dépendait donc du chemin de calcul autant que de la version de R : le défaut était dans le code, pas dans
-le test. La NEWS de R-devel n'annonce pas ce changement de `t()` (cherché : `t()`, `aperm`, `names(dim`) ; il est
-mesuré sur les deux versions.
+le test. La NEWS de R-devel n'annonce pas ce changement de `t()` (termes cherchés : `t()`, `aperm`, `names(dim`) ;
+il a été mesuré sur les deux versions.
 
 Correction : les matrices rendues par un ajustement 2D ne portent plus de noms sur `dim()`, quel que soit le chemin ;
-les noms de lignes et de colonnes sont inchangés. Un bloc de `test-bugs.R` vérifie que les quatre chemins rendent les
-mêmes attributs.
-
-::: question
-Les matrices de sortie perdent les noms de `dim()` dans tous les cas, plutôt que de les porter dans tous les cas. Ce
-sens est celui de `predict()` et de l'ajustement par défaut de la 2.0.0 ; il change la sortie d'un ajustement à
-paramètres fixés sur des données à `dim` nommé. C'est un choix de la session : une ligne de ta part suffit s'il te
-convient, et l'autre sens se pose en une ligne de code.
-:::
+les noms de lignes et de colonnes sont inchangés, et c'est d'eux que `predict()` lit les positions. Tu as validé ce
+sens le 28 novembre (« Oui, sans noms »). Un bloc de `test-bugs.R` vérifie que les quatre chemins rendent les mêmes
+attributs.
 
 ### Un bug de predict hérité de la 2.0.0
 
@@ -66,16 +61,52 @@ grille de prédiction ont la même taille, c'est-à-dire quand $(q_1 + 1)\,n_1 =
 `portfolio_LTC` prédit sur une grille de 30 âges par 30 durées, avec le même ordre $q$ dans les deux dimensions.
 `mapply()` fusionnait alors les deux matrices en une seule. Reproduit sur la 2.0.0 comme sur `dev`, corrigé et testé.
 
+### predict() en 2D, quand l'extrapolation dépasse largement la table
+
+La variance d'extrapolation 2D bouclait sur les cellules nouvelles, là où la 2.0.0 bouclait sur les cellules
+observées : sur une grille sept fois plus grande que la table, `predict()` était deux fois plus lent qu'en 2.0.0.
+Elle boucle maintenant sur le plus petit des deux ensembles, toujours en stockage bande, avec des vecteurs de la
+taille de la grille seulement. Mesure : trois répétitions dans le même job, R 4.6.2 de production, machine chargée,
+médiane de six appels.
+
+| `predict()` sur `portfolio_LTC` (30 × 15) | 2.0.0 | `dev` avant | `dev` après |
+|---|--:|--:|--:|
+| étendue à 80 × 40 (2 750 cellules nouvelles, 450 observées) | 2,6 s | 5,2 s | 2,1 s |
+
+Le second régime, une table de 100 × 40 étendue à 110 × 45, garde le même code : de 16 à 19 s en 2.0.0, de 1,9 à
+4,7 s sur `dev`, avant comme après. Les écarts-types prédits ne bougent qu'à l'arrondi (7e-14 au plus), et
+`output_to_df()` rend les mêmes tableaux.
+
+### Des arrêts bruts remplacés par des messages explicites
+
+| Cas | Avant | Maintenant |
+|---|---|---|
+| Sélection 2D sur une table presque vide (79 % de poids nuls et plus) | erreur brute d'`uniroot` (aussi en 2.0.0) | la sélection démarre ; aucune cellule observée : message explicite |
+| Système singulier aux valeurs de départ de la sélection 2D (poids sur une seule ligne) | erreur brute d'`optim` | message de WH |
+| Extrapolation 2D trop lointaine pour la double précision | erreur brute de LAPACK | même message qu'en 1D |
+| Poids de l'ajustement itératif qui débordent (départ ou expositions hors d'échelle) | « valeur manquante là où TRUE / FALSE est requis », y compris pendant une sélection | message explicite |
+| Second membre de mauvaise longueur dans la résolution bande (interne) | écriture sans contrôle | refus |
+
+### Le PIRLS qui ne trouve plus de pas qui améliore
+
+Quand aucune division du pas ne fait baisser la déviance pénalisée, l'ajustement itératif revenait à son
+estimation précédente, le disait sous `verbose` seulement, et se déclarait convergé. Il s'arrête désormais là, se
+déclare non convergé et avertit quel que soit `verbose`, conformément à ta décision du 26 octobre sur les
+avertissements de convergence, **sauf** quand le pas refusé est lui-même à l'arrondi (voir « Ce qui reste à
+décider »).
+
 ### Le reste
 
 - Code que rien ne pouvait atteindre, hérité de la 2.0.0, retiré : `get_omega_pos`, une branche 1D dans le départ de
-  la sélection 2D, un avertissement placé après une boucle qui ne sort que sur un succès.
+  la sélection 2D, un avertissement placé après une boucle qui ne sort que sur un succès, et les colonnes `d` et `ec`
+  qu'`output_to_df()` calculait sans les rendre.
 - Les tableaux à une dimension, tels que les rendent `tapply()` ou `table()`, sont acceptés comme des vecteurs : la
   2.0.0 les refusait, `dev` les acceptait sans que la NEWS le dise. C'est maintenant annoncé et testé.
 - Une faute de frappe dans l'avertissement des ordres $q > 3$ (« recommanded »).
-- Tests ajoutés : l'affichage de `verbose = 1` et `2`, qui est le réglage par défaut et que rien n'exerçait à
-  paramètres fixés ; un tableau de 30 cas qui atteint chaque message de refus de `WH()`, de `predict()` et
-  d'`output_to_df()`. Le contrôle des exports roxygen ne casse plus sur une copie installée.
+- Tests ajoutés : chaque correction ci-dessus, avec son test rouge sur l'état d'avant ; `predict()` 2D sur des
+  données sans noms ; l'affichage de `verbose = 1` et `2` ; un tableau de 30 cas qui atteint chaque message de refus
+  de `WH()`, de `predict()` et d'`output_to_df()`. Le contrôle des exports roxygen ne casse plus sur une copie
+  installée.
 
 ## Ce que la relecture a validé
 
@@ -94,78 +125,111 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS) | 453 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence | 448 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence | 448 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2 de production | 448 attentes, 0 problème |
-| valgrind (R-hub, exécution `46154578957`) | pas de verdict : toujours en cours à la clôture de l'audit |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS) | 502 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence | 502 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence | 502 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2 de production | 502 attentes, 0 problème |
+| valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
-La suite comptait 339 attentes à l'ouverture de l'audit (chiffre de la note des tests) ; les cinq dernières, sur les tableaux à une dimension, ont été ajoutées après les trois passes sur copie installée et ne sont vertes qu'au gate. Le script
-`dev/test_installed.R` rejoue la suite sur une copie installée sous n'importe quel R ; il affiche la taille de
-`Rlapack.dll`, qui distingue la LAPACK de référence (3 Mo) de celle d'OpenBLAS (51 Mo) que charge le R de production.
+La suite comptait 339 attentes à l'ouverture de l'audit. Le script `dev/test_installed.R` rejoue la suite sur une
+copie installée sous n'importe quel R ; il affiche la taille de `Rlapack.dll`, qui distingue la LAPACK de référence
+(3 Mo) de celle d'OpenBLAS (51 Mo) que charge le R de production. Sorties dans `dev/audit/resultats/`.
 
 Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n'ont
 pas été rejoués sur le code corrigé.
 
-## Ce qui reste à corriger
-
-::: {.ecart titre="predict() en 2D est plus lent qu'en 2.0.0 quand l'extrapolation dépasse largement la table"}
-`portfolio_LTC` (30 × 15) prédit sur une grille de 80 × 40 : **3,7 s sur `dev` contre 1,65 s en 2.0.0**, même R, même
-job, deux passes de `dev` à 3,68 et 3,70 s. La variance d'extrapolation boucle maintenant sur les cellules
-nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s
-à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont
-les moins nombreuses. Piste [non mesurée]{.pastille .hyp} : boucler sur le plus petit des deux ensembles, toujours sans matrice
-dense $p \times m$, que ton exigence de mémoire du 26 octobre interdit. La correction demande sa propre
-session, avec sa mesure et son test. Un seul régime est mesuré ici, une grille sept fois plus grande que la
-table.
-:::
-
 ## Constats laissés en l'état
 
-Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de la seule lecture du code.
-
-| Constat | Mesure | Proposition |
+| Constat | Mesure | Sort |
 |---|---|---|
-| Le refus d'un système singulier dépend de la place des poids nuls | 1D, 300 points, $q = 3$, 200 poids nuls : refusé s'ils sont à la fin, accepté s'ils sont au début ; 100 ou 150 poids nuls passent dans les deux sens. La 2.0.0 acceptait les deux, avec un écart relatif de 8e-5 entre les deux sens | laisser : le cas refusé est celui que la NEWS annonce, et le refus est du côté prudent |
-| Départ de la sélection 2D sur une table presque vide | 85 % de poids nuls : arrêt sur une erreur brute de `uniroot`, sur les deux versions | laisser, ou un message explicite au prochain cycle |
-| Écart-type d'une extrapolation 1D très lointaine | positions −1000 à 1100, $q = 3$ : écart relatif de 1,1e-5 avec `vcov()` (7e-11 en 2.0.0), aucun `NaN` | laisser : hors de tout usage |
-| Sélection 2D sur une table dont les derniers âges ont un poids nul | 5, 10 et 14 âges : `dev` ajuste, la 2.0.0 échouait au départ de l'optimiseur | rien : le risque d'un refus après une sélection réussie ne s'est pas reproduit |
-| Un PIRLS revenu à son estimation de départ se déclare convergé | [non reproduit]{.pastille .hyp} : lu dans le code, aucun cas construit qui épuise les divisions du pas | question posée plus bas |
-| En 2D, une extrapolation numériquement singulière rendrait l'erreur brute de LAPACK, là où le 1D rend un message explicite | [non reproduit]{.pastille .hyp} | laisser tant qu'aucun cas ne l'atteint |
-| Le test des pivots ne traite pas un poids infini | [non reproduit]{.pastille .hyp} | laisser |
-| `backsolve_compact_cpp` ne vérifie pas la longueur de son second membre | [non reproduit]{.pastille .hyp} : tous les appels internes passent la bonne longueur, aucune entrée utilisateur ne l'atteint | une garde au prochain cycle |
+| Sélection 2D sur une table dont les derniers âges ont un poids nul | 5, 10 et 14 âges : `dev` ajuste, la 2.0.0 échouait au départ de l'optimiseur | rien à corriger |
 | L'objet rendu par `predict()` porte deux composantes internes de plus (`ind_keep`, `n_tot_pred`) | lu dans le code | rien : composantes non documentées |
-
-Les colonnes `d` et `ec` qu'`output_to_df()` calcule sans les rendre restent en place, comme la note de la 2.1 l'a
-déjà consigné.
 
 ## Le sort des gestes proposés par la note des tests
 
 | Geste | Sort |
 |---|---|
 | 0. Faire passer `test-bugs.R:123` sous R-devel | fait, dans le code |
-| 1. Retirer le code mort | fait, sauf les colonnes `d` et `ec` d'`output_to_df()` |
-| 2. Le retour du PIRLS à l'estimation de départ est-il un avertissement de convergence ? | question posée ci-dessous |
+| 1. Retirer le code mort | fait, colonnes `d` et `ec` d'`output_to_df()` comprises |
+| 2. Le retour du PIRLS à l'estimation de départ est-il un avertissement de convergence ? | oui, sauf à l'arrondi |
 | 3. Tester l'affichage de `verbose` | fait |
 | 4. Tester les messages de refus | fait |
-| 5. Garde du contrôle des exports roxygen | fait dans WH : sur une copie installée, l'ancienne garde laissait passer le contrôle, la nouvelle le saute ; la même copie du test vit dans six autres dépôts, à corriger chacun dans le sien |
-| 6. Tourner sous une LAPACK de référence | `dev/test_installed.R` le fait sur une copie installée ; il se lance à la main avant un atterrissage qui touche l'algèbre, le gate du dépôt ne l'appelle pas |
+| 5. Garde du contrôle des exports roxygen | fait dans WH ; la même copie du test vit dans d'autres dépôts, corrigée dans chacun |
+| 6. Tourner sous une LAPACK de référence | fait par `dev/test_installed.R`, à lancer à la main avant un atterrissage qui touche l'algèbre : le gate du dépôt ne l'appelle pas |
 
 ## Ce qui reste à décider
 
-::: question
-Le refus d'un système singulier qui dépend de la place des poids nuls : le laisser tel quel, comme proposé, ou le
-rendre symétrique avant la soumission ? Le rendre symétrique rouvre la calibration du seuil que tu as validée le
-28 novembre (« Oui, les deux »).
-:::
+### Le refus d'un système singulier selon la place des poids nuls
+
+WH refuse un lissage quand le calcul devient trop imprécis, en lisant les pivots de la factorisation de Cholesky
+(seuil $10^3\,p\,\varepsilon$, validé par toi le 28 novembre). Ce test dépend de l'ordre des données : 1D, 300
+points, $q = 3$, $\lambda = 10^3$, 200 poids nuls sont refusés à la fin de la série et acceptés au début, alors que
+l'erreur réelle, mesurée contre une résolution dense par QR, est la même dans les deux sens (3e-7 et 8e-7 sur les
+lignes observées).
+
+Deux règles ne dépendent plus de l'ordre. Elles lisent, pour chaque ligne $k$, le pivot qu'elle aurait si elle était
+éliminée la dernière, $1 / (A_{kk}\,\Sigma_{kk})$, tiré de l'inverse sélective ; le seuil est inchangé.
+
+- **(a)** sur les seules lignes à poids positif, avec un contrôle que les cellules pondérées suffisent à déterminer
+  la tendance polynomiale. Une borne gratuite, $\min_k w_k / A_{kk}$, évite le calcul dans presque tous les cas :
+  elle ne passe sous le seuil que sur 5 des 1 590 systèmes des 34 ajustements de référence.
+- **(b)** sur toutes les lignes. Elle paie une inverse sélective à chaque résolution dès qu'un poids est nul : en
+  1D, 0,2 à 0,6 fois le coût de la factorisation ; en 2D, 8 fois (15 × 30) à 34 fois (60 × 100). Une sélection 2D
+  sur une table à cellules vides en serait plusieurs fois plus lente.
+
+| Cas (1D, $q = 3$, $\lambda = 10^3$ sauf mention) | Aujourd'hui | (a) | (b) |
+|---|---|---|---|
+| 150 poids nuls, en tête ou en fin | accepté | accepté | **refusé** |
+| 200 ou 400 poids nuls en fin | refusé | **accepté** | refusé |
+| 200 ou 400 poids nuls en tête | accepté | accepté | **refusé** |
+| Poids minuscules (× 1e-13, × 1e-15) en tête de série (erreur jusqu'à 6e-4) | accepté | **refusé** | **refusé** |
+| Les mêmes en fin de série | refusé | refusé | refusé |
+| Poids unité, $\lambda$ fixé à $10^{12}$ (erreur 2 à 3e-4) | accepté | **refusé** | **refusé** |
+| 34 ajustements de référence | acceptés | acceptés | acceptés |
+
+La règle (a) refuse donc plus tôt un très grand $\lambda$ fixé : à poids unité, dès $\lambda \approx 2 \cdot 10^{11}$
+au lieu de $10^{13}$. Mesures : `dev/pivot-tol/regle_symetrique.R` et `dev/pivot-tol/cout_inverse.R`, sorties dans
+`dev/pivot-tol/resultats/`.
 
 ::: question
-Quand le PIRLS ne trouve aucun pas qui améliore la déviance pénalisée, il revient à son estimation précédente,
-le dit par un message sous `verbose` seulement, et l'ajustement se déclare convergé. Ta décision du 26 octobre
-veut les avertissements de convergence émis quel que soit `verbose`. En faire un avertissement toujours émis, avec
-`converged = FALSE`, ou le laisser tel quel ? Proposition : le laisser pour la 2.1, faute d'un cas qui le
-déclenche.
+Le refus d'un système singulier : la règle (a), recommandée, la règle (b), ou la règle actuelle, qui dépend de la
+place des poids nuls ?
 :::
 
-La question sur les noms de `dim()` est posée plus haut. La correction de la lenteur de `predict()` ne demande pas
-d'arbitrage : c'est une régression contre la version publiée.
+### L'écart-type d'une extrapolation 1D très lointaine
+
+Depuis le calcul accéléré de la diagonale de variance (inverse sélective de Takahashi), l'écart-type des positions
+extrapolées loin des données perd en précision le long de la suite de poids nuls. Sur `portfolio_mort`, $q = 3$,
+$\lambda = 10^3$, 1 050 positions extrapolées vers la gauche, l'écart relatif à `vcov()` vaut 1,3e-6 (7e-11 en
+2.0.0). Au-delà, `predict()` refuse désormais l'extrapolation comme trop lointaine pour la double précision.
+
+Le calcul exact de ces seules lignes, $\Sigma_{ii} = \lVert R^{-\top} e_i \rVert^2$ par substitution avant, rend
+2,7e-10 et garde le stockage bande, avec une mémoire en $O(q)$ par ligne. Son temps est quadratique en la longueur
+extrapolée : doubler celle-ci le multiplie par quatre.
+
+| Extrapolation | `predict()` aujourd'hui | Surcoût du calcul exact | Écart actuel à `vcov()` |
+|---|--:|--:|--:|
+| $q = 3$, 550 positions | 0,5 ms | 1,7 ms | 9e-8 |
+| $q = 3$, 1 050 positions (le plus loin accepté) | 0,7 ms | 10 ms | 1,3e-6 |
+| $q = 2$, 2 050 positions | 4 ms | 56 ms | 1e-9 |
+| $q = 2$, 8 050 positions | 8 ms | 0,9 s | 8e-8 |
+
+Mesures : `dev/audit/point8_lignes.R`. La correction est prête et testée (test rouge avant, vert après, 503 attentes
+vertes) sur la branche `claude/wh21-point8`, qui n'atterrit qu'avec ton accord.
+
+::: question
+L'écart-type d'une extrapolation lointaine : calcul exact des lignes extrapolées (recommandé : précision de la 2.0.0,
+surcoût sous la seconde), ou calcul actuel, avec l'écart documenté ?
+:::
+
+### Deux réglages à confirmer d'une ligne
+
+- **Le PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est à l'arrondi.** Sur les
+  1 229 pas des 34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de
+  1e-16 à 1e-14 en relatif : des pas à l'arrondi autour de l'optimum. Un avertissement sur chaque retour aurait sonné
+  à tort sur ces ajustements. La règle retenue : convergé si la hausse refusée est sous la tolérance de convergence,
+  non convergé avec avertissement sinon.
+- **Le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées.** Moyenner sur
+  les seules cellules observées déplaçait le départ de toutes les sélections 2D à cellules vides, et donc leurs
+  paramètres sélectionnés (écarts de 0,006 à 0,026 degré de liberté sur les ajustements de référence). Le plafond
+  laisse le départ de la 2.0.0 inchangé dès que 40 % des cellules sont observées.

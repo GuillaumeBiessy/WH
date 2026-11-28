@@ -211,12 +211,13 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">L'échec sous R-devel qui bloquait la soumission est corrigé dans le code, un bug de predict hérité de la 2.0.0 aussi. La relecture du code R et C++ ne trouve rien de bloquant. Restent une lenteur de predict en extrapolation lointaine, à corriger avant la soumission, et deux choix à confirmer.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#ce-qui-reste-à-corriger">Ce qui reste à corriger</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
-<p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>).</p>
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>Audit de WH 2.1 contre la 2.0.0 du CRAN</h1></div><p class="lede">Tous les défauts relevés par l'audit sont corrigés, sauf deux dont la correction t'attend : le refus d'un système singulier selon la place des poids nuls, et la précision de l'écart-type d'une extrapolation 1D très lointaine. La suite passe sous R-devel et sous la LAPACK de référence.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#la-réponse">La réponse</a></li><li><a href="#ce-que-laudit-a-corrigé">Ce que l’audit a corrigé</a></li><li><a href="#ce-que-la-relecture-a-validé">Ce que la relecture a validé</a></li><li><a href="#les-contrôles">Les contrôles</a></li><li><a href="#constats-laissés-en-létat">Constats laissés en l’état</a></li><li><a href="#le-sort-des-gestes-proposés-par-la-note-des-tests">Le sort des gestes proposés par la note des tests</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+<p>La version de développement (<code>dev</code>) peut-elle être soumise au CRAN à la place de la 2.0.0 (<code>master</code>) ? L’audit a relu tout le code R et C++ modifié depuis la 2.0.0, rejoué la suite de tests sous les versions de R que le CRAN contrôle, et reproduit chaque constat de la relecture sur les deux versions installées (<code>dev/audit/repro_audit.R</code>). Tu as ensuite demandé, le 28 novembre : « On corrige tous les défauts restants. »</p>
 <h2 id="la-réponse"><span class="num">2</span>La réponse</h2>
-<p>Rien de bloquant ne reste dans le code. Quatre choses séparent encore <code>dev</code> de la soumission :</p>
+<p>Rien de bloquant ne reste dans le code. Cinq choses séparent encore <code>dev</code> de la soumission :</p>
 <ol type="1">
-<li>la lenteur de <code>predict()</code> en extrapolation lointaine (section « Ce qui reste à corriger ») : elle se corrige sans arbitrage, mais attendre cette correction pour soumettre est ton choix ;</li>
+<li>tes deux décisions de la section « Ce qui reste à décider » : chaque correction est mesurée, et prête sur sa branche pour la seconde ;</li>
+<li>deux choix de réglage faits pendant les corrections, à confirmer d’une ligne (même section) ;</li>
 <li>préparer l’archive : le numéro de version dans <code>DESCRIPTION</code> (aujourd’hui <code>2.0.0.9000</code>), le titre de la NEWS (« development version ») et <code>cran-comments.md</code>, qui porte encore le texte de la 2.0.0 ;</li>
 <li>rejouer les contrôles du CRAN sur cette archive finale, par <code>/cran-tests</code> que tu tapes toi-même ;</li>
 <li>ta validation de la promotion de <code>dev</code> vers <code>master</code>.</li>
@@ -224,7 +225,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <h2 id="ce-que-laudit-a-corrigé"><span class="num">3</span>Ce que l’audit a corrigé</h2>
 <h3 id="léchec-sous-r-devel">L’échec sous R-devel</h3>
 <p>Sur <code>dev</code>, <code>test-bugs.R:123</code> échouait sous toutes les configurations R-devel du banc et sur 7 plates-formes R-hub : la matrice ajustée <code>y_hat</code> portait des noms sur ses dimensions (<code>names(dim())</code> valant <code>age</code>, <code>duration</code>), absents du bloc extrait de la prédiction, et le test compare cet attribut. Les valeurs étaient égales.</p>
-<p>Ces noms viennent des données : <code>portfolio_LTC$d</code> a un <code>dim</code> nommé. La sélection des paramètres de lissage en 2D transpose la table, puis la remet dans son sens. Sous R 4.6.2, <code>t()</code> efface les noms de <code>dim()</code> ; sous R-devel (<code>r90926</code>), <code>t()</code> les permute et les garde, comme <code>aperm()</code> l’a toujours fait. Un ajustement à paramètres fixés, qui ne transpose rien, les gardait sous toutes les versions.</p>
+<p>Ces noms viennent des données : <code>portfolio_LTC$d</code> a un <code>dim</code> nommé. La sélection des paramètres de lissage en 2D transpose la table, puis la remet dans son sens. Sous R 4.6.2, <code>t()</code> efface les noms de <code>dim()</code>. Sous R-devel (<code>r90926</code>), <code>t()</code> les permute et les garde, comme <code>aperm()</code> l’a toujours fait. Un ajustement à paramètres fixés, qui ne transpose rien, les gardait sous toutes les versions.</p>
 <div class="scroll"><table>
 
 <thead>
@@ -257,9 +258,8 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 </tr>
 </tbody>
 </table></div>
-<p>La sortie dépendait donc du chemin de calcul autant que de la version de R : le défaut était dans le code, pas dans le test. La NEWS de R-devel n’annonce pas ce changement de <code>t()</code> (cherché : <code>t()</code>, <code>aperm</code>, <code>names(dim</code>) ; il est mesuré sur les deux versions.</p>
-<p>Correction : les matrices rendues par un ajustement 2D ne portent plus de noms sur <code>dim()</code>, quel que soit le chemin ; les noms de lignes et de colonnes sont inchangés. Un bloc de <code>test-bugs.R</code> vérifie que les quatre chemins rendent les mêmes attributs.</p>
-<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Les matrices de sortie perdent les noms de <code>dim()</code> dans tous les cas, plutôt que de les porter dans tous les cas. Ce sens est celui de <code>predict()</code> et de l’ajustement par défaut de la 2.0.0 ; il change la sortie d’un ajustement à paramètres fixés sur des données à <code>dim</code> nommé. C’est un choix de la session : une ligne de ta part suffit s’il te convient, et l’autre sens se pose en une ligne de code.</p></div></div>
+<p>La sortie dépendait donc du chemin de calcul autant que de la version de R : le défaut était dans le code, pas dans le test. La NEWS de R-devel n’annonce pas ce changement de <code>t()</code> (termes cherchés : <code>t()</code>, <code>aperm</code>, <code>names(dim</code>) ; il a été mesuré sur les deux versions.</p>
+<p>Correction : les matrices rendues par un ajustement 2D ne portent plus de noms sur <code>dim()</code>, quel que soit le chemin ; les noms de lignes et de colonnes sont inchangés, et c’est d’eux que <code>predict()</code> lit les positions. Tu as validé ce sens le 28 novembre (« Oui, sans noms »). Un bloc de <code>test-bugs.R</code> vérifie que les quatre chemins rendent les mêmes attributs.</p>
 <h3 id="un-bug-de-predict-hérité-de-la-2.0.0">Un bug de predict hérité de la 2.0.0</h3>
 <p><code>predict()</code> sur un ajustement 2D s’arrêtait sur « indice hors limites » quand les deux matrices de pénalité de la grille de prédiction ont la même taille, c’est-à-dire quand <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="181.6" height="19.9" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 136.17 14.94" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
@@ -615,9 +615,71 @@ z
   </g>
  </g>
 </svg></span> dans les deux dimensions. <code>mapply()</code> fusionnait alors les deux matrices en une seule. Reproduit sur la 2.0.0 comme sur <code>dev</code>, corrigé et testé.</p>
+<h3 id="predict-en-2d-quand-lextrapolation-dépasse-largement-la-table">predict() en 2D, quand l’extrapolation dépasse largement la table</h3>
+<p>La variance d’extrapolation 2D bouclait sur les cellules nouvelles, là où la 2.0.0 bouclait sur les cellules observées : sur une grille sept fois plus grande que la table, <code>predict()</code> était deux fois plus lent qu’en 2.0.0. Elle boucle maintenant sur le plus petit des deux ensembles, toujours en stockage bande, avec des vecteurs de la taille de la grille seulement. Mesure : trois répétitions dans le même job, R 4.6.2 de production, machine chargée, médiane de six appels.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th><code>predict()</code> sur <code>portfolio_LTC</code> (30 × 15)</th>
+<th class="n">2.0.0</th>
+<th class="n"><code>dev</code> avant</th>
+<th class="n"><code>dev</code> après</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>étendue à 80 × 40 (2 750 cellules nouvelles, 450 observées)</td>
+<td class="n">2,6 s</td>
+<td class="n">5,2 s</td>
+<td class="n">2,1 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le second régime, une table de 100 × 40 étendue à 110 × 45, garde le même code : de 16 à 19 s en 2.0.0, de 1,9 à 4,7 s sur <code>dev</code>, avant comme après. Les écarts-types prédits ne bougent qu’à l’arrondi (7e-14 au plus), et <code>output_to_df()</code> rend les mêmes tableaux.</p>
+<h3 id="des-arrêts-bruts-remplacés-par-des-messages-explicites">Des arrêts bruts remplacés par des messages explicites</h3>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:45.38%"><col style="--w:30.05%"><col style="--w:24.57%"></colgroup>
+
+<thead>
+<tr>
+<th>Cas</th>
+<th>Avant</th>
+<th>Maintenant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sélection 2D sur une table presque vide (79 % de poids nuls et plus)</td>
+<td>erreur brute d’<code>uniroot</code> (aussi en 2.0.0)</td>
+<td>la sélection démarre ; aucune cellule observée : message explicite</td>
+</tr>
+<tr>
+<td>Système singulier aux valeurs de départ de la sélection 2D (poids sur une seule ligne)</td>
+<td>erreur brute d’<code>optim</code></td>
+<td>message de WH</td>
+</tr>
+<tr>
+<td>Extrapolation 2D trop lointaine pour la double précision</td>
+<td>erreur brute de LAPACK</td>
+<td>même message qu’en 1D</td>
+</tr>
+<tr>
+<td>Poids de l’ajustement itératif qui débordent (départ ou expositions hors d’échelle)</td>
+<td>« valeur manquante là où TRUE / FALSE est requis », y compris pendant une sélection</td>
+<td>message explicite</td>
+</tr>
+<tr>
+<td>Second membre de mauvaise longueur dans la résolution bande (interne)</td>
+<td>écriture sans contrôle</td>
+<td>refus</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="le-pirls-qui-ne-trouve-plus-de-pas-qui-améliore">Le PIRLS qui ne trouve plus de pas qui améliore</h3>
+<p>Quand aucune division du pas ne fait baisser la déviance pénalisée, l’ajustement itératif revenait à son estimation précédente, le disait sous <code>verbose</code> seulement, et se déclarait convergé. Il s’arrête désormais là, se déclare non convergé et avertit quel que soit <code>verbose</code>, conformément à ta décision du 26 octobre sur les avertissements de convergence, <strong>sauf</strong> quand le pas refusé est lui-même à l’arrondi (voir « Ce qui reste à décider »).</p>
 <h3 id="le-reste">Le reste</h3>
 <ul>
-<li>Code que rien ne pouvait atteindre, hérité de la 2.0.0, retiré : <code>get_omega_pos</code>, une branche 1D dans le départ de la sélection 2D, un avertissement placé après une boucle qui ne sort que sur un succès.</li>
+<li>Code que rien ne pouvait atteindre, hérité de la 2.0.0, retiré : <code>get_omega_pos</code>, une branche 1D dans le départ de la sélection 2D, un avertissement placé après une boucle qui ne sort que sur un succès, et les colonnes <code>d</code> et <code>ec</code> qu’<code>output_to_df()</code> calculait sans les rendre.</li>
 <li>Les tableaux à une dimension, tels que les rendent <code>tapply()</code> ou <code>table()</code>, sont acceptés comme des vecteurs : la 2.0.0 les refusait, <code>dev</code> les acceptait sans que la NEWS le dise. C’est maintenant annoncé et testé.</li>
 <li>Une faute de frappe dans l’avertissement des ordres <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
@@ -761,7 +823,7 @@ z
   </g>
  </g>
 </svg></span> (« recommanded »).</li>
-<li>Tests ajoutés : l’affichage de <code>verbose = 1</code> et <code>2</code>, qui est le réglage par défaut et que rien n’exerçait à paramètres fixés ; un tableau de 30 cas qui atteint chaque message de refus de <code>WH()</code>, de <code>predict()</code> et d’<code>output_to_df()</code>. Le contrôle des exports roxygen ne casse plus sur une copie installée.</li>
+<li>Tests ajoutés : chaque correction ci-dessus, avec son test rouge sur l’état d’avant ; <code>predict()</code> 2D sur des données sans noms ; l’affichage de <code>verbose = 1</code> et <code>2</code> ; un tableau de 30 cas qui atteint chaque message de refus de <code>WH()</code>, de <code>predict()</code> et d’<code>output_to_df()</code>. Le contrôle des exports roxygen ne casse plus sur une copie installée.</li>
 </ul>
 <h2 id="ce-que-la-relecture-a-validé"><span class="num">4</span>Ce que la relecture a validé</h2>
 <p>Un agent a lu de bout en bout le code modifié depuis la 2.0.0, sans l’exécuter ; ses constats ont ensuite été reproduits ici. Lus et trouvés corrects :</p>
@@ -1888,48 +1950,216 @@ z
 <tbody>
 <tr>
 <td>Gate du dépôt (R 4.6.2 de production, OpenBLAS)</td>
-<td>453 attentes, vert</td>
+<td>502 attentes, vert</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R-devel <code>r90926</code>, LAPACK de référence</td>
-<td>448 attentes, 0 problème</td>
+<td>502 attentes, 0 problème</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R 4.6.2, LAPACK de référence</td>
-<td>448 attentes, 0 problème</td>
+<td>502 attentes, 0 problème</td>
 </tr>
 <tr>
 <td>Suite sur copie installée, R 4.6.2 de production</td>
-<td>448 attentes, 0 problème</td>
+<td>502 attentes, 0 problème</td>
 </tr>
 <tr>
-<td>valgrind (R-hub, exécution <code>46154578957</code>)</td>
+<td>valgrind (R-hub, exécution <code>46154578957</code>, sur une version antérieure de <code>dev</code>)</td>
 <td>pas de verdict : toujours en cours à la clôture de l’audit</td>
 </tr>
 </tbody>
 </table></div>
-<p>La suite comptait 339 attentes à l’ouverture de l’audit (chiffre de la note des tests) ; les cinq dernières, sur les tableaux à une dimension, ont été ajoutées après les trois passes sur copie installée et ne sont vertes qu’au gate. Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production.</p>
+<p>La suite comptait 339 attentes à l’ouverture de l’audit. Le script <code>dev/test_installed.R</code> rejoue la suite sur une copie installée sous n’importe quel R ; il affiche la taille de <code>Rlapack.dll</code>, qui distingue la LAPACK de référence (3 Mo) de celle d’OpenBLAS (51 Mo) que charge le R de production. Sorties dans <code>dev/audit/resultats/</code>.</p>
 <p>Ces contrôles ne remplacent pas le banc du CRAN : MKL, OpenBLAS du CRAN, sanitizers et les plates-formes R-hub n’ont pas été rejoués sur le code corrigé.</p>
-<h2 id="ce-qui-reste-à-corriger"><span class="num">6</span>Ce qui reste à corriger</h2>
-<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>predict() en 2D est plus lent qu'en 2.0.0 quand l'extrapolation dépasse largement la table</div><div class="cb"><p><code>portfolio_LTC</code> (30 × 15) prédit sur une grille de 80 × 40 : <strong>3,7 s sur <code>dev</code> contre 1,65 s en 2.0.0</strong>, même R, même job, deux passes de <code>dev</code> à 3,68 et 3,70 s. La variance d’extrapolation boucle maintenant sur les cellules nouvelles (2 750 ici) là où la 2.0.0 bouclait sur les cellules observées (450). Le gain annoncé par la NEWS, de 20 s à moins de 3 s, vaut pour une grande table peu étendue (100 × 40 portée à 110 × 45), où les cellules nouvelles sont les moins nombreuses. Piste <span class="pastille hyp">non mesurée</span> : boucler sur le plus petit des deux ensembles, toujours sans matrice dense <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="47.1" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 35.325 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<h2 id="constats-laissés-en-létat"><span class="num">6</span>Constats laissés en l’état</h2>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:53.03%"><col style="--w:25.80%"><col style="--w:21.18%"></colgroup>
+
+<thead>
+<tr>
+<th>Constat</th>
+<th>Mesure</th>
+<th>Sort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sélection 2D sur une table dont les derniers âges ont un poids nul</td>
+<td>5, 10 et 14 âges : <code>dev</code> ajuste, la 2.0.0 échouait au départ de l’optimiseur</td>
+<td>rien à corriger</td>
+</tr>
+<tr>
+<td>L’objet rendu par <code>predict()</code> porte deux composantes internes de plus (<code>ind_keep</code>, <code>n_tot_pred</code>)</td>
+<td>lu dans le code</td>
+<td>rien : composantes non documentées</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="le-sort-des-gestes-proposés-par-la-note-des-tests"><span class="num">7</span>Le sort des gestes proposés par la note des tests</h2>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:46.18%"><col style="--w:53.82%"></colgroup>
+
+<thead>
+<tr>
+<th>Geste</th>
+<th>Sort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Faire passer <code>test-bugs.R:123</code> sous R-devel</td>
+<td>fait, dans le code</td>
+</tr>
+<tr>
+<td>1. Retirer le code mort</td>
+<td>fait, colonnes <code>d</code> et <code>ec</code> d’<code>output_to_df()</code> comprises</td>
+</tr>
+<tr>
+<td>2. Le retour du PIRLS à l’estimation de départ est-il un avertissement de convergence ?</td>
+<td>oui, sauf à l’arrondi</td>
+</tr>
+<tr>
+<td>3. Tester l’affichage de <code>verbose</code></td>
+<td>fait</td>
+</tr>
+<tr>
+<td>4. Tester les messages de refus</td>
+<td>fait</td>
+</tr>
+<tr>
+<td>5. Garde du contrôle des exports roxygen</td>
+<td>fait dans WH ; la même copie du test vit dans d’autres dépôts, corrigée dans chacun</td>
+</tr>
+<tr>
+<td>6. Tourner sous une LAPACK de référence</td>
+<td>fait par <code>dev/test_installed.R</code>, à lancer à la main avant un atterrissage qui touche l’algèbre : le gate du dépôt ne l’appelle pas</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ce-qui-reste-à-décider"><span class="num">8</span>Ce qui reste à décider</h2>
+<h3 id="le-refus-dun-système-singulier-selon-la-place-des-poids-nuls">Le refus d’un système singulier selon la place des poids nuls</h3>
+<p>WH refuse un lissage quand le calcul devient trop imprécis, en lisant les pivots de la factorisation de Cholesky (seuil <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="50.9" height="20.8" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 38.16 15.615" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
  <defs>
   <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="m10-figure_1">
   <g id="m10-patch_1">
-   <path d="M 0 14.505469 
-L 35.325 14.505469 
-L 35.325 0 
+   <path d="M 0 15.615 
+L 38.16 15.615 
+L 38.16 0 
 L 0 0 
-L 0 14.505469 
+L 0 15.615 
 z
 " style="fill: none"/>
   </g>
   <g id="m10-text_1">
-   <!-- $p \times m$ -->
-   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+   <!-- $10^3\,p\,\varepsilon$ -->
+   <g transform="translate(0.72 12.087422) scale(0.135 -0.135)">
     <defs>
+     <path id="m10-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     <path id="m10-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
      <path id="m10-Cmmi10-70" d="M -159 -1241 
 Q -219 -1241 -219 -1159 
 Q -197 -1019 -134 -1019 
@@ -1984,124 +2214,64 @@ Q 1138 419 1263 258
 Q 1388 97 1594 97 
 z
 " transform="scale(0.015625)"/>
-     <path id="m10-Cmsy10-a3" d="M 941 184 
-Q 941 234 972 275 
-L 2303 1600 
-L 972 2931 
-Q 941 2963 941 3016 
-Q 941 3063 978 3103 
-Q 1016 3144 1069 3144 
-Q 1113 3144 1166 3103 
-L 2491 1778 
-L 3809 3103 
-Q 3863 3144 3903 3144 
-Q 3956 3144 3993 3106 
-Q 4031 3069 4031 3016 
-Q 4031 2963 4000 2931 
-L 2669 1600 
-L 4000 275 
-Q 4031 234 4031 184 
-Q 4031 131 3993 93 
-Q 3956 56 3903 56 
-Q 3856 56 3809 103 
-L 2491 1422 
-L 1166 103 
-Q 1119 56 1069 56 
-Q 1016 56 978 97 
-Q 941 138 941 184 
+     <path id="m10-Cmmi10-22" d="M 172 666 
+Q 172 841 248 1006 
+Q 325 1172 448 1303 
+Q 572 1434 738 1538 
+Q 494 1706 494 1972 
+Q 494 2256 731 2470 
+Q 969 2684 1312 2792 
+Q 1656 2900 1931 2900 
+Q 2047 2900 2242 2848 
+Q 2438 2797 2584 2712 
+Q 2731 2628 2731 2528 
+Q 2731 2453 2673 2395 
+Q 2616 2338 2547 2338 
+Q 2519 2338 2405 2405 
+Q 2291 2472 2162 2525 
+Q 2034 2578 1881 2578 
+Q 1650 2578 1373 2523 
+Q 1097 2469 887 2333 
+Q 678 2197 678 1978 
+Q 678 1769 916 1625 
+Q 1184 1747 1466 1747 
+Q 1966 1747 1966 1569 
+Q 1966 1428 1795 1389 
+Q 1625 1350 1403 1350 
+Q 1103 1350 909 1441 
+Q 697 1328 531 1125 
+Q 366 922 366 703 
+Q 366 497 505 381 
+Q 644 266 847 222 
+Q 1050 178 1253 178 
+Q 1606 178 1878 254 
+Q 2150 331 2272 575 
+Q 2291 616 2344 616 
+Q 2413 594 2413 531 
+Q 2413 525 2394 469 
+Q 2291 266 2102 128 
+Q 1913 -9 1680 -75 
+Q 1447 -141 1203 -141 
+Q 806 -141 489 71 
+Q 172 284 172 666 
 z
-" transform="scale(0.015625)"/>
-     <path id="m10-Cmmi10-6d" d="M 494 109 
-Q 494 147 500 166 
-L 978 2075 
-Q 1025 2253 1025 2388 
-Q 1025 2663 838 2663 
-Q 638 2663 541 2423 
-Q 444 2184 353 1819 
-Q 353 1800 334 1789 
-Q 316 1778 300 1778 
-L 225 1778 
-Q 203 1778 187 1801 
-Q 172 1825 172 1844 
-Q 241 2122 305 2315 
-Q 369 2509 505 2668 
-Q 641 2828 844 2828 
-Q 1084 2828 1268 2676 
-Q 1453 2525 1453 2291 
-Q 1644 2541 1900 2684 
-Q 2156 2828 2444 2828 
-Q 2747 2828 2967 2673 
-Q 3188 2519 3188 2234 
-Q 3384 2513 3648 2670 
-Q 3913 2828 4225 2828 
-Q 4556 2828 4757 2648 
-Q 4959 2469 4959 2138 
-Q 4959 1875 4842 1503 
-Q 4725 1131 4550 672 
-Q 4459 450 4459 288 
-Q 4459 97 4609 97 
-Q 4859 97 5025 365 
-Q 5191 634 5259 941 
-Q 5278 978 5313 978 
-L 5388 978 
-Q 5413 978 5430 961 
-Q 5447 944 5447 922 
-Q 5447 916 5441 903 
-Q 5353 541 5136 234 
-Q 4919 -72 4594 -72 
-Q 4369 -72 4209 83 
-Q 4050 238 4050 459 
-Q 4050 572 4103 709 
-Q 4284 1191 4404 1569 
-Q 4525 1947 4525 2234 
-Q 4525 2413 4453 2538 
-Q 4381 2663 4213 2663 
-Q 3863 2663 3606 2448 
-Q 3350 2234 3163 1881 
-Q 3150 1819 3144 1784 
-L 2731 141 
-Q 2709 53 2632 -9 
-Q 2556 -72 2463 -72 
-Q 2388 -72 2330 -22 
-Q 2272 28 2272 109 
-Q 2272 147 2278 166 
-L 2688 1797 
-Q 2753 2059 2753 2234 
-Q 2753 2413 2679 2538 
-Q 2606 2663 2431 2663 
-Q 2197 2663 2000 2559 
-Q 1803 2456 1656 2286 
-Q 1509 2116 1388 1881 
-L 953 141 
-Q 931 53 854 -9 
-Q 778 -72 684 -72 
-Q 606 -72 550 -22 
-Q 494 28 494 109 
+M 1159 1538 
+Q 1272 1516 1416 1516 
+Q 1697 1516 1766 1556 
+Q 1678 1581 1459 1581 
+Q 1300 1581 1159 1538 
 z
 " transform="scale(0.015625)"/>
     </defs>
-    <use xlink:href="#m10-Cmmi10-70" transform="translate(0 0.875)"/>
-    <use xlink:href="#m10-Cmsy10-a3" transform="translate(67.851562 0.875)"/>
-    <use xlink:href="#m10-Cmmi10-6d" transform="translate(163.095703 0.875)"/>
+    <use xlink:href="#m10-Cmr10-31" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m10-Cmr10-30" transform="translate(50 0.109375)"/>
+    <use xlink:href="#m10-Cmr10-33" transform="translate(104.464141 38.373438) scale(0.7)"/>
+    <use xlink:href="#m10-Cmmi10-70" transform="translate(160.473938 0.109375)"/>
+    <use xlink:href="#m10-Cmmi10-22" transform="translate(225.399361 0.109375)"/>
    </g>
   </g>
  </g>
-</svg></span>, que ton exigence de mémoire du 26 octobre interdit. La correction demande sa propre session, avec sa mesure et son test. Un seul régime est mesuré ici, une grille sept fois plus grande que la table.</p></div></div>
-<h2 id="constats-laissés-en-létat"><span class="num">7</span>Constats laissés en l’état</h2>
-<p>Aucun ne bloque. Les quatre premiers sont reproduits, les suivants viennent de la seule lecture du code.</p>
-<div class="scroll"><table>
-
-<thead>
-<tr>
-<th>Constat</th>
-<th>Mesure</th>
-<th>Proposition</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Le refus d’un système singulier dépend de la place des poids nuls</td>
-<td>1D, 300 points, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</svg></span>, validé par toi le 28 novembre). Ce test dépend de l’ordre des données : 1D, 300 points, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
  <defs>
   <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
@@ -2250,17 +2420,7 @@ z
    </g>
   </g>
  </g>
-</svg></span>, 200 poids nuls : refusé s’ils sont à la fin, accepté s’ils sont au début ; 100 ou 150 poids nuls passent dans les deux sens. La 2.0.0 acceptait les deux, avec un écart relatif de 8e-5 entre les deux sens</td>
-<td>laisser : le cas refusé est celui que la NEWS annonce, et le refus est du côté prudent</td>
-</tr>
-<tr>
-<td>Départ de la sélection 2D sur une table presque vide</td>
-<td>85 % de poids nuls : arrêt sur une erreur brute de <code>uniroot</code>, sur les deux versions</td>
-<td>laisser, ou un message explicite au prochain cycle</td>
-</tr>
-<tr>
-<td>Écart-type d’une extrapolation 1D très lointaine</td>
-<td>positions −1000 à 1100, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+</svg></span>, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="59.0" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 44.235 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
  
  <defs>
   <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
@@ -2268,55 +2428,38 @@ z
  <g id="m12-figure_1">
   <g id="m12-patch_1">
    <path d="M 0 14.505469 
-L 29.52 14.505469 
-L 29.52 0 
+L 44.235 14.505469 
+L 44.235 0 
 L 0 0 
 L 0 14.505469 
 z
 " style="fill: none"/>
   </g>
   <g id="m12-text_1">
-   <!-- $q = 3$ -->
+   <!-- $\lambda = 10^3$ -->
    <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
     <defs>
-     <path id="m12-Cmmi10-71" d="M 941 -1159 
-Q 963 -1019 1025 -1019 
-Q 1256 -1019 1389 -981 
-Q 1522 -944 1563 -800 
-L 1838 288 
-Q 1472 -72 1106 -72 
-Q 703 -72 473 233 
-Q 244 538 244 953 
-Q 244 1363 455 1803 
-Q 666 2244 1027 2536 
-Q 1388 2828 1806 2828 
-Q 2000 2828 2156 2712 
-Q 2313 2597 2394 2406 
-Q 2431 2481 2601 2654 
-Q 2772 2828 2841 2828 
-Q 2913 2828 2913 2747 
-L 2016 -825 
-Q 2000 -919 1997 -934 
-Q 1997 -1019 2419 -1019 
-Q 2450 -1019 2467 -1044 
-Q 2484 -1069 2484 -1100 
-Q 2463 -1184 2448 -1212 
-Q 2434 -1241 2375 -1241 
-L 1006 -1241 
-Q 941 -1241 941 -1159 
-z
-M 1119 97 
-Q 1344 97 1558 267 
-Q 1772 438 1931 672 
-L 2291 2113 
-Q 2253 2338 2126 2500 
-Q 2000 2663 1791 2663 
-Q 1575 2663 1389 2486 
-Q 1203 2309 1075 2069 
-Q 950 1813 836 1366 
-Q 722 919 722 672 
-Q 722 450 817 273 
-Q 913 97 1119 97 
+     <path id="m12-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
 z
 " transform="scale(0.015625)"/>
      <path id="m12-Cmr10-3d" d="M 481 850 
@@ -2342,6 +2485,52 @@ Q 4616 2269 4616 2222
 Q 4616 2169 4581 2131 
 Q 4547 2094 4500 2094 
 L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m12-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m12-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
 z
 " transform="scale(0.015625)"/>
      <path id="m12-Cmr10-33" d="M 609 494 
@@ -2403,92 +2592,2676 @@ L 609 494
 z
 " transform="scale(0.015625)"/>
     </defs>
-    <use xlink:href="#m12-Cmmi10-71" transform="translate(0 0.390625)"/>
-    <use xlink:href="#m12-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
-    <use xlink:href="#m12-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+    <use xlink:href="#m12-Cmmi10-b8" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m12-Cmr10-3d" transform="translate(75.859375 0.109375)"/>
+    <use xlink:href="#m12-Cmr10-31" transform="translate(171.103516 0.109375)"/>
+    <use xlink:href="#m12-Cmr10-30" transform="translate(221.103516 0.109375)"/>
+    <use xlink:href="#m12-Cmr10-33" transform="translate(275.567656 38.373438) scale(0.7)"/>
    </g>
   </g>
  </g>
-</svg></span> : écart relatif de 1,1e-5 avec <code>vcov()</code> (7e-11 en 2.0.0), aucun <code>NaN</code></td>
-<td>laisser : hors de tout usage</td>
-</tr>
-<tr>
-<td>Sélection 2D sur une table dont les derniers âges ont un poids nul</td>
-<td>5, 10 et 14 âges : <code>dev</code> ajuste, la 2.0.0 échouait au départ de l’optimiseur</td>
-<td>rien : le risque d’un refus après une sélection réussie ne s’est pas reproduit</td>
-</tr>
-<tr>
-<td>Un PIRLS revenu à son estimation de départ se déclare convergé</td>
-<td><span class="pastille hyp">non reproduit</span> : lu dans le code, aucun cas construit qui épuise les divisions du pas</td>
-<td>question posée plus bas</td>
-</tr>
-<tr>
-<td>En 2D, une extrapolation numériquement singulière rendrait l’erreur brute de LAPACK, là où le 1D rend un message explicite</td>
-<td><span class="pastille hyp">non reproduit</span></td>
-<td>laisser tant qu’aucun cas ne l’atteint</td>
-</tr>
-<tr>
-<td>Le test des pivots ne traite pas un poids infini</td>
-<td><span class="pastille hyp">non reproduit</span></td>
-<td>laisser</td>
-</tr>
-<tr>
-<td><code>backsolve_compact_cpp</code> ne vérifie pas la longueur de son second membre</td>
-<td><span class="pastille hyp">non reproduit</span> : tous les appels internes passent la bonne longueur, aucune entrée utilisateur ne l’atteint</td>
-<td>une garde au prochain cycle</td>
-</tr>
-<tr>
-<td>L’objet rendu par <code>predict()</code> porte deux composantes internes de plus (<code>ind_keep</code>, <code>n_tot_pred</code>)</td>
-<td>lu dans le code</td>
-<td>rien : composantes non documentées</td>
-</tr>
-</tbody>
-</table></div>
-<p>Les colonnes <code>d</code> et <code>ec</code> qu’<code>output_to_df()</code> calcule sans les rendre restent en place, comme la note de la 2.1 l’a déjà consigné.</p>
-<h2 id="le-sort-des-gestes-proposés-par-la-note-des-tests"><span class="num">8</span>Le sort des gestes proposés par la note des tests</h2>
+</svg></span>, 200 poids nuls sont refusés à la fin de la série et acceptés au début, alors que l’erreur réelle, mesurée contre une résolution dense par QR, est la même dans les deux sens (3e-7 et 8e-7 sur les lignes observées).</p>
+<p>Deux règles ne dépendent plus de l’ordre. Elles lisent, pour chaque ligne <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="11.5" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 8.595 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m13-figure_1">
+  <g id="m13-patch_1">
+   <path d="M 0 14.505469 
+L 8.595 14.505469 
+L 8.595 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m13-text_1">
+   <!-- $k$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m13-Cmmi10-6b" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1184 1684 
+Q 1416 1781 1767 2145 
+Q 2119 2509 2317 2668 
+Q 2516 2828 2816 2828 
+Q 2994 2828 3119 2706 
+Q 3244 2584 3244 2406 
+Q 3244 2294 3197 2198 
+Q 3150 2103 3065 2043 
+Q 2981 1984 2869 1984 
+Q 2766 1984 2695 2048 
+Q 2625 2113 2625 2216 
+Q 2625 2369 2733 2473 
+Q 2841 2578 2994 2578 
+Q 2931 2663 2803 2663 
+Q 2613 2663 2436 2553 
+Q 2259 2444 2054 2239 
+Q 1850 2034 1681 1864 
+Q 1513 1694 1369 1606 
+Q 1747 1563 2025 1408 
+Q 2303 1253 2303 934 
+Q 2303 869 2278 769 
+Q 2222 528 2222 384 
+Q 2222 97 2419 97 
+Q 2650 97 2770 350 
+Q 2891 603 2969 941 
+Q 2981 978 3022 978 
+L 3097 978 
+Q 3122 978 3139 962 
+Q 3156 947 3156 922 
+Q 3156 916 3150 903 
+Q 2909 -72 2406 -72 
+Q 2225 -72 2086 12 
+Q 1947 97 1872 242 
+Q 1797 388 1797 569 
+Q 1797 672 1825 781 
+Q 1844 856 1844 922 
+Q 1844 1169 1625 1297 
+Q 1406 1425 1125 1453 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m13-Cmmi10-6b" transform="translate(0 0.609375)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, le pivot qu’elle aurait si elle était éliminée la dernière, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="92.5" height="19.9" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 69.345 14.94" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m14-figure_1">
+  <g id="m14-patch_1">
+   <path d="M 0 14.94 
+L 69.345 14.94 
+L 69.345 0 
+L 0 0 
+L 0 14.94 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m14-text_1">
+   <!-- $1 / (A_{kk}\,\Sigma_{kk})$ -->
+   <g transform="translate(0.72 10.845) scale(0.135 -0.135)">
+    <defs>
+     <path id="m14-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmmi10-3d" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmr10-28" d="M 1984 -1588 
+Q 1628 -1306 1370 -942 
+Q 1113 -578 948 -165 
+Q 784 247 703 697 
+Q 622 1147 622 1600 
+Q 622 2059 703 2509 
+Q 784 2959 951 3375 
+Q 1119 3791 1378 4153 
+Q 1638 4516 1984 4788 
+Q 1984 4800 2016 4800 
+L 2075 4800 
+Q 2094 4800 2109 4783 
+Q 2125 4766 2125 4744 
+Q 2125 4716 2113 4703 
+Q 1800 4397 1592 4047 
+Q 1384 3697 1257 3301 
+Q 1131 2906 1075 2482 
+Q 1019 2059 1019 1600 
+Q 1019 -434 2106 -1491 
+Q 2125 -1509 2125 -1544 
+Q 2125 -1559 2108 -1579 
+Q 2091 -1600 2075 -1600 
+L 2016 -1600 
+Q 1984 -1600 1984 -1588 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmmi10-41" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmmi10-6b" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1184 1684 
+Q 1416 1781 1767 2145 
+Q 2119 2509 2317 2668 
+Q 2516 2828 2816 2828 
+Q 2994 2828 3119 2706 
+Q 3244 2584 3244 2406 
+Q 3244 2294 3197 2198 
+Q 3150 2103 3065 2043 
+Q 2981 1984 2869 1984 
+Q 2766 1984 2695 2048 
+Q 2625 2113 2625 2216 
+Q 2625 2369 2733 2473 
+Q 2841 2578 2994 2578 
+Q 2931 2663 2803 2663 
+Q 2613 2663 2436 2553 
+Q 2259 2444 2054 2239 
+Q 1850 2034 1681 1864 
+Q 1513 1694 1369 1606 
+Q 1747 1563 2025 1408 
+Q 2303 1253 2303 934 
+Q 2303 869 2278 769 
+Q 2222 528 2222 384 
+Q 2222 97 2419 97 
+Q 2650 97 2770 350 
+Q 2891 603 2969 941 
+Q 2981 978 3022 978 
+L 3097 978 
+Q 3122 978 3139 962 
+Q 3156 947 3156 922 
+Q 3156 916 3150 903 
+Q 2909 -72 2406 -72 
+Q 2225 -72 2086 12 
+Q 1947 97 1872 242 
+Q 1797 388 1797 569 
+Q 1797 672 1825 781 
+Q 1844 856 1844 922 
+Q 1844 1169 1625 1297 
+Q 1406 1425 1125 1453 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmr10-a7" d="M 422 0 
+Q 359 0 359 72 
+Q 359 97 378 116 
+L 1953 1906 
+L 378 4172 
+Q 359 4191 359 4206 
+L 359 4313 
+Q 359 4331 379 4351 
+Q 400 4372 422 4372 
+L 4078 4372 
+L 4256 2906 
+L 4072 2906 
+Q 4016 3363 3889 3614 
+Q 3763 3866 3555 3981 
+Q 3347 4097 3083 4122 
+Q 2819 4147 2309 4147 
+L 1119 4147 
+L 2456 2234 
+Q 2472 2188 2472 2188 
+Q 2472 2150 2456 2144 
+L 831 294 
+L 2291 294 
+Q 2800 294 3067 319 
+Q 3334 344 3546 458 
+Q 3759 572 3889 830 
+Q 4019 1088 4072 1538 
+L 4256 1538 
+L 4078 0 
+L 422 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m14-Cmr10-29" d="M 416 -1600 
+Q 359 -1600 359 -1544 
+Q 359 -1516 372 -1503 
+Q 1466 -434 1466 1600 
+Q 1466 3634 384 4691 
+Q 359 4706 359 4744 
+Q 359 4766 376 4783 
+Q 394 4800 416 4800 
+L 475 4800 
+Q 494 4800 506 4788 
+Q 966 4425 1272 3906 
+Q 1578 3388 1720 2800 
+Q 1863 2213 1863 1600 
+Q 1863 1147 1786 708 
+Q 1709 269 1542 -157 
+Q 1375 -584 1119 -945 
+Q 863 -1306 506 -1588 
+Q 494 -1600 475 -1600 
+L 416 -1600 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m14-Cmr10-31"/>
+    <use xlink:href="#m14-Cmmi10-3d" transform="translate(50 0)"/>
+    <use xlink:href="#m14-Cmr10-28" transform="translate(100 0)"/>
+    <use xlink:href="#m14-Cmmi10-41" transform="translate(138.818359 0)"/>
+    <use xlink:href="#m14-Cmmi10-6b" transform="translate(213.818359 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m14-Cmmi10-6b" transform="translate(250.219727 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m14-Cmr10-a7" transform="translate(307.630892 0)"/>
+    <use xlink:href="#m14-Cmmi10-6b" transform="translate(384.311829 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m14-Cmmi10-6b" transform="translate(420.713196 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m14-Cmr10-29" transform="translate(463.491907 0)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, tiré de l’inverse sélective ; le seuil est inchangé.</p>
+<ul>
+<li><strong>(a)</strong> sur les seules lignes à poids positif, avec un contrôle que les cellules pondérées suffisent à déterminer la tendance polynomiale. Une borne gratuite, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="91.9" height="27.8" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 68.94 20.88" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m15-figure_1">
+  <g id="m15-patch_1">
+   <path d="M 0 20.88 
+L 68.94 20.88 
+L 68.94 -0 
+L 0 -0 
+L 0 20.88 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m15-text_1">
+   <!-- $\min_k w_k / A_{kk}$ -->
+   <g transform="translate(0.72 10.845) scale(0.135 -0.135)">
+    <defs>
+     <path id="m15-Cmr10-6d" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2784 2828 2913 2228 
+Q 3041 2497 3287 2662 
+Q 3534 2828 3828 2828 
+Q 4119 2828 4317 2734 
+Q 4516 2641 4616 2448 
+Q 4716 2256 4716 1966 
+L 4716 428 
+Q 4716 294 4858 259 
+Q 5000 225 5216 225 
+L 5216 0 
+L 3750 0 
+L 3750 225 
+Q 3969 225 4109 259 
+Q 4250 294 4250 428 
+L 4250 1947 
+Q 4250 2269 4159 2466 
+Q 4069 2663 3788 2663 
+Q 3419 2663 3178 2366 
+Q 2938 2069 2938 1691 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmr10-69" d="M 197 0 
+L 197 225 
+Q 416 225 556 259 
+Q 697 294 697 428 
+L 697 2175 
+Q 697 2422 601 2478 
+Q 506 2534 225 2534 
+L 225 2759 
+L 1147 2828 
+L 1147 428 
+Q 1147 294 1269 259 
+Q 1391 225 1594 225 
+L 1594 0 
+L 197 0 
+z
+M 469 3928 
+Q 469 4069 575 4175 
+Q 681 4281 819 4281 
+Q 909 4281 993 4234 
+Q 1078 4188 1125 4103 
+Q 1172 4019 1172 3928 
+Q 1172 3791 1065 3684 
+Q 959 3578 819 3578 
+Q 681 3578 575 3684 
+Q 469 3791 469 3928 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmr10-6e" d="M 191 0 
+L 191 225 
+Q 409 225 550 259 
+Q 691 294 691 428 
+L 691 2175 
+Q 691 2347 639 2423 
+Q 588 2500 491 2517 
+Q 394 2534 191 2534 
+L 191 2759 
+L 1119 2828 
+L 1119 2203 
+Q 1247 2478 1498 2653 
+Q 1750 2828 2047 2828 
+Q 2491 2828 2714 2615 
+Q 2938 2403 2938 1966 
+L 2938 428 
+Q 2938 294 3078 259 
+Q 3219 225 3438 225 
+L 3438 0 
+L 1972 0 
+L 1972 225 
+Q 2191 225 2331 259 
+Q 2472 294 2472 428 
+L 2472 1947 
+Q 2472 2259 2381 2461 
+Q 2291 2663 2009 2663 
+Q 1638 2663 1398 2366 
+Q 1159 2069 1159 1691 
+L 1159 428 
+Q 1159 294 1300 259 
+Q 1441 225 1656 225 
+L 1656 0 
+L 191 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmmi10-6b" d="M 341 116 
+Q 341 153 347 172 
+L 1275 3872 
+Q 1300 3981 1306 4044 
+Q 1306 4147 891 4147 
+Q 825 4147 825 4231 
+Q 828 4247 839 4287 
+Q 850 4328 867 4350 
+Q 884 4372 916 4372 
+L 1778 4441 
+L 1797 4441 
+Q 1797 4434 1819 4423 
+Q 1841 4413 1844 4409 
+Q 1856 4378 1856 4359 
+L 1184 1684 
+Q 1416 1781 1767 2145 
+Q 2119 2509 2317 2668 
+Q 2516 2828 2816 2828 
+Q 2994 2828 3119 2706 
+Q 3244 2584 3244 2406 
+Q 3244 2294 3197 2198 
+Q 3150 2103 3065 2043 
+Q 2981 1984 2869 1984 
+Q 2766 1984 2695 2048 
+Q 2625 2113 2625 2216 
+Q 2625 2369 2733 2473 
+Q 2841 2578 2994 2578 
+Q 2931 2663 2803 2663 
+Q 2613 2663 2436 2553 
+Q 2259 2444 2054 2239 
+Q 1850 2034 1681 1864 
+Q 1513 1694 1369 1606 
+Q 1747 1563 2025 1408 
+Q 2303 1253 2303 934 
+Q 2303 869 2278 769 
+Q 2222 528 2222 384 
+Q 2222 97 2419 97 
+Q 2650 97 2770 350 
+Q 2891 603 2969 941 
+Q 2981 978 3022 978 
+L 3097 978 
+Q 3122 978 3139 962 
+Q 3156 947 3156 922 
+Q 3156 916 3150 903 
+Q 2909 -72 2406 -72 
+Q 2225 -72 2086 12 
+Q 1947 97 1872 242 
+Q 1797 388 1797 569 
+Q 1797 672 1825 781 
+Q 1844 856 1844 922 
+Q 1844 1169 1625 1297 
+Q 1406 1425 1125 1453 
+L 800 147 
+Q 775 50 703 -11 
+Q 631 -72 538 -72 
+Q 456 -72 398 -17 
+Q 341 38 341 116 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmmi10-77" d="M 691 744 
+Q 691 878 727 1053 
+Q 763 1228 806 1364 
+Q 850 1500 954 1781 
+Q 1059 2063 1069 2088 
+Q 1153 2322 1153 2472 
+Q 1153 2663 1013 2663 
+Q 759 2663 595 2402 
+Q 431 2141 353 1819 
+Q 341 1778 300 1778 
+L 225 1778 
+Q 172 1778 172 1838 
+L 172 1856 
+Q 275 2238 487 2533 
+Q 700 2828 1025 2828 
+Q 1253 2828 1411 2678 
+Q 1569 2528 1569 2297 
+Q 1569 2178 1516 2047 
+Q 1441 1853 1339 1581 
+Q 1238 1309 1181 1087 
+Q 1125 866 1125 659 
+Q 1125 409 1256 253 
+Q 1388 97 1638 97 
+Q 1978 97 2203 616 
+Q 2194 653 2194 722 
+Q 2194 894 2247 1113 
+L 2606 2553 
+Q 2628 2638 2706 2698 
+Q 2784 2759 2875 2759 
+Q 2950 2759 3008 2709 
+Q 3066 2659 3066 2578 
+Q 3066 2541 3059 2528 
+L 2700 1100 
+Q 2638 844 2638 641 
+Q 2638 400 2748 248 
+Q 2859 97 3097 97 
+Q 3509 97 3775 641 
+Q 3875 834 3998 1212 
+Q 4122 1591 4122 1791 
+Q 4122 1975 4062 2083 
+Q 4003 2191 3898 2316 
+Q 3794 2441 3794 2503 
+Q 3794 2625 3898 2729 
+Q 4003 2834 4128 2834 
+Q 4281 2834 4348 2693 
+Q 4416 2553 4416 2375 
+Q 4416 2159 4344 1826 
+Q 4272 1494 4162 1158 
+Q 4053 822 3956 622 
+Q 3606 -72 3084 -72 
+Q 2816 -72 2594 31 
+Q 2372 134 2266 359 
+Q 2163 175 1995 51 
+Q 1828 -72 1625 -72 
+Q 1203 -72 947 129 
+Q 691 331 691 744 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmmi10-3d" d="M 359 -1472 
+Q 359 -1453 366 -1447 
+L 2591 4722 
+Q 2603 4759 2634 4779 
+Q 2666 4800 2706 4800 
+Q 2763 4800 2798 4765 
+Q 2834 4731 2834 4672 
+L 2834 4647 
+L 609 -1522 
+Q 572 -1600 488 -1600 
+Q 434 -1600 396 -1562 
+Q 359 -1525 359 -1472 
+z
+" transform="scale(0.015625)"/>
+     <path id="m15-Cmmi10-41" d="M 288 0 
+Q 225 0 225 84 
+Q 250 225 306 225 
+Q 566 225 755 328 
+Q 944 431 1081 647 
+Q 1094 659 1094 659 
+L 3378 4513 
+Q 3428 4581 3500 4581 
+L 3584 4581 
+Q 3603 4581 3622 4573 
+Q 3641 4566 3655 4548 
+Q 3669 4531 3669 4513 
+L 4056 378 
+Q 4056 350 4084 294 
+Q 4147 225 4563 225 
+Q 4628 225 4628 141 
+Q 4606 56 4592 28 
+Q 4578 0 4519 0 
+L 2919 0 
+Q 2859 0 2859 84 
+Q 2894 225 2944 225 
+Q 3450 225 3481 397 
+L 3384 1453 
+L 1806 1453 
+L 1294 594 
+Q 1247 525 1247 434 
+Q 1247 322 1355 273 
+Q 1463 225 1594 225 
+Q 1656 225 1656 141 
+Q 1634 50 1621 25 
+Q 1609 0 1550 0 
+L 288 0 
+z
+M 1931 1678 
+L 3359 1678 
+L 3169 3750 
+L 1931 1678 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m15-Cmr10-6d" transform="translate(0 0)"/>
+    <use xlink:href="#m15-Cmr10-69" transform="translate(83.300781 0)"/>
+    <use xlink:href="#m15-Cmr10-6e" transform="translate(110.986328 0)"/>
+    <use xlink:href="#m15-Cmmi10-6b" transform="translate(67 -67.323437) scale(0.7)"/>
+    <use xlink:href="#m15-Cmmi10-77" transform="translate(166.503906 0)"/>
+    <use xlink:href="#m15-Cmmi10-6b" transform="translate(237.988281 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m15-Cmmi10-3d" transform="translate(295.399446 0)"/>
+    <use xlink:href="#m15-Cmmi10-41" transform="translate(345.399446 0)"/>
+    <use xlink:href="#m15-Cmmi10-6b" transform="translate(420.399446 -17.00625) scale(0.7)"/>
+    <use xlink:href="#m15-Cmmi10-6b" transform="translate(456.800813 -17.00625) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, évite le calcul dans presque tous les cas : elle ne passe sous le seuil que sur 5 des 1 590 systèmes des 34 ajustements de référence.</li>
+<li><strong>(b)</strong> sur toutes les lignes. Elle paie une inverse sélective à chaque résolution dès qu’un poids est nul : en 1D, 0,2 à 0,6 fois le coût de la factorisation ; en 2D, 8 fois (15 × 30) à 34 fois (60 × 100). Une sélection 2D sur une table à cellules vides en serait plusieurs fois plus lente.</li>
+</ul>
 <div class="scroll"><table>
 
 <thead>
 <tr>
-<th>Geste</th>
-<th>Sort</th>
+<th>Cas (1D, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m16-figure_1">
+  <g id="m16-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m16-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m16-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m16-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m16-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m16-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m16-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m16-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="59.0" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 44.235 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m17-figure_1">
+  <g id="m17-patch_1">
+   <path d="M 0 14.505469 
+L 44.235 14.505469 
+L 44.235 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m17-text_1">
+   <!-- $\lambda = 10^3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m17-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
+z
+" transform="scale(0.015625)"/>
+     <path id="m17-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m17-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m17-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     <path id="m17-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m17-Cmmi10-b8" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m17-Cmr10-3d" transform="translate(75.859375 0.109375)"/>
+    <use xlink:href="#m17-Cmr10-31" transform="translate(171.103516 0.109375)"/>
+    <use xlink:href="#m17-Cmr10-30" transform="translate(221.103516 0.109375)"/>
+    <use xlink:href="#m17-Cmr10-33" transform="translate(275.567656 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> sauf mention)</th>
+<th>Aujourd’hui</th>
+<th>(a)</th>
+<th>(b)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0. Faire passer <code>test-bugs.R:123</code> sous R-devel</td>
-<td>fait, dans le code</td>
+<td>150 poids nuls, en tête ou en fin</td>
+<td>accepté</td>
+<td>accepté</td>
+<td><strong>refusé</strong></td>
 </tr>
 <tr>
-<td>1. Retirer le code mort</td>
-<td>fait, sauf les colonnes <code>d</code> et <code>ec</code> d’<code>output_to_df()</code></td>
+<td>200 ou 400 poids nuls en fin</td>
+<td>refusé</td>
+<td><strong>accepté</strong></td>
+<td>refusé</td>
 </tr>
 <tr>
-<td>2. Le retour du PIRLS à l’estimation de départ est-il un avertissement de convergence ?</td>
-<td>question posée ci-dessous</td>
+<td>200 ou 400 poids nuls en tête</td>
+<td>accepté</td>
+<td>accepté</td>
+<td><strong>refusé</strong></td>
 </tr>
 <tr>
-<td>3. Tester l’affichage de <code>verbose</code></td>
-<td>fait</td>
+<td>Poids minuscules (× 1e-13, × 1e-15) en tête de série (erreur jusqu’à 6e-4)</td>
+<td>accepté</td>
+<td><strong>refusé</strong></td>
+<td><strong>refusé</strong></td>
 </tr>
 <tr>
-<td>4. Tester les messages de refus</td>
-<td>fait</td>
+<td>Les mêmes en fin de série</td>
+<td>refusé</td>
+<td>refusé</td>
+<td>refusé</td>
 </tr>
 <tr>
-<td>5. Garde du contrôle des exports roxygen</td>
-<td>fait dans WH : sur une copie installée, l’ancienne garde laissait passer le contrôle, la nouvelle le saute ; la même copie du test vit dans six autres dépôts, à corriger chacun dans le sien</td>
+<td>Poids unité, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="12.5" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 9.405 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m18-figure_1">
+  <g id="m18-patch_1">
+   <path d="M 0 14.505469 
+L 9.405 14.505469 
+L 9.405 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m18-text_1">
+   <!-- $\lambda$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m18-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m18-Cmmi10-b8" transform="translate(0 0.609375)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> fixé à <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="34.5" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 25.875 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m19-figure_1">
+  <g id="m19-patch_1">
+   <path d="M 0 14.505469 
+L 25.875 14.505469 
+L 25.875 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m19-text_1">
+   <!-- $10^{12}$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m19-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m19-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     <path id="m19-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m19-Cmr10-31" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m19-Cmr10-30" transform="translate(50 0.109375)"/>
+    <use xlink:href="#m19-Cmr10-31" transform="translate(104.464141 38.373438) scale(0.7)"/>
+    <use xlink:href="#m19-Cmr10-32" transform="translate(139.464141 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> (erreur 2 à 3e-4)</td>
+<td>accepté</td>
+<td><strong>refusé</strong></td>
+<td><strong>refusé</strong></td>
 </tr>
 <tr>
-<td>6. Tourner sous une LAPACK de référence</td>
-<td><code>dev/test_installed.R</code> le fait sur une copie installée ; il se lance à la main avant un atterrissage qui touche l’algèbre, le gate du dépôt ne l’appelle pas</td>
+<td>34 ajustements de référence</td>
+<td>acceptés</td>
+<td>acceptés</td>
+<td>acceptés</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="ce-qui-reste-à-décider"><span class="num">9</span>Ce qui reste à décider</h2>
-<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Le refus d’un système singulier qui dépend de la place des poids nuls : le laisser tel quel, comme proposé, ou le rendre symétrique avant la soumission ? Le rendre symétrique rouvre la calibration du seuil que tu as validée le 28 novembre (« Oui, les deux »).</p></div></div>
-<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Quand le PIRLS ne trouve aucun pas qui améliore la déviance pénalisée, il revient à son estimation précédente, le dit par un message sous <code>verbose</code> seulement, et l’ajustement se déclare convergé. Ta décision du 26 octobre veut les avertissements de convergence émis quel que soit <code>verbose</code>. En faire un avertissement toujours émis, avec <code>converged = FALSE</code>, ou le laisser tel quel ? Proposition : le laisser pour la 2.1, faute d’un cas qui le déclenche.</p></div></div>
-<p>La question sur les noms de <code>dim()</code> est posée plus haut. La correction de la lenteur de <code>predict()</code> ne demande pas d’arbitrage : c’est une régression contre la version publiée.</p>
+<p>La règle (a) refuse donc plus tôt un très grand <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="12.5" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 9.405 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m20-figure_1">
+  <g id="m20-patch_1">
+   <path d="M 0 14.505469 
+L 9.405 14.505469 
+L 9.405 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m20-text_1">
+   <!-- $\lambda$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m20-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m20-Cmmi10-b8" transform="translate(0 0.609375)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> fixé : à poids unité, dès <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="85.6" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 64.215 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m21-figure_1">
+  <g id="m21-patch_1">
+   <path d="M 0 14.505469 
+L 64.215 14.505469 
+L 64.215 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m21-text_1">
+   <!-- $\lambda \approx 2 \cdot 10^{11}$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m21-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
+z
+" transform="scale(0.015625)"/>
+     <path id="m21-Cmsy10-bc" d="M 447 359 
+Q 378 359 359 519 
+L 359 556 
+Q 359 847 501 1087 
+Q 644 1328 891 1464 
+Q 1138 1600 1422 1600 
+Q 1766 1600 2130 1379 
+Q 2494 1159 2853 937 
+Q 3213 716 3553 716 
+Q 3881 716 4157 919 
+Q 4434 1122 4434 1441 
+Q 4453 1600 4525 1600 
+Q 4597 1600 4616 1441 
+L 4616 1403 
+Q 4616 1113 4472 872 
+Q 4328 631 4083 495 
+Q 3838 359 3553 359 
+Q 3284 359 3048 470 
+Q 2813 581 2495 795 
+Q 2178 1009 1937 1125 
+Q 1697 1241 1422 1241 
+Q 1219 1241 1009 1150 
+Q 800 1059 669 895 
+Q 538 731 538 519 
+Q 519 359 447 359 
+z
+M 447 1850 
+Q 378 1850 359 2009 
+L 359 2047 
+Q 359 2338 501 2578 
+Q 644 2819 891 2955 
+Q 1138 3091 1422 3091 
+Q 1766 3091 2130 2870 
+Q 2494 2650 2853 2429 
+Q 3213 2209 3553 2209 
+Q 3881 2209 4157 2412 
+Q 4434 2616 4434 2931 
+Q 4453 3091 4525 3091 
+Q 4597 3091 4616 2931 
+L 4616 2894 
+Q 4616 2603 4472 2362 
+Q 4328 2122 4083 1986 
+Q 3838 1850 3553 1850 
+Q 3284 1850 3048 1961 
+Q 2813 2072 2495 2286 
+Q 2178 2500 1937 2615 
+Q 1697 2731 1422 2731 
+Q 1219 2731 1009 2640 
+Q 800 2550 669 2386 
+Q 538 2222 538 2009 
+Q 519 1850 447 1850 
+z
+" transform="scale(0.015625)"/>
+     <path id="m21-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m21-Cmsy10-a2" d="M 538 1600 
+Q 538 1691 584 1772 
+Q 631 1853 714 1903 
+Q 797 1953 891 1953 
+Q 981 1953 1064 1903 
+Q 1147 1853 1194 1772 
+Q 1241 1691 1241 1600 
+Q 1241 1456 1139 1351 
+Q 1038 1247 891 1247 
+Q 747 1247 642 1351 
+Q 538 1456 538 1600 
+z
+" transform="scale(0.015625)"/>
+     <path id="m21-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m21-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m21-Cmmi10-b8" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m21-Cmsy10-bc" transform="translate(75.859375 0.109375)"/>
+    <use xlink:href="#m21-Cmr10-32" transform="translate(171.103516 0.109375)"/>
+    <use xlink:href="#m21-Cmsy10-a2" transform="translate(238.662109 0.109375)"/>
+    <use xlink:href="#m21-Cmr10-31" transform="translate(283.90625 0.109375)"/>
+    <use xlink:href="#m21-Cmr10-30" transform="translate(333.90625 0.109375)"/>
+    <use xlink:href="#m21-Cmr10-31" transform="translate(388.370391 38.373438) scale(0.7)"/>
+    <use xlink:href="#m21-Cmr10-31" transform="translate(423.370391 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> au lieu de <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="34.5" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 25.875 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m22-figure_1">
+  <g id="m22-patch_1">
+   <path d="M 0 14.505469 
+L 25.875 14.505469 
+L 25.875 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m22-text_1">
+   <!-- $10^{13}$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m22-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m22-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     <path id="m22-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m22-Cmr10-31" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m22-Cmr10-30" transform="translate(50 0.109375)"/>
+    <use xlink:href="#m22-Cmr10-31" transform="translate(104.464141 38.373438) scale(0.7)"/>
+    <use xlink:href="#m22-Cmr10-33" transform="translate(139.464141 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>. Mesures : <code>dev/pivot-tol/regle_symetrique.R</code> et <code>dev/pivot-tol/cout_inverse.R</code>, sorties dans <code>dev/pivot-tol/resultats/</code>.</p>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Le refus d’un système singulier : la règle (a), recommandée, la règle (b), ou la règle actuelle, qui dépend de la place des poids nuls ?</p></div></div>
+<h3 id="lécart-type-dune-extrapolation-1d-très-lointaine">L’écart-type d’une extrapolation 1D très lointaine</h3>
+<p>Depuis le calcul accéléré de la diagonale de variance (inverse sélective de Takahashi), l’écart-type des positions extrapolées loin des données perd en précision le long de la suite de poids nuls. Sur <code>portfolio_mort</code>, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m23-figure_1">
+  <g id="m23-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m23-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m23-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m23-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m23-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m23-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m23-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m23-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="59.0" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 44.235 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m24-figure_1">
+  <g id="m24-patch_1">
+   <path d="M 0 14.505469 
+L 44.235 14.505469 
+L 44.235 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m24-text_1">
+   <!-- $\lambda = 10^3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m24-Cmmi10-b8" d="M 325 109 
+Q 325 203 409 288 
+L 2209 2053 
+L 1575 3834 
+Q 1500 4038 1417 4156 
+Q 1334 4275 1178 4275 
+Q 1106 4275 1106 4359 
+Q 1113 4397 1138 4419 
+Q 1163 4441 1203 4441 
+Q 1875 4441 2016 4044 
+L 3316 416 
+Q 3400 144 3488 50 
+Q 3519 3 3519 -13 
+Q 3519 -72 3469 -72 
+L 3122 -72 
+Q 2963 -25 2869 206 
+L 2284 1844 
+L 738 25 
+Q 622 -84 531 -84 
+Q 450 -84 387 -28 
+Q 325 28 325 109 
+z
+" transform="scale(0.015625)"/>
+     <path id="m24-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m24-Cmr10-31" d="M 594 0 
+L 594 225 
+Q 1394 225 1394 428 
+L 1394 3788 
+Q 1063 3628 556 3628 
+L 556 3853 
+Q 1341 3853 1741 4263 
+L 1831 4263 
+Q 1853 4263 1873 4245 
+Q 1894 4228 1894 4206 
+L 1894 428 
+Q 1894 225 2694 225 
+L 2694 0 
+L 594 0 
+z
+" transform="scale(0.015625)"/>
+     <path id="m24-Cmr10-30" d="M 1600 -141 
+Q 816 -141 533 504 
+Q 250 1150 250 2041 
+Q 250 2597 351 3087 
+Q 453 3578 754 3920 
+Q 1056 4263 1600 4263 
+Q 2022 4263 2290 4056 
+Q 2559 3850 2700 3523 
+Q 2841 3197 2892 2823 
+Q 2944 2450 2944 2041 
+Q 2944 1491 2842 1011 
+Q 2741 531 2444 195 
+Q 2147 -141 1600 -141 
+z
+M 1600 25 
+Q 1956 25 2131 390 
+Q 2306 756 2347 1200 
+Q 2388 1644 2388 2144 
+Q 2388 2625 2347 3031 
+Q 2306 3438 2132 3767 
+Q 1959 4097 1600 4097 
+Q 1238 4097 1063 3765 
+Q 888 3434 847 3029 
+Q 806 2625 806 2144 
+Q 806 1788 823 1472 
+Q 841 1156 916 820 
+Q 991 484 1158 254 
+Q 1325 25 1600 25 
+z
+" transform="scale(0.015625)"/>
+     <path id="m24-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m24-Cmmi10-b8" transform="translate(0 0.109375)"/>
+    <use xlink:href="#m24-Cmr10-3d" transform="translate(75.859375 0.109375)"/>
+    <use xlink:href="#m24-Cmr10-31" transform="translate(171.103516 0.109375)"/>
+    <use xlink:href="#m24-Cmr10-30" transform="translate(221.103516 0.109375)"/>
+    <use xlink:href="#m24-Cmr10-33" transform="translate(275.567656 38.373438) scale(0.7)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 1 050 positions extrapolées vers la gauche, l’écart relatif à <code>vcov()</code> vaut 1,3e-6 (7e-11 en 2.0.0). Au-delà, <code>predict()</code> refuse désormais l’extrapolation comme trop lointaine pour la double précision.</p>
+<p>Le calcul exact de ces seules lignes, <span class="formule inline"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Σ</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">‖</mo><msup><mi>R</mi><mrow><mi>−</mi><mi>⊤</mi></mrow></msup><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\Sigma_{ii} = \lVert R^{-\top} e_i \rVert^2</annotation></semantics></math></span> par substitution avant, rend 2,7e-10 et garde le stockage bande, avec une mémoire en <span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="37.7" height="19.9" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 28.305 14.94" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m26-figure_1">
+  <g id="m26-patch_1">
+   <path d="M 0 14.94 
+L 28.305 14.94 
+L 28.305 0 
+L 0 0 
+L 0 14.94 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m26-text_1">
+   <!-- $O(q)$ -->
+   <g transform="translate(0.72 10.845) scale(0.135 -0.135)">
+    <defs>
+     <path id="m26-Cmmi10-4f" d="M 1947 -141 
+Q 1466 -141 1094 79 
+Q 722 300 520 692 
+Q 319 1084 319 1563 
+Q 319 2259 714 2950 
+Q 1109 3641 1756 4077 
+Q 2403 4513 3109 4513 
+Q 3475 4513 3778 4381 
+Q 4081 4250 4290 4017 
+Q 4500 3784 4614 3471 
+Q 4728 3159 4728 2791 
+Q 4728 2263 4503 1739 
+Q 4278 1216 3879 786 
+Q 3481 356 2984 107 
+Q 2488 -141 1947 -141 
+z
+M 1997 50 
+Q 2463 50 2866 345 
+Q 3269 641 3553 1108 
+Q 3838 1575 3989 2089 
+Q 4141 2603 4141 3047 
+Q 4141 3394 4022 3683 
+Q 3903 3972 3656 4148 
+Q 3409 4325 3066 4325 
+Q 2728 4325 2409 4162 
+Q 2091 4000 1831 3731 
+Q 1566 3459 1359 3057 
+Q 1153 2656 1047 2214 
+Q 941 1772 941 1381 
+Q 941 838 1208 444 
+Q 1475 50 1997 50 
+z
+" transform="scale(0.015625)"/>
+     <path id="m26-Cmr10-28" d="M 1984 -1588 
+Q 1628 -1306 1370 -942 
+Q 1113 -578 948 -165 
+Q 784 247 703 697 
+Q 622 1147 622 1600 
+Q 622 2059 703 2509 
+Q 784 2959 951 3375 
+Q 1119 3791 1378 4153 
+Q 1638 4516 1984 4788 
+Q 1984 4800 2016 4800 
+L 2075 4800 
+Q 2094 4800 2109 4783 
+Q 2125 4766 2125 4744 
+Q 2125 4716 2113 4703 
+Q 1800 4397 1592 4047 
+Q 1384 3697 1257 3301 
+Q 1131 2906 1075 2482 
+Q 1019 2059 1019 1600 
+Q 1019 -434 2106 -1491 
+Q 2125 -1509 2125 -1544 
+Q 2125 -1559 2108 -1579 
+Q 2091 -1600 2075 -1600 
+L 2016 -1600 
+Q 1984 -1600 1984 -1588 
+z
+" transform="scale(0.015625)"/>
+     <path id="m26-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m26-Cmr10-29" d="M 416 -1600 
+Q 359 -1600 359 -1544 
+Q 359 -1516 372 -1503 
+Q 1466 -434 1466 1600 
+Q 1466 3634 384 4691 
+Q 359 4706 359 4744 
+Q 359 4766 376 4783 
+Q 394 4800 416 4800 
+L 475 4800 
+Q 494 4800 506 4788 
+Q 966 4425 1272 3906 
+Q 1578 3388 1720 2800 
+Q 1863 2213 1863 1600 
+Q 1863 1147 1786 708 
+Q 1709 269 1542 -157 
+Q 1375 -584 1119 -945 
+Q 863 -1306 506 -1588 
+Q 494 -1600 475 -1600 
+L 416 -1600 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m26-Cmmi10-4f"/>
+    <use xlink:href="#m26-Cmr10-28" transform="translate(76.220703 0)"/>
+    <use xlink:href="#m26-Cmmi10-71" transform="translate(115.039062 0)"/>
+    <use xlink:href="#m26-Cmr10-29" transform="translate(159.619141 0)"/>
+   </g>
+  </g>
+ </g>
+</svg></span> par ligne. Son temps est quadratique en la longueur extrapolée : doubler celle-ci le multiplie par quatre.</p>
+<div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Extrapolation</th>
+<th class="n"><code>predict()</code> aujourd’hui</th>
+<th class="n">Surcoût du calcul exact</th>
+<th class="n">Écart actuel à <code>vcov()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m27-figure_1">
+  <g id="m27-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m27-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m27-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m27-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m27-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m27-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m27-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m27-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 550 positions</td>
+<td class="n">0,5 ms</td>
+<td class="n">1,7 ms</td>
+<td class="n">9e-8</td>
+</tr>
+<tr>
+<td><span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m28-figure_1">
+  <g id="m28-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m28-text_1">
+   <!-- $q = 3$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m28-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m28-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m28-Cmr10-33" d="M 609 494 
+Q 759 275 1012 169 
+Q 1266 63 1556 63 
+Q 1928 63 2084 380 
+Q 2241 697 2241 1100 
+Q 2241 1281 2208 1462 
+Q 2175 1644 2097 1800 
+Q 2019 1956 1883 2050 
+Q 1747 2144 1550 2144 
+L 1125 2144 
+Q 1069 2144 1069 2203 
+L 1069 2259 
+Q 1069 2309 1125 2309 
+L 1478 2338 
+Q 1703 2338 1851 2506 
+Q 2000 2675 2069 2917 
+Q 2138 3159 2138 3378 
+Q 2138 3684 1994 3881 
+Q 1850 4078 1556 4078 
+Q 1313 4078 1091 3986 
+Q 869 3894 738 3706 
+Q 750 3709 759 3711 
+Q 769 3713 781 3713 
+Q 925 3713 1022 3613 
+Q 1119 3513 1119 3372 
+Q 1119 3234 1022 3134 
+Q 925 3034 781 3034 
+Q 641 3034 541 3134 
+Q 441 3234 441 3372 
+Q 441 3647 606 3850 
+Q 772 4053 1033 4158 
+Q 1294 4263 1556 4263 
+Q 1750 4263 1965 4205 
+Q 2181 4147 2356 4039 
+Q 2531 3931 2642 3762 
+Q 2753 3594 2753 3378 
+Q 2753 3109 2633 2881 
+Q 2513 2653 2303 2487 
+Q 2094 2322 1844 2241 
+Q 2122 2188 2372 2031 
+Q 2622 1875 2773 1631 
+Q 2925 1388 2925 1106 
+Q 2925 753 2731 467 
+Q 2538 181 2222 20 
+Q 1906 -141 1556 -141 
+Q 1256 -141 954 -26 
+Q 653 88 461 316 
+Q 269 544 269 863 
+Q 269 1022 375 1128 
+Q 481 1234 641 1234 
+Q 744 1234 830 1186 
+Q 916 1138 964 1050 
+Q 1013 963 1013 863 
+Q 1013 706 903 600 
+Q 794 494 641 494 
+L 609 494 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m28-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m28-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m28-Cmr10-33" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 1 050 positions (le plus loin accepté)</td>
+<td class="n">0,7 ms</td>
+<td class="n">10 ms</td>
+<td class="n">1,3e-6</td>
+</tr>
+<tr>
+<td><span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m29-figure_1">
+  <g id="m29-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m29-text_1">
+   <!-- $q = 2$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m29-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m29-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m29-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m29-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m29-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m29-Cmr10-32" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 2 050 positions</td>
+<td class="n">4 ms</td>
+<td class="n">56 ms</td>
+<td class="n">1e-9</td>
+</tr>
+<tr>
+<td><span class="formule inline"><svg class="fm" xmlns:xlink="http://www.w3.org/1999/xlink" width="39.4" height="19.3" fill="currentColor" style="max-width:100%;height:auto" viewBox="0 0 29.52 14.505469" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ 
+ <defs>
+  <style type="text/css">svg.fm *{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="m30-figure_1">
+  <g id="m30-patch_1">
+   <path d="M 0 14.505469 
+L 29.52 14.505469 
+L 29.52 0 
+L 0 0 
+L 0 14.505469 
+z
+" style="fill: none"/>
+  </g>
+  <g id="m30-text_1">
+   <!-- $q = 2$ -->
+   <g transform="translate(0.72 10.977891) scale(0.135 -0.135)">
+    <defs>
+     <path id="m30-Cmmi10-71" d="M 941 -1159 
+Q 963 -1019 1025 -1019 
+Q 1256 -1019 1389 -981 
+Q 1522 -944 1563 -800 
+L 1838 288 
+Q 1472 -72 1106 -72 
+Q 703 -72 473 233 
+Q 244 538 244 953 
+Q 244 1363 455 1803 
+Q 666 2244 1027 2536 
+Q 1388 2828 1806 2828 
+Q 2000 2828 2156 2712 
+Q 2313 2597 2394 2406 
+Q 2431 2481 2601 2654 
+Q 2772 2828 2841 2828 
+Q 2913 2828 2913 2747 
+L 2016 -825 
+Q 2000 -919 1997 -934 
+Q 1997 -1019 2419 -1019 
+Q 2450 -1019 2467 -1044 
+Q 2484 -1069 2484 -1100 
+Q 2463 -1184 2448 -1212 
+Q 2434 -1241 2375 -1241 
+L 1006 -1241 
+Q 941 -1241 941 -1159 
+z
+M 1119 97 
+Q 1344 97 1558 267 
+Q 1772 438 1931 672 
+L 2291 2113 
+Q 2253 2338 2126 2500 
+Q 2000 2663 1791 2663 
+Q 1575 2663 1389 2486 
+Q 1203 2309 1075 2069 
+Q 950 1813 836 1366 
+Q 722 919 722 672 
+Q 722 450 817 273 
+Q 913 97 1119 97 
+z
+" transform="scale(0.015625)"/>
+     <path id="m30-Cmr10-3d" d="M 481 850 
+Q 428 850 393 890 
+Q 359 931 359 978 
+Q 359 1031 393 1068 
+Q 428 1106 481 1106 
+L 4500 1106 
+Q 4547 1106 4581 1068 
+Q 4616 1031 4616 978 
+Q 4616 931 4581 890 
+Q 4547 850 4500 850 
+L 481 850 
+z
+M 481 2094 
+Q 428 2094 393 2131 
+Q 359 2169 359 2222 
+Q 359 2269 393 2309 
+Q 428 2350 481 2350 
+L 4500 2350 
+Q 4547 2350 4581 2309 
+Q 4616 2269 4616 2222 
+Q 4616 2169 4581 2131 
+Q 4547 2094 4500 2094 
+L 481 2094 
+z
+" transform="scale(0.015625)"/>
+     <path id="m30-Cmr10-32" d="M 319 0 
+L 319 172 
+Q 319 188 331 206 
+L 1325 1306 
+Q 1550 1550 1690 1715 
+Q 1831 1881 1968 2097 
+Q 2106 2313 2186 2536 
+Q 2266 2759 2266 3009 
+Q 2266 3272 2169 3511 
+Q 2072 3750 1880 3894 
+Q 1688 4038 1416 4038 
+Q 1138 4038 916 3870 
+Q 694 3703 603 3438 
+Q 628 3444 672 3444 
+Q 816 3444 917 3347 
+Q 1019 3250 1019 3097 
+Q 1019 2950 917 2848 
+Q 816 2747 672 2747 
+Q 522 2747 420 2851 
+Q 319 2956 319 3097 
+Q 319 3338 409 3548 
+Q 500 3759 670 3923 
+Q 841 4088 1055 4175 
+Q 1269 4263 1509 4263 
+Q 1875 4263 2190 4108 
+Q 2506 3953 2690 3670 
+Q 2875 3388 2875 3009 
+Q 2875 2731 2753 2481 
+Q 2631 2231 2440 2026 
+Q 2250 1822 1953 1562 
+Q 1656 1303 1563 1216 
+L 838 519 
+L 1453 519 
+Q 1906 519 2211 526 
+Q 2516 534 2534 550 
+Q 2609 631 2688 1141 
+L 2875 1141 
+L 2694 0 
+L 319 0 
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#m30-Cmmi10-71" transform="translate(0 0.390625)"/>
+    <use xlink:href="#m30-Cmr10-3d" transform="translate(62.138672 0.390625)"/>
+    <use xlink:href="#m30-Cmr10-32" transform="translate(157.382812 0.390625)"/>
+   </g>
+  </g>
+ </g>
+</svg></span>, 8 050 positions</td>
+<td class="n">8 ms</td>
+<td class="n">0,9 s</td>
+<td class="n">8e-8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mesures : <code>dev/audit/point8_lignes.R</code>. La correction est prête et testée (test rouge avant, vert après, 503 attentes vertes) sur la branche <code>claude/wh21-point8</code>, qui n’atterrit qu’avec ton accord.</p>
+<div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>L’écart-type d’une extrapolation lointaine : calcul exact des lignes extrapolées (recommandé : précision de la 2.0.0, surcoût sous la seconde), ou calcul actuel, avec l’écart documenté ?</p></div></div>
+<h3 id="deux-réglages-à-confirmer-dune-ligne">Deux réglages à confirmer d’une ligne</h3>
+<ul>
+<li><strong>Le PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est à l’arrondi.</strong> Sur les 1 229 pas des 34 ajustements de référence, 8 reviennent à l’estimation précédente, avec une hausse refusée de 1e-16 à 1e-14 en relatif : des pas à l’arrondi autour de l’optimum. Un avertissement sur chaque retour aurait sonné à tort sur ces ajustements. La règle retenue : convergé si la hausse refusée est sous la tolérance de convergence, non convergé avec avertissement sinon.</li>
+<li><strong>Le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées.</strong> Moyenner sur les seules cellules observées déplaçait le départ de toutes les sélections 2D à cellules vides, et donc leurs paramètres sélectionnés (écarts de 0,006 à 0,026 degré de liberté sur les ajustements de référence). Le plafond laisse le départ de la 2.0.0 inchangé dès que 40 % des cellules sont observées.</li>
+</ul>
 <footer><span>WH 2.0.0.9000 — branche dev — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
 
    Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
