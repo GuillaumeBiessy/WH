@@ -145,6 +145,14 @@ test_that("one-dimensional arrays are accepted as vectors", {
   fit_arr <- WH(array(d, dimnames = list(names(d))), array(ec, dimnames = list(names(ec))), verbose = 0)
   expect_s3_class(fit_arr, "WH_1d")
   expect_equal(c(fit_arr$y_hat), fit$y_hat)
+  pred <- predict(fit, newdata = 40:110); pred_arr <- predict(fit_arr, newdata = 40:110)
+  expect_equal(c(pred_arr$y_pred), c(pred$y_pred))
+  expect_equal(c(pred_arr$std_y_pred), c(pred$std_y_pred))
+  expect_equal(unname(vcov(pred_arr)), unname(vcov(pred)))
+  expect_equal(output_to_df(pred_arr), output_to_df(pred))
+  tab <- table(factor(rep(names(d), times = d), levels = names(d)))
+  fit_tab <- WH(tab, array(ec, dimnames = list(names(ec))), verbose = 0)
+  expect_equal(c(unclass(fit_tab$y_hat)), c(fit$y_hat))
 })
 
 test_that("2D outputs have the same attributes whatever the path, without names on dim()", {

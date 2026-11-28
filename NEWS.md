@@ -22,7 +22,7 @@
 
 * `predict()` on a 2D fit no longer fails with "subscript out of bounds" when the two penalty matrices of the prediction grid have the same size, as on a 30 x 30 grid with the same `q` in both dimensions.
 
-* One-dimensional arrays, as returned by `tapply()` or `table()`, are accepted as vectors.
+* One-dimensional arrays, as returned by `tapply()` or `table()`, are accepted and give the same fit as the corresponding vector.
 
 * `plot.WH_2d()` labels its axes as they are drawn, and titles the residuals view.
 
