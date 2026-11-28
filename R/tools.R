@@ -23,6 +23,11 @@ wh_max_iter <- 200
 # well conditioned systems with weights spread over many decades.
 wh_pivot_tol <- 1e3 * .Machine$double.eps
 
+# Relative rounding floor of a Poisson deviance: times sum(d), it bounds the absolute rounding error of the
+# deviance, which does not vanish with the deviance itself. The PIRLS stopping test adds it to its relative
+# threshold, which an exactly null deviance never met (WH 2.0.0 iterated until its cap).
+wh_dev_floor_rel <- .Machine$double.eps
+
 # Model matrices----
 
 eigen_dec <- function(n, q) {

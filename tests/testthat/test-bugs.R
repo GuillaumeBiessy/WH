@@ -80,6 +80,20 @@ test_that("a numerically singular penalized system is refused, not solved in sil
   expect_equal(pred$y_pred[names(fit$y_hat)], fit$y_hat, tolerance = 1e-4)
 })
 
+test_that("an exactly null penalized deviance does not keep the PIRLS iterating", {
+
+  # one event per unit of exposure everywhere: the constant fit is exact, its deviance exactly zero, and
+  # the relative stopping test of 2.0.0 was never met (200 iterations, converged = FALSE)
+  x <- 0:39; d <- ec <- setNames(rep(1, 40), x)
+  expect_no_warning(fit <- WH(d, ec, lambda = 1e3, verbose = 0))
+  expect_true(fit$convergence$converged)
+  expect_lt(fit$convergence$inner$iterations, wh_max_iter)
+  expect_lt(max(abs(fit$y_hat)), 1e-8)
+
+  # the rounding floor also ends a fit asked for a zero tolerance (2.0.0 looped forever)
+  expect_no_warning(fit0 <- WH(portfolio_mort$d, portfolio_mort$ec, lambda = 1e2, tol_dev = 0, verbose = 0))
+  expect_true(fit0$convergence$converged)
+})
 
 test_that("predict adds the observed positions to newdata and handles non contiguous positions", {
 

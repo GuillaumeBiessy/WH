@@ -14,6 +14,8 @@
 
 * An evaluation of the selection criterion on a numerically singular system no longer stops the selection: it is scored `Inf` and the optimizer moves back.
 
+* An exact fit (penalized deviance exactly zero) no longer runs the iterative fit to its cap and reports it as not converged: the stopping test of the PIRLS now includes the rounding floor of the deviance. A zero `tol_dev` therefore stops at rounding precision.
+
 * The 1D REML / LAML criterion uses the exact log pseudo-determinant of the penalty instead of a sum over computed eigenvalues, which lost accuracy on long series (`q = 3`: off by 3e-3 at 1000 points, `NaN` at 3000).
 
 * Invalid inputs (missing, infinite or negative `d`, `ec` or `wt`, events without exposure, missing `y` on a positive weight, non-finite `lambda`, dimensions with no more than `q` points, arrays of more than two dimensions) are refused with an explicit message.

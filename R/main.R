@@ -773,7 +773,8 @@ fit_WH_fixed_lambda_ml <- function(d, off, lambda_P, q, lambda, verbose, tol_dev
     new_wt <- valid_beta$new_wt
     dev_pen <- valid_beta$dev_pen
 
-    converged <- counter > 1 && old_dev_pen - dev_pen < tol_dev * old_dev_pen
+    # the rounding floor lets an exactly null penalized deviance (exact fit) converge
+    converged <- counter > 1 && old_dev_pen - dev_pen < tol_dev * old_dev_pen + wh_dev_floor_rel * sum(d)
     cond <- !converged && counter < wh_max_iter
   }
   if (verbose > 0) print_fit_infos("PIRLS", lambda, counter, "penalized deviance", dev_pen, old_dev_pen, final = TRUE)
