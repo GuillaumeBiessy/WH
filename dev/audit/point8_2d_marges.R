@@ -18,6 +18,7 @@ env$expect_lt <- function(object, expected) {
   cat(sprintf("  %-70s %.1e\n", deparse1(substitute(object), width.cutoff = 500L) |> substr(1, 70), object))
 }
 env$expect_identical <- function(object, expected) cat(sprintf("  identical: %s\n", identical(object, expected)))
+env$expect_equal <- function(object, expected, ...) cat(sprintf("  equal: %s\n", isTRUE(all.equal(object, expected, ...))))
 env$skip_on_cran <- function() invisible()
 env$test_that <- function(desc, code) {
   cat(desc, "\n"); t0 <- proc.time()[[3]]

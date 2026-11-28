@@ -1,0 +1,89 @@
+# dev/audit timing of a durations-only extension (band unchanged, installed copies, dev at 32e3dc2 / branch), point8_2d_marges.R under the three R builds, gate, one job, 2026-11-28
+##### durations only, band unchanged, 4 rounds
+dev  | 30x15 -> 30x75: 0.530 s | 30x15 -> 30x200: 1.440 s | no new cell: ok
+qr   | 30x15 -> 30x75: 0.500 s | 30x15 -> 30x200: 1.920 s | no new cell: ok
+dev  | 30x15 -> 30x75: 0.360 s | 30x15 -> 30x200: 1.430 s | no new cell: ok
+qr   | 30x15 -> 30x75: 0.550 s | 30x15 -> 30x200: 1.060 s | no new cell: ok
+dev  | 30x15 -> 30x75: 0.270 s | 30x15 -> 30x200: 0.820 s | no new cell: ok
+qr   | 30x15 -> 30x75: 0.280 s | 30x15 -> 30x200: 0.940 s | no new cell: ok
+dev  | 30x15 -> 30x75: 0.330 s | 30x15 -> 30x200: 1.460 s | no new cell: ok
+qr   | 30x15 -> 30x75: 0.410 s | 30x15 -> 30x200: 1.360 s | no new cell: ok
+##### marges, production
+Rblas.dll 51064539 bytes | Rlapack.dll 51064539 bytes | R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from tree 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               1.1e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          7.2e-09
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         3.1e-12
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   3.5e-11
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             7.2e-09
+  (9.4 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               1.5e-09
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          4.5e-11
+  (5.2 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               1.1e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.8e-10
+  equal: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         1.1e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(abs(ref$ 7.7e-12
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            2.2e-08
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       5.6e-12
+  (18.8 s)
+##### reference builds
+=== R-devel-ref: install
+=== R-devel-ref: marges
+Rblas.dll 203776 bytes | Rlapack.dll 2983936 bytes | R Under development (unstable) (2026-11-17 r90926 ucrt) | WH 2.0.0.9000 from installed 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               9.9e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          7.2e-09
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         1.2e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   1.2e-10
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             7.2e-09
+  (6.8 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               2.5e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          4.5e-11
+  (2.7 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               5.6e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.8e-10
+  equal: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         5.5e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(abs(ref$ 4.0e-11
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            9.4e-08
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       6.4e-12
+  (19.9 s)
+=== R-4.6.2-ref: install
+=== R-4.6.2-ref: marges
+Rblas.dll 203776 bytes | Rlapack.dll 2983936 bytes | R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 from installed 
+a far 2D extrapolation is exact: values, standard errors and vcov() against a dense QR 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               9.9e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          7.2e-09
+  identical: TRUE
+  identical: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         1.2e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(cross)   1.2e-10
+  rel_max(sqrt(diag(V)), c(pred$std_y_pred))                             7.2e-09
+  (6.4 s)
+a far 2D extrapolation with fewer new cells than observed is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               2.5e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          4.5e-11
+  (1.1 s)
+a 2D extrapolation in both dimensions at once is exact 
+  rel_max(c(pred$y_pred)[-ref$obs], ref$y)                               5.6e-08
+  rel_max(c(pred$std_y_pred)[-ref$obs], ref$sd)                          8.8e-10
+  equal: TRUE
+  max(abs(V - ref$V))/max(ref$V)                                         5.5e-11
+  max(abs(V[ref$obs, -ref$obs] - ref$V[ref$obs, -ref$obs]))/max(abs(ref$ 4.0e-11
+  rel_max(c(pred2$y_pred)[-ref2$obs], ref2$y)                            9.4e-08
+  rel_max(c(pred2$std_y_pred)[-ref2$obs], ref2$sd)                       6.4e-12
+  (16.6 s)
+##### gate
+gate rc=0
+green pass=561 fail=0 skip=0 
+FINAL_END

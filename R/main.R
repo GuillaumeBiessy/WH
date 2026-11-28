@@ -343,17 +343,19 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   # factor of the penalty of the new cells alone, by a band QR of its square root, new cells numbered along the
   # shorter dimension: far from the observations a Cholesky of the penalty lost cond(P_22) eps (2.1e-3 on the
   # values, q = 3, 30 durations added to portfolio_LTC). Values and variances come in the order of its rows
-  ext <- qr_penalty_new_compact(n_tot, object$q, object$lambda, ind_fit)
-  R_22 <- ext$R
-
-  y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit, ext$perm)
-  diag_V_pred <- diag_V_pred_compact_cpp(object$R, lambda_P, R_22, ind_fit, ext$new_order) + diag_V_compact_cpp(R_22)
-
+  # a grid inside the observed one has no new cell: the prediction is the fit, and vcov() its block
   y_pred <- std_y_pred <- numeric(prod(n_tot))
   y_pred[ind_fit] <- object$y_hat
-  y_pred[ext$new_order] <- y_new
   std_y_pred[ind_fit] <- object$std_y_hat
-  std_y_pred[ext$new_order] <- sqrt(diag_V_pred)
+  if (length(ind_fit) < prod(n_tot)) {
+    ext <- qr_penalty_new_compact(n_tot, object$q, object$lambda, ind_fit)
+    y_pred[ext$new_order] <- get_y_new_compact(y = object$y_hat, lambda_P, ext$R, n_tot, ind_fit, ext$perm)
+    std_y_pred[ext$new_order] <- sqrt(
+      diag_V_pred_compact_cpp(object$R, lambda_P, ext$R, ind_fit, ext$new_order) + diag_V_compact_cpp(ext$R))
+  } else {
+    ext <- list(R = matrix(0, 1, 0), perm = integer(0))
+  }
+  R_22 <- ext$R
 
   y_pred <- y_pred[ind_keep]
   std_y_pred <- std_y_pred[ind_keep]
@@ -427,6 +429,7 @@ vcov.WH_1d <- function(object, pred = TRUE, ...) {
 vcov.WH_2d <- function(object, pred = TRUE, ...) {
 
   pred <- pred && !is.null(object$R_22)
+  if (pred && ncol(object$R_22) == 0) return(vcov(object, pred = FALSE)[object$ind_keep, object$ind_keep])
   if (pred) {
 
     prod_n_tot <- prod(object$n_tot_pred)

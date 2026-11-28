@@ -219,7 +219,7 @@ test_that("predict adds the observed positions to newdata and handles non contig
   expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
 })
 
-test_that("a 2D extrapolation too far for double precision fails with a classed error", {
+test_that("a 2D extrapolation far from the observations goes through, or fails with the classed error", {
 
   # penalty of the new cells alone, 400 rows away with smoothing parameters 16 decades apart: its band
   # Cholesky failed under the LAPACK builds tried (reference and OpenBLAS; 2.0.0: raw LAPACK error); the band
@@ -430,9 +430,24 @@ test_that("a 2D extrapolation in both dimensions at once is exact", {
   ref <- qr_conditional_2d(fit, c(25, 15))
   expect_lt(rel_max(c(pred$y_pred)[- ref$obs], ref$y), TOL_2D)
   expect_lt(rel_max(c(pred$std_y_pred)[- ref$obs], ref$sd), TOL_2D)
+  # 55 x 30 grid: new cells numbered by age first (band 3 x 30 instead of 3 x 55), vcov() put back in grid order
+  expect_equal(nrow(pred$R_22) - 1, 90)
+  V <- vcov(pred)
+  expect_lt(max(abs(V - ref$V)) / max(ref$V), TOL_2D)
+  expect_lt(max(abs(V[ref$obs, - ref$obs] - ref$V[ref$obs, - ref$obs])) / max(abs(ref$V[ref$obs, - ref$obs])), TOL_2D)
   fit2 <- WH(portfolio_LTC$d, portfolio_LTC$ec, verbose = 0)                # q = 2, selected lambda
   pred2 <- predict(fit2, newdata = newdata_2d(fit2, c(0, 30)))
   ref2 <- qr_conditional_2d(fit2, c(0, 30))
   expect_lt(rel_max(c(pred2$y_pred)[- ref2$obs], ref2$y), TOL_2D)
   expect_lt(rel_max(c(pred2$std_y_pred)[- ref2$obs], ref2$sd), TOL_2D)
+})
+
+test_that("a 2D prediction inside the observed grid returns the fit, and vcov() its block", {
+
+  # no new cell: nothing to factorize (the band QR refused an empty system before this case was handled)
+  fit <- WH(portfolio_LTC$d, portfolio_LTC$ec, lambda = c(1e1, 1e2), verbose = 0)
+  pred <- predict(fit, newdata = list(age = 70:80, duration = 0:5))
+  expect_equal(unname(pred$y_pred), unname(fit$y_hat))
+  expect_equal(unname(pred$std_y_pred), unname(fit$std_y_hat))
+  expect_equal(vcov(pred), vcov(fit))
 })
