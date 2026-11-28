@@ -106,6 +106,10 @@ test_that("weights of the iterative fit that overflow raise the classed error", 
   # starting values whose expected counts overflow: the first system is not finite
   expect_error(WH(d, ec, lambda = 1e2, eta_start = rep(800, length(d)), verbose = 0), "not finite",
                class = "wh_singular_system")
+  # starting values whose expected counts underflow: no weight is left, the system is the penalty alone
+  D <- portfolio_LTC$d
+  expect_error(WH(D, portfolio_LTC$ec, lambda = c(1e2, 1e2), eta_start = D * 0 - 1000, verbose = 0),
+               "numerically singular", class = "wh_singular_system")
   P <- create_P_compact_cpp(10L, 2L)
   for (bad in c(Inf, NaN)) {
     wt <- rep(1, 10); wt[5] <- bad
