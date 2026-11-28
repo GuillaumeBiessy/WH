@@ -1,0 +1,6 @@
+R version 4.6.2 (2026-10-29 ucrt) | WH 2.0.0.9000 
+q=3 lambda 1.93e+05 left  m=1000 | gap to QR, extrapolated rows: vcov 6.5e-01, rows (predict) 6.5e-01, walk 2.5e-11 | observed rows: vcov 5.4e-03
+q=3 lambda 1.93e+05 right m=1000 | gap to QR, extrapolated rows: vcov 6.5e-01, rows (predict) 6.5e-01, walk 3.8e-11 | observed rows: vcov 4.8e-03
+q=2 lambda 9.33e+03 right m=2000 | gap to QR, extrapolated rows: vcov 2.5e-04, rows (predict) 2.5e-04, walk 6.7e-12 | observed rows: vcov 1.1e-06
+q=2 lambda 1e+03 right m=2000 | gap to QR, extrapolated rows: vcov 3.7e-06, rows (predict) 3.7e-06, walk 1.7e-11 | observed rows: vcov 7.3e-09
+q=2 lambda 1e+03 left  m=1000 | gap to QR, extrapolated rows: vcov 1.5e-11, rows (predict) 1.5e-11, walk 3.5e-12 | observed rows: vcov 3.6e-15
