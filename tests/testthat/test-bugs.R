@@ -31,6 +31,16 @@ test_that("data without names get default positions, in 1D and in 2D", {
   fit2 <- suppressWarnings(WH(d2, ec2, lambda = c(1e1, 1e2), verbose = 0))
   expect_equal(dimnames(fit2$y_hat), list(as.character(seq_len(nrow(d2))), as.character(seq_len(ncol(d2)))))
   expect_equal(unname(fit2$y_hat), unname(WH(portfolio_LTC$d, portfolio_LTC$ec, lambda = c(1e1, 1e2), verbose = 0)$y_hat))
+
+  # 2D extrapolation from the default positions 1 to n, as for the 1D case above
+  expect_no_warning(pred2 <- predict(fit2, newdata = list(seq_len(nrow(d2) + 3), seq_len(ncol(d2) + 2))))
+  expect_equal(dimnames(pred2$y_pred), list(as.character(seq_len(nrow(d2) + 3)), as.character(seq_len(ncol(d2) + 2))))
+  expect_equal(pred2$y_pred[seq_len(nrow(d2)), seq_len(ncol(d2))], fit2$y_hat)
+  named <- predict(WH(portfolio_LTC$d, portfolio_LTC$ec, lambda = c(1e1, 1e2), verbose = 0),
+                   newdata = list(age = 70:102, duration = 0:16))
+  expect_equal(unname(pred2$y_pred), unname(named$y_pred))
+  expect_equal(unname(pred2$std_y_pred), unname(named$std_y_pred))
+  expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
 })
 
 test_that("the starting smoothing parameters are found whatever the scale of the weights", {
@@ -47,6 +57,39 @@ test_that("the starting smoothing parameters are found whatever the scale of the
   y <- log(portfolio_LTC$d / portfolio_LTC$ec)
   expect_error(WH(y = y, wt = portfolio_LTC$d, lambda_start_ratio = 1, verbose = 0), "strictly between 0 and 1")
   expect_error(WH(y = y, wt = portfolio_LTC$d, lambda_start_ratio = 0, verbose = 0), "strictly between 0 and 1")
+})
+
+test_that("a 2D selection starts on a table with few observed cells, and says so when it cannot start", {
+
+  # 85 % of zero weights: averaged over all the cells, the share of an observation in its own fitted value
+  # never reached the 20 % targeted at the start (2.0.0: raw error of uniroot)
+  d <- portfolio_LTC$d; ec <- portfolio_LTC$ec; y <- log(pmax(d, 1) / ec)
+  set.seed(2); empty <- sample(length(d), round(0.85 * length(d)))
+  wt <- d; wt[empty] <- 0
+  expect_no_error(fit <- suppressWarnings(WH(y = y, wt = wt, verbose = 0)))
+  expect_true(all(is.finite(fit$lambda)) && all(is.finite(fit$y_hat)))
+  d0 <- d; ec0 <- ec; d0[empty] <- 0; ec0[empty] <- 0
+  expect_no_error(fit_ml <- suppressWarnings(WH(d0, ec0, verbose = 0)))
+  expect_true(all(is.finite(fit_ml$lambda)) && all(is.finite(fit_ml$y_hat)))
+
+  # the targeted share is capped at half the share of observed cells: starting values exist down to a
+  # single observed cell, and are those of 2.0.0 on a table with more than 40 % of observed cells
+  P <- get_model_matrices(dim(d), c(2, 2))$P; n <- dim(d)
+  diag_P <- list(rep(P[[1]][nrow(P[[1]]), ], n[[2]]), rep(P[[2]][nrow(P[[2]]), ], each = n[[1]]))
+  for (w in list(c(wt), replace(numeric(length(d)), 200, 3))) {
+    start <- find_starting_lambda(w, diag_P, 0.2)
+    expect_true(all(is.finite(start)) && all(start > 0))
+  }
+  half <- c(d) + 1; half[seq_len(200)] <- 0
+  root <- \(dp) exp(stats::uniroot(\(x) mean(half / (half + exp(x) * dp)) - 0.2, c(- 20, 40))$root)
+  expect_equal(find_starting_lambda(half, diag_P, 0.2), c(root(diag_P[[1]]), root(diag_P[[2]])), tolerance = 1e-4)
+
+  # no observed cell at all: nothing to start from (2.0.0: raw error of uniroot)
+  expect_error(WH(y = y, wt = d * 0, verbose = 0), class = "wh_singular_system")
+
+  # a system refused at the starting values: Nelder-Mead cannot start (2.0.0: raw error of optim)
+  local_mocked_bindings(fit_WH_fixed_lambda_reg = function(...) stop_singular_system())
+  expect_error(WH(y = y, wt = d, verbose = 0), "cannot start", class = "wh_singular_system")
 })
 
 test_that("an evaluation whose Cholesky factorization fails does not stop the selection", {
@@ -125,6 +168,22 @@ test_that("predict adds the observed positions to newdata and handles non contig
   expect_equal(pred2$y_pred, ref2$y_pred[rows, cols])
   expect_equal(pred2$std_y_pred, ref2$std_y_pred[rows, cols])
   expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
+})
+
+test_that("a 2D extrapolation too far for double precision fails with the classed error of the 1D one", {
+
+  # penalty of the new cells alone, 400 rows away with smoothing parameters 16 decades apart: its band
+  # factorization fails under the LAPACK builds tried (reference and OpenBLAS; 2.0.0: raw LAPACK error).
+  # Whatever the build, a failure must be the classed one
+  set.seed(5); y <- matrix(rnorm(60), 10, 6, dimnames = list(1:10, 1:6))
+  fit <- WH(y = y, wt = y * 0 + 1, lambda = c(1e-8, 1e8), verbose = 0)
+  res <- tryCatch(predict(fit, newdata = list(1:410, 1:6)), error = identity)
+  if (inherits(res, "error")) {
+    expect_s3_class(res, "wh_singular_system")
+    expect_match(conditionMessage(res), "extrapolation system")
+  } else {
+    expect_s3_class(res, "WH_2d")
+  }
 })
 
 test_that("2D predict handles a grid whose two compact penalties have the same size", {

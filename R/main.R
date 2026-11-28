@@ -329,7 +329,9 @@ predict.WH_2d <- function(object, newdata = NULL, ...) {
   P <- mapply(create_P_compact_cpp, n_tot, object$q, SIMPLIFY = FALSE)
   lambda_P <- list(object$lambda[[1]] * P[[1]], object$lambda[[2]] * P[[2]])
   P_pred <- combine_P_compact(lambda_P)
-  R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_compact_lapack(inplace = TRUE)
+  # far from the observations the penalty of the new cells alone is no longer positive definite in double
+  # precision: same classed error as the 1D extrapolation, not the raw LAPACK one
+  R_22 <- submatrix_compact_cpp(P_pred, ind_fit) |> cholesky_or_singular(what = "extrapolation")
 
   y_new <- get_y_new_compact(y = object$y_hat, lambda_P, R_22, n_tot, ind_fit)
   diag_V_pred <- diag_V_pred_compact_cpp(object$R, lambda_P, R_22, ind_fit) + diag_V_compact_cpp(R_22)
@@ -479,13 +481,6 @@ output_to_df <- function(object, dim1 = "x", dim2 = "z") {
     df$res[x_pred %in% x] <- c(object$res)
     df$edf[x_pred %in% x] <- c(object$edf)
 
-    if("ec" %in% names(object) && "d" %in% names(object)) {
-
-      df$ec <- df$d <- NA_real_
-      df$ec[x_pred %in% x] <- c(object$ec)
-      df$d[x_pred %in% x] <- c(object$d)
-    }
-
     df[, c(dim1, intersect(names(object), c("y", "y_hat", "std_y_hat", "res", "edf")))]
 
   } else {
@@ -504,13 +499,6 @@ output_to_df <- function(object, dim1 = "x", dim2 = "z") {
     df$wt[df[[dim1]] %in% x & df[[dim2]] %in% z] <- c(object$wt)
     df$res[df[[dim1]] %in% x & df[[dim2]] %in% z] <- c(object$res)
     df$edf[df[[dim1]] %in% x & df[[dim2]] %in% z] <- c(object$edf)
-
-    if("ec" %in% names(object) && "d" %in% names(object)) {
-
-      df$ec <- df$d <- NA_real_
-      df$ec[df[[dim1]] %in% x & df[[dim2]] %in% z] <- c(object$ec)
-      df$d[df[[dim1]] %in% x & df[[dim2]] %in% z] <- c(object$d)
-    }
 
     df[, c(dim1, dim2, intersect(names(object), c("y", "y_hat", "std_y_hat", "res", "edf")))]
   }
@@ -673,10 +661,7 @@ fit_pen_reg <- function(wt, tXWz, lambda_P, check_pivots = TRUE) {
 
   lambda_P[nrow(lambda_P), ] <- lambda_P[nrow(lambda_P), ] + wt
   diag_A <- lambda_P[nrow(lambda_P), ]
-  R <- tryCatch(
-    cholesky_compact_lapack(lambda_P, inplace = TRUE),
-    error = function(e) if (grepl("dpbtrf", conditionMessage(e))) NULL else stop(e))
-  if (is.null(R)) stop_singular_system(extrapolation = !check_pivots)
+  R <- cholesky_or_singular(lambda_P, what = if (check_pivots) "fit" else "extrapolation")
   # A pivot too small for double precision is the same numerical singularity as a failed factorization.
   # predict() skips this test: its system extends a fit that passed it, and on its zero weight rows a small
   # pivot reflects the variance of a long extrapolation, not a loss of precision
@@ -687,12 +672,34 @@ fit_pen_reg <- function(wt, tXWz, lambda_P, check_pivots = TRUE) {
   list(y_hat = y_hat, R = R)
 }
 
-stop_singular_system <- function(extrapolation = FALSE) stop(errorCondition(
-  if (extrapolation) paste(
-    "the extrapolation system is numerically singular: `newdata` extends too far from the observations",
-    "for double precision") else paste(
-    "the penalized system is numerically singular: the weights `wt` (or exposures `ec`) carry too little",
-    "information relative to the penalty for double precision; rescale them or check `lambda`"),
+# Band Cholesky factor of a system in compact storage, overwritten by its factor. A factorization that fails,
+# or that returns a factor which is not finite, raises the classed condition of a system that cannot be
+# solved: LAPACK builds differ on which of the two a system with infinite or missing entries gets
+cholesky_or_singular <- function(C, what = "fit") {
+
+  if (!all(is.finite(C[nrow(C), ]))) stop_singular_system("not_finite")
+  R <- tryCatch(
+    cholesky_compact_lapack(C, inplace = TRUE),
+    error = function(e) if (grepl("dpbtrf", conditionMessage(e))) NULL else stop(e))
+  if (is.null(R) || !all(is.finite(R[nrow(R), ]))) stop_singular_system(what)
+  R
+}
+
+stop_singular_system <- function(what = "fit") stop(errorCondition(
+  switch(
+    what,
+    fit = paste(
+      "the penalized system is numerically singular: the weights `wt` (or exposures `ec`) carry too little",
+      "information relative to the penalty for double precision; rescale them or check `lambda`"),
+    extrapolation = paste(
+      "the extrapolation system is numerically singular: `newdata` extends too far from the observations",
+      "for double precision"),
+    start = paste(
+      "the selection of the smoothing parameters cannot start: the penalized system is numerically singular",
+      "at its starting values, the weights `wt` (or exposures `ec`) carry too little information"),
+    not_finite = paste(
+      "the penalized system is not finite: the weights of the iterative fit overflowed; check the scale of",
+      "`d` and `ec`, and the starting values if any were supplied")),
   class = "wh_singular_system", call = NULL))
 
 fit_WH_fixed_lambda_reg <- function(y, wt, tXWz, lambda_P, q, lambda) {
@@ -727,8 +734,10 @@ get_valid_beta <- function(y_hat, new_y_hat, d, off, q, lambda, counter, verbose
     pen <- sum(lambda * RESS)
 
     dev_pen <- dev + pen
+    if (step_factor == 1) full_step_dev_pen <- dev_pen
 
-    valid_candidate <- counter == 1 || !step_halving || dev_pen <= old_dev_pen
+    # a candidate whose penalized deviance is not a number (overflow of exp) is not an improvement
+    valid_candidate <- counter == 1 || !step_halving || isTRUE(dev_pen <= old_dev_pen)
 
     if (verbose > 1) print_fit_infos(
       "PIRLS", lambda, counter, "penalized deviance", dev_pen, old_dev_pen,
@@ -736,9 +745,13 @@ get_valid_beta <- function(y_hat, new_y_hat, d, off, q, lambda, counter, verbose
 
     if (!valid_candidate) step_factor <- 2 * step_factor
   }
-  if (verbose > 0 && step_factor >= halving_tr) message(paste0(
+  # No fraction of the step down to 1 / halving_tr decreased the penalized deviance: the previous estimate is
+  # returned, with the rise of the full step that was refused (the caller tells rounding from failure)
+  reverted <- counter > 1 && step_factor >= halving_tr
+  if (verbose > 0 && reverted) message(paste0(
     "PIRLS step divider reached ", halving_tr, ". Reverting to initial parameter estimate"))
-  list(y_hat = y_hat_candidate, new_wt = new_wt, res = res, dev = dev, RESS = RESS, pen = pen, dev_pen = dev_pen)
+  list(y_hat = y_hat_candidate, new_wt = new_wt, res = res, dev = dev, RESS = RESS, pen = pen, dev_pen = dev_pen,
+       reverted = reverted, rise = if (reverted) full_step_dev_pen - old_dev_pen else 0)
 }
 
 fit_WH_fixed_lambda_ml <- function(d, off, lambda_P, q, lambda, verbose, tol_dev, eta_start, step_halving) {
@@ -772,14 +785,22 @@ fit_WH_fixed_lambda_ml <- function(d, off, lambda_P, q, lambda, verbose, tol_dev
     dev_pen <- valid_beta$dev_pen
 
     # the rounding floor lets an exactly null penalized deviance (exact fit) converge
-    converged <- counter > 1 && old_dev_pen - dev_pen < tol_dev * old_dev_pen + wh_dev_floor_rel * sum(d)
-    cond <- !converged && counter < wh_max_iter
+    tol_abs <- tol_dev * old_dev_pen + wh_dev_floor_rel * sum(d)
+    # After a step that could not be shortened into an improvement, the estimate is unchanged and iterating
+    # again would repeat the same step. The fit has converged if the refused rise is itself negligible (a
+    # step at the precision of the solve around the optimum: 8 of the 1229 steps of the reference fits, rises
+    # of 1e-16 to 1e-14 in relative terms); otherwise it has stalled short of its criterion. The rise is
+    # measured against the scale of the terms of the deviance, sum(d), as well as against the deviance,
+    # which is null on an exact fit
+    stalled <- valid_beta$reverted && !isTRUE(valid_beta$rise < tol_abs + tol_dev * sum(d))
+    converged <- counter > 1 && !stalled && (valid_beta$reverted || old_dev_pen - dev_pen < tol_abs)
+    cond <- !converged && !stalled && counter < wh_max_iter
   }
   if (verbose > 0) print_fit_infos("PIRLS", lambda, counter, "penalized deviance", dev_pen, old_dev_pen, final = TRUE)
 
   list(wt = wt, tXWz = tXWz, z = z, y_hat = y_hat, R = fit$R,
        res = valid_beta$res, dev = valid_beta$dev, RESS = valid_beta$RESS, pen = valid_beta$pen,
-       iterations = counter, converged = converged)
+       iterations = counter, converged = converged, stalled = stalled)
 }
 
 # Main functions----
@@ -827,8 +848,10 @@ WH_fixed_lambda <- function(
 
   res <- fit$res
   inner <- if (reg) list(iterations = 0, converged = TRUE) else list(iterations = fit$iterations, converged = fit$converged)
-  if (!inner$converged) warning(
-    "PIRLS stopped after ", wh_max_iter, " iterations without meeting its convergence criterion")
+  if (!inner$converged) warning(if (fit$stalled) paste0(
+    "PIRLS found no step decreasing the penalized deviance at iteration ", fit$iterations,
+    " and returned its previous estimate, without meeting its convergence criterion") else paste0(
+    "PIRLS stopped after ", wh_max_iter, " iterations without meeting its convergence criterion"))
 
   diag_V <- diag_V_compact_cpp(fit$R)
   l_sat <- if (reg) get_l_sat(n = n_pos) else 0
@@ -956,6 +979,9 @@ WH_outer <- function(
       },
       wh_singular_system = function(e) NULL)
     if (is.null(fit)) {
+      # Nelder-Mead cannot start from a refused system: optim() would stop on its own error
+      # ("function cannot be evaluated at initial parameters")
+      if (dims == 2 && counter_outer == 1) stop_singular_system("start")
       n_failed <<- n_failed + 1
       if (verbose > 1) cat("Iteration", counter_outer, ": numerically singular system, criterion set to Inf\n")
       # stats::optimize would itself replace Inf by the largest double, with a warning

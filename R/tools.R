@@ -235,8 +235,14 @@ find_starting_lambda <- function(wt, diag_P, lambda_start_ratio) {
     c(find_starting_lambda(wt, diag_P[[1]], lambda_start_ratio),
       find_starting_lambda(wt, diag_P[[2]], lambda_start_ratio))
   } else {
-    # the function decreases from 1 - ratio to - ratio: a root exists for any ratio in ]0, 1[, possibly
-    # outside the default interval when weights are far from the unit scale (extendInt widens it then)
+    # The averaged share decreases, as lambda grows, from the share of observed cells (positive weight) to 0:
+    # a root exists only for a ratio below that share, and uniroot already fails slightly under it (21 %
+    # of observed cells for a ratio of 0.2). The ratio is therefore capped at half the share of observed
+    # cells: unchanged on a table with more than twice the ratio of observed cells, always solvable
+    # otherwise. The root may lie outside the default interval when weights are far from the unit scale
+    # (extendInt widens it then)
+    if (!any(wt > 0)) stop_singular_system()
+    lambda_start_ratio <- min(lambda_start_ratio, mean(wt > 0) / 2)
     exp(stats::uniroot(\(x) {mean(wt / (wt + exp(x) * diag_P)) - lambda_start_ratio},
                        interval = wh_log_lambda_interval, extendInt = "downX")$root)
   }
