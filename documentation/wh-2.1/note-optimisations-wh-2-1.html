@@ -211,12 +211,12 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>WH 2.1 : ce que WHfull et ebmcd apportent depuis octobre, et le choix de l'optimiseur de λ</h1></div><p class="lede">Deux correctifs de WHfull ont leur pendant dans WH ; en 2D, Nelder-Mead s'arrête trop tôt et se trompe parfois de point, ce que Newton en stockage bande corrige au prix d'un temps plus long sur les grandes grilles.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#inventaire-des-apports-de-whfull-et-debmcd">Inventaire des apports de WHfull et d’ebmcd</a></li><li><a href="#deux-correctifs-de-whfull-qui-ont-leur-pendant-dans-wh">Deux correctifs de WHfull qui ont leur pendant dans WH</a></li><li><a href="#sélection-de-λ-optim-fellner-schall-ou-newton">Sélection de λ : optim, Fellner-Schall ou Newton</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
+</style><style id="colonnes-ajustees">table.ajuste{table-layout:fixed;width:100%;min-width:var(--larg)}table.ajuste > colgroup.ajuste > col{width:var(--w) !important}@media (max-width:1335px){table.ajuste{table-layout:auto;width:auto;min-width:0}table.ajuste > colgroup.ajuste > col{width:auto !important}}</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>WH 2.1 : ce que WHfull et ebmcd apportent depuis octobre, et le choix de l'optimiseur de λ</h1></div><p class="lede">Deux correctifs de WHfull ont leur pendant dans WH ; en 2D, Newton en stockage bande atteint le minimum du critère que Nelder-Mead manque de peu, sans ajustement mesurablement meilleur ni gain de temps systématique.</p><div class="meta">28 novembre 2026</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#la-question">La question</a></li><li><a href="#inventaire-des-apports-de-whfull-et-debmcd">Inventaire des apports de WHfull et d’ebmcd</a></li><li><a href="#deux-correctifs-de-whfull-qui-ont-leur-pendant-dans-wh">Deux correctifs de WHfull qui ont leur pendant dans WH</a></li><li><a href="#sélection-de-λ-optim-fellner-schall-ou-newton">Sélection de λ : optim, Fellner-Schall ou Newton</a></li><li><a href="#ce-qui-reste-à-décider">Ce qui reste à décider</a></li></ol></nav><h2 id="la-question"><span class="num">1</span>La question</h2>
 <p>Depuis l’inventaire du 26 octobre, WHfull et ebmcd ont reçu de nouvelles corrections et optimisations numériques. Lesquelles valent pour WH, sont-elles déjà dans la version de développement, et que rapportent-elles ? Et faut-il abandonner <code>optim</code> (Brent en 1D, Nelder-Mead en 2D) pour Fellner-Schall ou Newton dans la sélection des paramètres de lissage, comme WHfull le fait ?</p>
 <p>Le cadre est celui de la demande du 28 novembre, verbatim : « On peut améliorer WH mais il doit rester simple et focalisé sur le lissage WH (pas d’autres lissages). On pourrait par contre rouvrir l’arbitrage de l’utilisation d’optim (on pourrait passer sur FS ou Newton si justifié) ». S’y ajoute l’exigence du 26 octobre : stockage bande et mémoire O(p·q), aucune matrice dense de la taille du problème.</p>
 <p>Rien dans cette note n’est intégré à <code>dev</code> : les prototypes et leurs mesures vivent sur la branche <code>claude/wh21-optim-lambda</code> (<code>dev/proto-lambda/</code>, sorties datées dans <code>resultats/</code>). Mesures sous R 4.6.2, BLAS de référence, WH 2.0.0.9000 installé dans une bibliothèque privée.</p>
 <h2 id="inventaire-des-apports-de-whfull-et-debmcd"><span class="num">2</span>Inventaire des apports de WHfull et d’ebmcd</h2>
-<p>Périmètre lu : les commits de <code>R/</code>, <code>src/</code> et <code>DESCRIPTION</code> sur la base <code>dev</code> de chaque dépôt, depuis sa pointe au 26 octobre (WHfull <code>3fb07ce</code> → <code>0cf07ae</code>, 5 commits ; ebmcd <code>d618fd3</code> → <code>9b6fcc9</code>, 172 commits, dont 101 propres à Lee-Carter, aux modèles de température, aux grandes données de Li &amp; Wood ou à la base B-spline brute, sans équivalent dans WH).</p>
+<p>Périmètre lu : les commits de <code>R/</code>, <code>src/</code> et <code>DESCRIPTION</code> sur la base <code>dev</code> de chaque dépôt, depuis sa pointe au 26 octobre (WHfull <code>3fb07ce</code> → <code>0cf07ae</code>, 5 commits ; ebmcd <code>d618fd3</code> → <code>9b6fcc9</code>, 172 commits, dont 155 portent, d’après leur sujet, sur Lee-Carter, la prévision, les graphiques, les modèles de température, la construction des composantes ou la base B-spline brute, sans équivalent dans WH ; les 17 autres sont dans le tableau).</p>
 <div class="scroll"><table style="width:100%;" class="ajuste"><colgroup class="ajuste"><col style="--w:14.09%"><col style="--w:20.70%"><col style="--w:17.52%"><col style="--w:19.03%"><col style="--w:16.88%"><col style="--w:11.78%"></colgroup>
 
 <thead>
@@ -359,7 +359,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <p>Même scénario avec λ sélectionné et données bruitées, poids × 1e-20 : WH rend un ajustement à 3,99 de celui des poids d’origine, avec pour seul signe « Inf replaced by maximum positive value ». En vraisemblance, décès et expositions × 1e-20 : « LAPACK dpbtrf failed with info = 44 ».</p>
 <div class="callout piste"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Piste d'amélioration</div><div class="cb"><p>Correctif proposé : après la factorisation, comparer chaque pivot au carré à la diagonale du système, et refuser sous un seuil de l’ordre de p·ε avec le message de WHfull (« the penalized system is numerically singular… ») ; dans la sélection de λ, ce refus reste une évaluation à +∞, comme l’échec de <code>dpbtrf</code> aujourd’hui. Le seuil est à caler pour ne refuser aucun des 34 ajustements de référence. Non prototypé.</p></div></div>
 <h3 id="déviance-nulle-dans-le-test-darrêt-du-pirls">Déviance nulle dans le test d’arrêt du PIRLS</h3>
-<p>Le symptôme de WHfull (un retour arrière du pas compté comme un échec sur un ajustement exact) ne se produit pas dans WH : un retour arrière y vaut convergence. Ajustement exact à déviance d’ordre arrondi, λ = 1e3 : 4 itérations, convergé. Mais le test d’arrêt de WH est purement relatif, <code>old_dev_pen - dev_pen &lt; tol_dev * old_dev_pen</code> : une déviance pénalisée <strong>exactement nulle</strong> ne le satisfait jamais. Cas : taux constant et décès égaux aux expositions, λ = 1e3 : 200 itérations, « PIRLS stopped after 200 iterations without meeting its convergence criterion », champ <code>converged = FALSE</code>, alors que l’ajustement est exact. Le cas est rare (décès non entiers, ajustement polynomial exact), mesuré sous une seule BLAS.</p>
+<p>Le symptôme de WHfull (un retour arrière du pas compté comme un échec sur un ajustement exact) ne se produit pas dans WH : un retour arrière y vaut convergence. Ajustement exact à déviance d’ordre arrondi, λ = 1e3 : 4 itérations, convergé. Mais le test d’arrêt de WH est purement relatif, <code>old_dev_pen - dev_pen &lt; tol_dev * old_dev_pen</code> : une déviance pénalisée <strong>exactement nulle</strong> ne le satisfait jamais. Cas : taux constant et décès égaux aux expositions, λ = 1e3 : 200 itérations, « PIRLS stopped after 200 iterations without meeting its convergence criterion », champ <code>converged = FALSE</code>, alors que l’ajustement est exact. Le cas est rare (log-taux exactement polynomial de degré inférieur à q et décès qui tombent juste sur leur espérance), mesuré sous une seule BLAS.</p>
 <div class="callout piste"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Piste d'amélioration</div><div class="cb"><p>Correctif proposé : ajouter au seuil le plancher d’arrondi d’une déviance de Poisson, ε · Σd, comme WHfull.</p></div></div>
 <h2 id="sélection-de-λ-optim-fellner-schall-ou-newton"><span class="num">4</span>Sélection de λ : optim, Fellner-Schall ou Newton</h2>
 <h3 id="les-cinq-méthodes-comparées">Les cinq méthodes comparées</h3>
@@ -371,11 +371,11 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <li><strong>Nelder-Mead puis Newton</strong> : la méthode actuelle, suivie de quelques pas de Newton en bande depuis son point.</li>
 <li><strong>L-BFGS-B</strong> : quasi-Newton de <code>optim</code> avec le gradient analytique en bande.</li>
 </ul>
-<p>Le Newton exact de WHfull, au hessien analytique, a été mesuré comme référence. Son hessien demande la matrice V dense : mémoire O(p²), contraire à l’exigence de stockage bande, et 11 s sur la grille 60×30 contre 3 s pour <code>optim</code>. Il sert ici à repérer le vrai minimum : sur chaque cas où il tourne, il atteint le critère le plus bas.</p>
+<p>Le Newton exact de WHfull, au hessien analytique, a été mesuré comme référence. Son hessien demande la matrice V dense : mémoire O(p²), contraire à l’exigence de stockage bande, et 11 s sur la grille 60×30 contre 3 s pour <code>optim</code>. Il sert ici à repérer le vrai minimum : sur chaque cas où il tourne, il atteint le critère le plus bas, à 1e-11 près.</p>
 <div class="callout definition"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path class="signe" d="M12 7v14"/></svg>Définition</div><div class="cb"><p><strong>Écart de critère</strong> : critère atteint par la méthode, moins le meilleur critère atteint sur le cas, PIRLS serré à 1e-13 ; 0 pour la meilleure. <strong>Écart d’edf</strong> : même différence sur les degrés de liberté totaux <code>sum(edf)</code>, la mesure qu’utilise <code>test-reference.R</code>, qui tolère 1e-3.</p></div></div>
 <p>Instrument calibré avant la mesure : le gradient analytique s’accorde avec les différences centrées du critère à 4,5e-7 près au pire (relatif), le hessien exact avec les différences du gradient à 5,2e-6 près.</p>
 <h3 id="cas-mesurés">Cas mesurés</h3>
-<p><code>mort</code> est <code>portfolio_mort</code> (45 âges), en vraisemblance (<code>ml</code>), en régression (<code>reg</code>) et avec q = 3 ; <code>LTC</code> est <code>portfolio_LTC</code> (30 × 15) en <code>ml</code>, <code>reg</code> et q = (1, 3), les trois sélections 2D de <code>test-reference.R</code>. S’y ajoutent deux cas où λ doit partir au bord (log-taux linéaire en 1D, et en 2D linéaire selon la durée) et les deux grilles simulées de <code>dev/bench/bench.R</code>, 60 × 30 et 100 × 40.</p>
+<p><code>mort</code> est <code>portfolio_mort</code> (45 âges), en vraisemblance (<code>ml</code>), en régression (<code>reg</code>) et avec q = 3 ; <code>LTC</code> est <code>portfolio_LTC</code> (30 × 15) en <code>ml</code>, <code>reg</code> et q = (1, 3), les trois sélections 2D de <code>test-reference.R</code>. S’y ajoutent deux cas où λ doit partir au bord (log-taux linéaire en 1D, et en 2D linéaire dans les deux dimensions) et les deux grilles simulées de <code>dev/bench/bench.R</code>, 60 × 30 et 100 × 40, dont la vraie surface est linéaire selon la première dimension et non linéaire selon la seconde. Les λ sont donnés dans l’ordre de <code>WH()</code>.</p>
 <h3 id="en-1d-rien-à-gagner">En 1D : rien à gagner</h3>
 <p>Brent atteint le minimum à 1,2e-5 degré de liberté près sur les trois cas réels, en 12 à 13 ajustements et quelques millisecondes ; Newton en bande y fait 16 ajustements et 11 calculs de gradient. Au bord (log-taux linéaire), toutes les méthodes finissent au bord, <code>sum(edf)</code> = 2,000. Fellner-Schall y fait 172 itérations.</p>
 <h3 id="en-2d-la-précision-et-la-robustesse">En 2D : la précision et la robustesse</h3>
@@ -417,7 +417,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <td>5,7e-4 · −2,8e-1</td>
 </tr>
 <tr>
-<td>linéaire en durée</td>
+<td>linéaire en 2D</td>
 <td>1,1e-4 · −6,7e-3</td>
 <td>2,2e-7 · −5,0e-5</td>
 <td>1,1e-4 · −8,5e-3</td>
@@ -426,9 +426,9 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 </tr>
 <tr>
 <td>simulé 60 × 30</td>
-<td><strong>5,1e-2 · −3,25</strong></td>
+<td>5,1e-2 · −3,25</td>
 <td>4e-9 · 3,3e-4</td>
-<td><strong>5,1e-2 · −3,25</strong></td>
+<td>5,1e-2 · −3,25</td>
 <td><strong>14 · −9,0</strong></td>
 <td>4,3e-5 · +4,3e-2</td>
 </tr>
@@ -445,11 +445,11 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <p>Chaque case donne l’écart de critère, puis l’écart d’edf. Source : <code>resultats/proto_lambda-2026-11-28.txt</code>.</p>
 <p>Trois constats :</p>
 <ul>
-<li><strong>Nelder-Mead s’arrête trop tôt.</strong> Sur les trois sélections 2D de la suite de tests, il laisse 4e-3, 1,06e-2 et 7e-4 degré de liberté sur la table. Le gain de critère à finir le travail est minime (1e-6), mais il dépasse la tolérance de <code>test-reference.R</code> sur deux des trois cas.</li>
-<li><strong>Nelder-Mead se trompe de point sur la grille 60 × 30.</strong> Il part au bord, λ₂ = 2,3e11, sur un plateau du critère : ajustement linéaire selon la seconde dimension, 9,8 degrés de liberté, alors que le minimum est intérieur (λ₂ = 4,8e5, 13,0 degrés de liberté), plus bas de 0,05 en critère. Les données simulées y sont non linéaires selon cette dimension : l’ajustement retenu aujourd’hui est faux. WH 2.0.0 suit le même chemin (177 évaluations sur cette grille dans les deux versions, <code>dev/bench/timings-*.txt</code>) ; la 2.1 avertit désormais de ce λ au bord. Newton en bande et Fellner-Schall trouvent le minimum ; finir par Newton depuis le point de Nelder-Mead ne l’en sort pas.</li>
-<li><strong>Fellner-Schall n’optimise pas le même critère en vraisemblance.</strong> Sa mise à jour ignore la dérivée des poids de travail par rapport à λ : il converge à côté du minimum de la vraisemblance marginale approchée, de 0,1 à 0,3 degré de liberté sur LTC. Écarté pour cette raison. L-BFGS-B est écarté aussi : sur la grille 60 × 30, il part aux deux bords et s’y arrête, à 14 points de critère du minimum.</li>
+<li><strong>Nelder-Mead s’arrête trop tôt.</strong> Sur les trois sélections 2D de la suite de tests, il laisse 4e-3, 1,06e-2 et 7e-4 degré de liberté sur la table. Le gain de critère à finir le travail est minime (1e-6) ; mais passer au minimum exact déplacerait deux des trois attentes de <code>test-reference.R</code> au-delà de leur tolérance.</li>
+<li><strong>Sur la grille 60 × 30, Nelder-Mead manque le minimum du critère, sans dommage mesurable.</strong> Il s’arrête au bord, λ₁ = 2,3e11 : ajustement linéaire selon la première dimension, 9,8 degrés de liberté. Le minimum du critère est intérieur (λ₁ = 4,8e5, 13,0 degrés de liberté), plus bas de 0,05. Or la vraie surface simulée est exactement linéaire selon cette dimension, et le point de Nelder-Mead en est le plus proche : écart quadratique moyen à la vraie surface de 0,0174, contre 0,0195 au minimum du critère. Les deux ajustements diffèrent d’au plus 0,67 écart-type (0,17 en médiane). WH 2.0.0 suit le même chemin (177 évaluations sur cette grille dans les deux versions, <code>dev/bench/timings-*.txt</code>) ; la 2.1 avertit de ce λ au bord. Source : <code>resultats/checks_lambda-2026-11-28.txt</code>.</li>
+<li><strong>Fellner-Schall n’optimise pas le même critère en vraisemblance.</strong> Mené à convergence serrée, il annule le gradient privé du terme qui dérive les poids de travail par rapport à λ (3e-9 sur <code>mort</code>, 1e-9 sur LTC), pas le gradient complet (9e-3 et 6e-2) : il vise une autre approximation de la vraisemblance marginale, et reste à 1e-2 (<code>mort</code>) et 0,1 (LTC) degré de liberté du minimum. En régression, où ce terme n’existe pas, il rejoint Newton à 2e-6 près. Le Fellner-Schall de WHfull 0.1.0 s’arrête lui aussi loin du minimum (LTC : λ = 1 229 / 0,84 contre 1 211 / 1,09). Écarté pour cette raison. L-BFGS-B est écarté aussi : sur la grille 60 × 30, il part aux deux bords et s’y arrête, à 14 points de critère du minimum.</li>
 </ul>
-<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Écart constaté</div><div class="cb"><p>Sur la grille 100 × 40, le minimum est au bord (λ₂ → ∞) et Newton en bande s’arrête avant : 5,7e-2 degré de liberté et 3e-3 en critère, après cinq replis sur Fellner-Schall. C’est le cas que la règle de bord d’ebmcd, reprise de mgcv (<code>3fc57f53</code> : un λ dont le gradient et la courbure sont négligeables ne bouge plus), traite. Elle n’est pas prototypée ici.</p></div></div>
+<div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Écart constaté</div><div class="cb"><p>Sur la grille 100 × 40, le minimum est au bord (λ₁ → ∞) et Newton en bande s’arrête avant : 5,7e-2 degré de liberté et 3e-3 en critère, après cinq replis sur Fellner-Schall ; les deux ajustements diffèrent de moins de 0,01 écart-type. C’est le cas que la règle de bord d’ebmcd, reprise de mgcv (<code>3fc57f53</code> : un λ dont le gradient et la courbure sont négligeables ne bouge plus), traite. Elle n’est pas prototypée ici.</p></div></div>
 <h3 id="le-coût">Le coût</h3>
 <p>Les nombres d’évaluations sont déterministes ; les temps sont indicatifs, car la machine était partagée avec la session du banc CRAN. Un calcul de gradient coûte une inverse sélective de Takahashi : négligeable sur LTC (450 cellules), environ cinq factorisations de Cholesky sur 100 × 40 (estimé sur ce run : 16 ms par factorisation, 90 ms par inverse sélective).</p>
 <div class="scroll"><table>
@@ -482,7 +482,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <td>68 · 151 · 4 · 340 ms</td>
 </tr>
 <tr>
-<td>linéaire en durée</td>
+<td>linéaire en 2D</td>
 <td>71 · 176 · 0 · 500 ms</td>
 <td>57 · 119 · 43 · 632 ms</td>
 <td>108 · 250 · 10 · 850 ms</td>
@@ -502,39 +502,39 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 </tbody>
 </table></div>
 <p>Chaque case donne : ajustements à λ fixé · factorisations de Cholesky · inverses sélectives · temps.</p>
-<p>Newton en bande divise par trois à cinq le nombre d’ajustements sur LTC et sur la grille 60 × 30, pour un temps de 0,5 à 1,6 fois celui d’<code>optim</code> : chaque itération ajoute des inverses sélectives. Sur la grille 100 × 40, où le minimum est au bord, il coûte cinq fois le temps d’<code>optim</code>.</p>
+<p>Newton en bande divise par trois à cinq le nombre d’ajustements sur LTC et sur la grille 60 × 30, pour un temps de 0,5 à 1,6 fois celui d’<code>optim</code> : chaque itération ajoute des inverses sélectives. Sur la grille 100 × 40, où le minimum est au bord, il coûte de 5 à 7 fois le temps d’<code>optim</code> (deux runs, 4,8 et 6,7).</p>
 <h3 id="ce-quun-changement-emporterait">Ce qu’un changement emporterait</h3>
 <ul>
 <li><strong>Le périmètre</strong> : seulement le critère REML en 2D. AIC, BIC et GCV n’ont pas de gradient analytique dans ce prototype et garderaient <code>optim</code> ; le 1D garde Brent. WH aurait donc deux chemins de sélection au lieu d’un.</li>
-<li><strong>Les résultats des utilisateurs</strong> : les λ sélectionnés en 2D changent, de 4e-3 à 1e-2 degré de liberté sur LTC et de 3,25 degrés de liberté sur la grille 60 × 30. Les attentes 2D REML de <code>test-reference.R</code> (trois ajustements et deux prédictions) se recaleraient sur le nouveau minimum, qui a un critère plus bas que la 2.0.0.</li>
+<li><strong>Les résultats des utilisateurs</strong> : les λ sélectionnés en 2D changent, de 7e-4 à 1e-2 degré de liberté sur LTC et de 3,25 degrés de liberté sur la grille 60 × 30. Les attentes 2D REML de <code>test-reference.R</code> (trois ajustements et deux prédictions) se recaleraient sur le nouveau minimum.</li>
 <li><strong>Le code</strong> : gradient en bande (environ 40 lignes R, sur l’inverse sélective déjà en place), hessien par différences, recherche linéaire, repli, règle de bord à la mgcv ; tests du gradient contre les différences finies. Estimation : une demi-journée de session, plus un passage du banc CRAN.</li>
 </ul>
 <h2 id="ce-qui-reste-à-décider"><span class="num">5</span>Ce qui reste à décider</h2>
 <div class="callout question"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path class="signe" d="M12 17h.01"/></svg>Point à confirmer</div><div class="cb"><p>Remplace-t-on Nelder-Mead par Newton en stockage bande pour la sélection REML en 2D ?</p></div></div>
-<div class="scroll"><table>
+<div class="scroll"><table class="ajuste" style="--larg:1256px"><colgroup class="ajuste"><col style="--w:16.00%"><col style="--w:45.85%"><col style="--w:38.15%"></colgroup>
 
 <thead>
 <tr>
 <th>Option</th>
-<th>Ce qu’elle corrige</th>
+<th>Ce qu’elle apporte</th>
 <th>Ce qu’elle coûte</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Newton en bande, après un second prototype de la règle de bord</strong> (proposition de la session)</td>
-<td>l’arrêt prématuré (edf exacts sur LTC) et le mauvais point de la grille 60 × 30</td>
-<td>une session de prototype puis une d’intégration ; × 5 en temps sur 100 × 40 tant que la règle de bord n’est pas mesurée ; recalage de jusqu’à cinq attentes de la suite</td>
+<td><strong><code>optim</code> inchangé</strong> (proposition de la session)</td>
+<td>rien à reprendre : le minimum manqué l’est de 1e-6 en critère sur LTC, et sur la grille 60 × 30 l’ajustement de Nelder-Mead est le plus proche de la vraie surface</td>
+<td>l’écart au minimum reste, comme en 2.0.0</td>
+</tr>
+<tr>
+<td>Newton en bande, après un second prototype de la règle de bord</td>
+<td>le minimum exact du critère, en 3 à 5 fois moins d’ajustements sur les petites grilles</td>
+<td>une session de prototype puis une d’intégration ; 5 à 7 fois plus lent sur 100 × 40 tant que la règle de bord n’est pas mesurée ; un second chemin de sélection ; recalage de jusqu’à cinq attentes de la suite</td>
 </tr>
 <tr>
 <td>Nelder-Mead suivi de quelques pas de Newton</td>
-<td>l’arrêt prématuré seulement</td>
-<td>2 à 5 ajustements de plus ; recalage des mêmes attentes ; laisse la grille 60 × 30 fausse</td>
-</tr>
-<tr>
-<td><code>optim</code> inchangé</td>
-<td>rien</td>
-<td>rien ; l’arrêt prématuré et le mauvais point restent, comme en 2.0.0</td>
+<td>le minimum exact sur LTC, pas sur la grille 60 × 30</td>
+<td>4 à 5 ajustements de plus sur LTC, 15 à 37 sur les autres grilles ; recalage des mêmes attentes</td>
 </tr>
 </tbody>
 </table></div>
@@ -543,7 +543,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 <li>intégrer à la 2.1 les deux correctifs de la section « Deux correctifs de WHfull qui ont leur pendant dans WH » (garde des pivots du Cholesky bande, plancher d’arrondi de la déviance), chacun avec son test ;</li>
 <li>ajouter à <code>predict.WH_2d</code> une option qui saute la variance d’extrapolation (97 % du temps de <code>predict</code> sur 100 × 40), au prix d’un argument de plus dans l’interface publique.</li>
 </ul>
-<footer><span>WH 2.0.0.9000 — branche dev — prototypes sur claude/wh21-optim-lambda (1c9e8ae) — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
+<footer><span>WH 2.0.0.9000 — branche dev — prototypes sur claude/wh21-optim-lambda (6924f34) — novembre 2026</span></footer></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
 
    Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
    les titres de section (h1, h2, h3) et les en-têtes de colonne (th) suivent la règle
