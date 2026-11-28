@@ -22,6 +22,8 @@
 
 * `plot.WH_2d()` labels its axes as they are drawn, and titles the residuals view.
 
+* The matrices returned by a 2D fit no longer carry names on their dimensions (`names(dim())`), as those of `predict()`: names given on `dim(d)` used to be kept at fixed smoothing parameters and lost when the selection transposed the data, and R-devel keeps them on both paths. Row and column names are unchanged.
+
 ## Convergence
 
 * Every fit carries a `convergence` component (iterations and status of the fit, evaluations and status of the selection). A warning is emitted, whatever `verbose`, when a selected smoothing parameter lies at the boundary of the search interval, when the Nelder-Mead optimizer does not converge, or when the iterative fit reaches its new cap of 200 iterations.

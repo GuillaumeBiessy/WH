@@ -127,6 +127,27 @@ test_that("predict adds the observed positions to newdata and handles non contig
   expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
 })
 
+test_that("2D outputs have the same attributes whatever the path, without names on dim()", {
+
+  # portfolio_LTC carries names(dim()); 2.0.0 kept them at fixed lambda and lost them when the
+  # selection transposed the data (t() of R <= 4.6), while t() of R-devel keeps them on both paths
+  d <- portfolio_LTC$d; ec <- portfolio_LTC$ec
+  expect_named(dim(d), c("age", "duration"))
+  fits <- list(
+    selected = WH(d, ec, verbose = 0),                                    # transposed by the selection
+    selected_t = WH(aperm(d), aperm(ec), verbose = 0),                    # not transposed
+    fixed = WH(d, ec, lambda = c(1e2, 1e2), verbose = 0),
+    reg = WH(y = log(pmax(d, 1) / ec), wt = d, lambda = c(1e2, 1e2), verbose = 0))
+  for (fit in fits) for (cmp in c("y", "y_hat", "std_y_hat", "res", "edf", "wt")) {
+    expect_null(names(dim(fit[[cmp]])))
+    expect_named(dimnames(fit[[cmp]]), names(dimnames(fit$y)))
+  }
+  for (cmp in c("y", "y_hat", "std_y_hat", "res", "edf", "wt")) {
+    expect_identical(attributes(fits$fixed[[cmp]]), attributes(fits$selected[[cmp]]))
+    expect_identical(dimnames(fits$fixed[[cmp]]), dimnames(d))
+  }
+})
+
 test_that("the 1D log pseudo-determinant of the penalty is exact, also for long series", {
 
   # exact integer determinant of D D' by fraction-free (Bareiss) elimination

@@ -853,10 +853,14 @@ WH_fixed_lambda <- function(
 
   } else {
 
+    # The output matrices never carry names on dim(), as predict(): names(dim(d)) given by the user would
+    # otherwise survive or not depending on the path (t() of R <= 4.6 drops them when the outer
+    # selection transposes the data, t() of R-devel keeps them). dim<- drops the dimnames, hence out_dimnames.
+    out_dim <- unname(dim(y)); out_dimnames <- dimnames(y)
     dim(y_hat) <- dim(std_y_hat) <- dim(res) <- dim(edf) <-
-      dim(wt) <- dim(z) <- dim(y) # set dimensions for output matrices
+      dim(wt) <- dim(z) <- dim(y) <- out_dim # set dimensions for output matrices
     dimnames(y_hat) <- dimnames(std_y_hat) <- dimnames(res) <- dimnames(edf) <-
-      dimnames(wt) <- dimnames(z) <- dimnames(y) # set names for output matrices
+      dimnames(wt) <- dimnames(z) <- dimnames(y) <- out_dimnames # set names for output matrices
   }
 
   out <- list(
