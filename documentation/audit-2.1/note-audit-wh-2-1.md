@@ -16,15 +16,13 @@ contrôle, et reproduit chaque constat de la relecture sur les deux versions ins
 ## La réponse
 
 Un défaut reste dans le code : l'écart-type d'une extrapolation 1D lointaine (section « Ce qui reste ouvert »).
-Cinq choses séparent donc `dev` de la soumission :
+Quatre choses séparent donc `dev` de la soumission :
 
 1. la refonte de cet écart-type, confiée à une session séparée ;
-2. deux choix de réglage faits pendant les corrections, à confirmer d'une ligne (section « Ce qui reste à
-   décider ») ;
-3. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
+2. préparer l'archive : le numéro de version dans `DESCRIPTION` (aujourd'hui `2.0.0.9000`), le titre de la
    NEWS (« development version ») et `cran-comments.md`, qui porte encore le texte de la 2.0.0 ;
-4. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
-5. ta validation de la promotion de `dev` vers `master`.
+3. rejouer les contrôles du CRAN sur cette archive finale, par `/cran-tests` que tu tapes toi-même ;
+4. ta validation de la promotion de `dev` vers `master`.
 
 ## Ce que l'audit a corrigé
 
@@ -135,8 +133,27 @@ du paquet) et `dev/pivot-tol/regle_symetrique.R`, sorties dans `dev/pivot-tol/re
 Quand aucune division du pas ne fait baisser la déviance pénalisée, l'ajustement itératif revenait à son
 estimation précédente, le disait sous `verbose` seulement, et se déclarait convergé. Il s'arrête désormais là, se
 déclare non convergé et avertit quel que soit `verbose`, conformément à ta décision du 26 octobre sur les
-avertissements de convergence, **sauf** quand le pas refusé est lui-même à l'arrondi (voir « Ce qui reste à
-décider »).
+avertissements de convergence, **sauf** quand le pas refusé est lui-même à l'arrondi. Sur les 1 229 pas des
+34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de 1e-16 à 1e-14 en
+relatif : des pas à l'arrondi autour de l'optimum, sur lesquels un avertissement aurait sonné à tort. L'ajustement
+reste donc convergé si la hausse refusée est sous la tolérance de convergence. Tu as confirmé ce réglage le
+28 novembre (« ok »).
+
+### Le départ de la sélection 2D sur une table à cellules vides
+
+La sélection 2D part du $\lambda$ pour lequel la part moyenne de chaque observation dans sa propre valeur lissée
+vaut `lambda_start_ratio` (0,2). Les cellules vides comptent pour 0 dans cette moyenne, qui ne dépasse donc jamais
+la part de cellules observées : sous 20 % de cellules observées, ce $\lambda$ n'existe pas, et la 2.0.0 s'arrêtait
+sur l'erreur d'`uniroot`. Comme dans ebmcd, la sélection part alors du plus petit $\lambda$ de l'intervalle de
+recherche ($10^{-6}$) ; ailleurs, le départ est celui de la 2.0.0. Tu as retenu cette règle le 28 novembre
+(« Repli d'ebmcd, ratio 0,2 »), à la place d'un plafond de la part visée qui déplaçait le départ entre 20 et 40 %
+de cellules observées.
+
+Le départ ne change que le chemin de l'optimiseur : sur `portfolio_LTC` vidé de 0 à 95 % de ses cellules, en
+régression et en Poisson, le plafond et le repli atteignent le même optimum (REML à 4,4e-5 près, degrés de liberté
+à 0,011 près). Sous 20 % de cellules observées, le repli coûte 3 à 5 évaluations refusées comme singulières ; à
+95 % de cellules vides en Poisson, il converge en 93 évaluations, là où le plafond s'arrêtait non convergé après
+321. Mesure : `dev/start-lambda/depart_ebmcd.R`.
 
 ### Le reste
 
@@ -168,9 +185,9 @@ reproduits ici. Lus et trouvés corrects :
 
 | Contrôle | Résultat |
 |---|---|
-| Gate du dépôt (R 4.6.2 de production, OpenBLAS), règle (a) comprise | 513 attentes, vert |
-| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
-| Suite sur copie installée, R 4.6.2, LAPACK de référence, règle (a) comprise | 513 attentes, 0 problème |
+| Gate du dépôt (R 4.6.2 de production, OpenBLAS), règle (a) et départ 2D compris | 514 attentes, vert |
+| Suite sur copie installée, R-devel `r90926`, LAPACK de référence, règle (a) et départ 2D compris | 514 attentes, 0 problème |
+| Suite sur copie installée, R 4.6.2, LAPACK de référence, règle (a) et départ 2D compris | 514 attentes, 0 problème |
 | Suite sur copie installée, R 4.6.2 de production, avant la règle (a) | 502 attentes, 0 problème |
 | valgrind (R-hub, exécution `46154578957`, sur une version antérieure de `dev`) | pas de verdict : toujours en cours à la clôture de l'audit |
 
@@ -218,22 +235,3 @@ extrapolation conduite comme une marche aléatoire d'ordre $q$ partant du bord d
 référence QR sur le même cas), est confiée à une session séparée. Non mesuré à ce stade : la précision des valeurs
 extrapolées elles-mêmes et le cas 2D. Mesure : `dev/audit/point8_reference_qr.R`, sur la branche
 `claude/wh21-point8`.
-
-## Ce qui reste à décider
-
-### Deux réglages à confirmer d'une ligne
-
-- **Le PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est à l'arrondi.** Sur les
-  1 229 pas des 34 ajustements de référence, 8 reviennent à l'estimation précédente, avec une hausse refusée de
-  1e-16 à 1e-14 en relatif : des pas à l'arrondi autour de l'optimum. Un avertissement sur chaque retour aurait sonné
-  à tort sur ces ajustements. La règle retenue : convergé si la hausse refusée est sous la tolérance de convergence,
-  non convergé avec avertissement sinon.
-- **Le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées.** Moyenner sur
-  les seules cellules observées déplaçait le départ de toutes les sélections 2D à cellules vides, et donc leurs
-  paramètres sélectionnés (écarts de 0,006 à 0,026 degré de liberté sur les ajustements de référence). Le plafond
-  laisse le départ de la 2.0.0 inchangé dès que 40 % des cellules sont observées.
-
-::: question
-Confirmes-tu ces deux réglages : un PIRLS revenu à son estimation précédente reste convergé quand le pas refusé est
-à l'arrondi, et le départ de la sélection 2D plafonne le ratio visé à la moitié de la part de cellules observées ?
-:::
