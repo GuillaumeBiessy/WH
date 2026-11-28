@@ -133,21 +133,18 @@ compute_res_deviance <- function(D, D_hat) {
 
 compute_K <- function(p, q, s, lambda, R) {
 
-  if (all(p == q)) 0 else {
+  log_det_S <- if (length(lambda) == 1) {
 
-    log_det_S <- if (length(lambda) == 1) {
+    (p - q) * log(lambda) + log_pdet_P(p, q)
 
-      (p - q) * log(lambda) + log_pdet_P(p, q)
+  } else {
 
-    } else {
-
-      is_s_pos <- s[[1]] != 0 | s[[2]] != 0
-      lambda_s <- list(lambda[[1]] * s[[1]], lambda[[2]] * s[[2]])
-      (lambda_s[[1]] + lambda_s[[2]])[is_s_pos] |> log() |> sum()
-    }
-    diag_R <- R[nrow(R), ]
-    2 * sum(log(diag_R)) - log_det_S - prod(q) * log(2 * pi)
+    is_s_pos <- s[[1]] != 0 | s[[2]] != 0
+    lambda_s <- list(lambda[[1]] * s[[1]], lambda[[2]] * s[[2]])
+    (lambda_s[[1]] + lambda_s[[2]])[is_s_pos] |> log() |> sum()
   }
+  diag_R <- R[nrow(R), ]
+  2 * sum(log(diag_R)) - log_det_S - prod(q) * log(2 * pi)
 }
 
 compute_REML <- function(dev, pen, p, q, s, lambda, R, l_sat = 0, K = NULL) {
