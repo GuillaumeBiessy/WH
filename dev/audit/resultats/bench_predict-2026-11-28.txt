@@ -1,0 +1,13 @@
+# dev/audit/bench_predict.R, 3 repetitions in one job (order per repetition: WH 2.0.0 from the user library, dev at 9aedcc2, branch claude/wh21-defauts-suite at 8bdc32c), R 4.6.2 production (OpenBLAS), loaded machine, 2026-11-28; then bench_predict_cmp.R on repetition 1
+WH 2.0.0 | predict 30x15 -> 80x40: 2.47 s, 2.74 s | predict 100x40 -> 110x45: 16.22 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 4.96 s, 4.96 s | predict 100x40 -> 110x45: 4.72 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 2.10 s, 2.96 s | predict 100x40 -> 110x45: 4.05 s
+WH 2.0.0 | predict 30x15 -> 80x40: 3.38 s, 2.75 s | predict 100x40 -> 110x45: 18.55 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 5.64 s, 4.37 s | predict 100x40 -> 110x45: 1.89 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 0.82 s, 1.05 s | predict 100x40 -> 110x45: 3.39 s
+WH 2.0.0 | predict 30x15 -> 80x40: 1.80 s, 1.72 s | predict 100x40 -> 110x45: 16.89 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 5.44 s, 6.31 s | predict 100x40 -> 110x45: 2.53 s
+WH 2.0.0.9000 | predict 30x15 -> 80x40: 2.10 s, 2.16 s | predict 100x40 -> 110x45: 1.95 s
+output_to_df identical, dev before / after, 5 objects: FALSE 
+std_y_pred after against before: 80x40 1.6e-13, 110x45 0.0e+00 | after against 2.0.0: 80x40 1.4e-12, 110x45 5.5e-15
+# output_to_df objects 1-4 identical; object 5 (2D predict 60:109 x 0:19) differs by std_y_hat only, max abs gap 7.1e-14 (loop over the observed cells, point 1)
