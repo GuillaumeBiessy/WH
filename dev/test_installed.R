@@ -11,7 +11,12 @@
 Sys.setenv(NOT_CRAN = "true")
 library(testthat)
 cat(R.version.string, "| WH", format(packageVersion("WH")), "from", dirname(find.package("WH")), "\n")
-cat("BLAS:", extSoftVersion()[["BLAS"]], "| LAPACK:", La_library(), "\n")
+# Under Windows extSoftVersion() and La_library() are empty: the DLLs of R_HOME/bin are identified by size
+# and md5 (the reference Rlapack.dll and an OpenBLAS one differ by an order of magnitude in size)
+for (dll in c("Rblas.dll", "Rlapack.dll")) {
+  f <- file.path(R.home("bin"), dll)
+  if (file.exists(f)) cat(dll, ":", file.size(f), "bytes, md5", unname(tools::md5sum(f)), "\n")
+}
 
 files <- sort(list.files("tests/testthat", pattern = "^test-.*\\.R$"))
 bad <- 0L; total <- 0L

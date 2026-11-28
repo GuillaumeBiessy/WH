@@ -46,3 +46,18 @@ test_that("vcov matches the standard deviations, with and without prediction", {
   expect_equal(sqrt(diag(vcov(pred2))), c(pred2$std_y_pred), tolerance = 1e-8)
   expect_equal(vcov(pred2, pred = FALSE), vcov(fit2))
 })
+
+test_that("verbose reports the fits and the selection, verbose = 0 is silent", {
+
+  d <- portfolio_mort$d; ec <- portfolio_mort$ec
+  expect_output(WH(d, ec, lambda = 1e3, verbose = 1), "PIRLS procedure completed in")
+  expect_output(WH(d, ec, lambda = 1e3, verbose = 2), "Starting PIRLS procedure")
+  expect_output(WH(d, ec, verbose = 1), "Outer procedure completed in")
+  out <- capture.output(WH(d, ec, verbose = 2))
+  expect_match(out, "Starting optim procedure", all = FALSE)
+  expect_match(out, "PIRLS procedure completed in", all = FALSE)
+  expect_message(expect_message(WH(d, ec, reg = TRUE, lambda = 1e3, verbose = 1),
+                                "Computing y as log"), "Using d as weights")
+  expect_silent(WH(d, ec, lambda = 1e3, verbose = 0))
+  expect_output(WH(portfolio_LTC$d, portfolio_LTC$ec, verbose = 1), "Outer procedure completed in")
+})

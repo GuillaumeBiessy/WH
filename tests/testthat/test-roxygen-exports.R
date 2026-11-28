@@ -166,7 +166,9 @@
 test_that("R/ ne perd aucun export du NAMESPACE committe, et aucun bloc n'est capte", {
   skip_on_cran()
   racine <- test_path("..", "..")
-  skip_if_not(dir.exists(file.path(racine, "R")) && file.exists(file.path(racine, "NAMESPACE")),
+  # un paquet installe a un dossier R/ sans aucun .R : la garde porte sur les sources, pas sur le dossier
+  skip_if_not(length(list.files(file.path(racine, "R"), pattern = "[.][Rr]$")) > 0 &&
+                file.exists(file.path(racine, "NAMESPACE")),
               "sources R/ absentes (paquet installe)")
   v <- .rox_controle(racine)
   if (length(v)) {
