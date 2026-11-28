@@ -13,15 +13,24 @@ wh_edge_tol <- log(10)
 # Maximum number of PIRLS iterations (WH 2.0.0 had none: tol_dev = 0 looped forever).
 wh_max_iter <- 200
 
-# Numerically singular penalized system: a Cholesky pivot whose square falls below wh_pivot_tol * p times
-# its diagonal entry of W + lambda P, on any row: when zero weight rows close the elimination order (empty
-# corner of a 2D table), the smallest pivots fall on them (60 x 30, lambda 3.6e13: 26 p eps there, 4.5e11 p
-# eps on the weighted rows). The fitted values then carry an error of order p eps / that ratio
-# (at most 1.7 p eps / ratio, measured on 1D and 2D fits with p from 30 to 4000), so this tolerance admits
-# errors up to about 1e-3. WH 2.0.0 solved such systems in silence (regression, weights x 1e-15: fitted
-# values off by 1e-2). The ratio to the diagonal entry of the same row, not to the largest one, keeps
-# well conditioned systems with weights spread over many decades.
+# Numerically singular penalized system A = W + lambda P: refused when 1 / (A_kk Sigma_kk), Sigma = A^-1,
+# falls below wh_pivot_tol * p on a row k of positive weight. 1 / Sigma_kk is the Cholesky pivot that row
+# would get if it were eliminated last, so the test does not depend on the order of the data: the rule on
+# the pivots it replaces refused 200 zero weights closing a 1D series (q = 3, lambda = 1e3) and accepted
+# them opening it, the same system. Rows of zero weight are left out: their variance grows with the
+# distance to the observations, which is no loss of precision on the weighted rows (determined to 1e-6
+# there). The fitted values then carry an error of at most 0.63 p eps / that ratio (measured on 1D and 2D
+# fits with p from 30 to 3000, dev/pivot-tol/regle_symetrique.R), so this tolerance admits errors up to
+# about 6e-4. WH 2.0.0 solved such systems in silence (regression, weights x 1e-15: fitted values off by
+# 1e-2). The ratio to the diagonal entry of the same row, not to the largest one, keeps well conditioned
+# systems with weights spread over many decades. Since Sigma_kk <= 1 / w_k, w_k / A_kk bounds the ratio
+# from below at no cost: the selected inverse is only computed when that bound falls under the tolerance.
 wh_pivot_tol <- 1e3 * .Machine$double.eps
+
+# Rank under which the polynomial trend left free by the penalty is taken as undetermined by the weighted
+# cells (relative tolerance of the QR decomposition of its orthonormal basis restricted to those cells):
+# a structural deficiency leaves a residual at rounding level, far below it
+wh_rank_tol <- 1e-10
 
 # Relative rounding floor of a Poisson deviance: times sum(d), it bounds the absolute rounding error of the
 # deviance, which does not vanish with the deviance itself. The PIRLS stopping test adds it to its relative
@@ -246,6 +255,30 @@ find_starting_lambda <- function(wt, diag_P, lambda_start_ratio) {
     exp(stats::uniroot(\(x) {mean(wt / (wt + exp(x) * diag_P)) - lambda_start_ratio},
                        interval = wh_log_lambda_interval, extendInt = "downX")$root)
   }
+}
+
+# The penalty leaves free the polynomials of degree below q (their tensor products in 2D): unless the cells
+# of positive weight determine them, W + lambda P is singular whatever lambda. The test of fit_pen_reg does
+# not see it when that free direction is carried by the zero weight cells alone (weights on a single row of
+# a 2D table): the weighted rows stay determined. In 1D the basis has full rank on any q distinct positions;
+# in 2D its rank is read on an orthonormal basis of each dimension, restricted to the weighted cells.
+# pos: logical vector or matrix of the cells of positive weight, n: dimensions, q: orders of the penalty
+check_identifiable <- function(pos, n, q) {
+
+  ok <- if (length(n) == 1) {
+    sum(pos) >= q[[1]]
+  } else {
+    basis <- function(m, k) qr.Q(qr(outer(seq(- 1, 1, length.out = m), seq_len(k) - 1, "^")))
+    B1 <- basis(n[[1]], q[[1]])
+    B2 <- basis(n[[2]], q[[2]])
+    cells <- which(c(pos)) - 1
+    i <- cells %% n[[1]] + 1
+    j <- cells %/% n[[1]] + 1
+    M <- B1[i, rep(seq_len(q[[1]]), q[[2]]), drop = FALSE] * B2[j, rep(seq_len(q[[2]]), each = q[[1]]), drop = FALSE]
+    nrow(M) >= ncol(M) && qr(M, tol = wh_rank_tol)$rank == ncol(M)
+  }
+  if (!ok) stop_singular_system("not_identified")
+  invisible(NULL)
 }
 
 # Display----

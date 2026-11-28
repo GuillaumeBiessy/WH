@@ -662,14 +662,27 @@ fit_pen_reg <- function(wt, tXWz, lambda_P, check_pivots = TRUE) {
   lambda_P[nrow(lambda_P), ] <- lambda_P[nrow(lambda_P), ] + wt
   diag_A <- lambda_P[nrow(lambda_P), ]
   R <- cholesky_or_singular(lambda_P, what = if (check_pivots) "fit" else "extrapolation")
-  # A pivot too small for double precision is the same numerical singularity as a failed factorization.
-  # predict() skips this test: its system extends a fit that passed it, and on its zero weight rows a small
-  # pivot reflects the variance of a long extrapolation, not a loss of precision
-  if (check_pivots && min(R[nrow(R), ] ^ 2 / diag_A) < wh_pivot_tol * length(diag_A)) stop_singular_system()
+  # A weighted row determined too loosely for double precision is the same numerical singularity as a
+  # failed factorization (wh_pivot_tol). predict() skips this test: its system extends a fit that passed it
+  if (check_pivots && is_numerically_singular(R, wt, diag_A)) stop_singular_system()
   y_hat <- backsolve2(R, tXWz) # O(p ^ 2) cost, much faster than inverting Psi
   dim(y_hat) <- dim(wt)
 
   list(y_hat = y_hat, R = R)
+}
+
+# Test of a numerically singular system A = W + lambda P on its Cholesky factor R (wh_pivot_tol): the
+# smallest 1 / (A_kk Sigma_kk) over the rows of positive weight, Sigma_kk from the selected inverse, which
+# is only computed when the free lower bound w_k / A_kk falls under the tolerance. A ratio that is not a
+# positive number (rounding of Sigma_kk) is a refusal
+is_numerically_singular <- function(R, wt, diag_A) {
+
+  pos <- c(wt) > 0
+  if (!any(pos)) return(TRUE)
+  tol <- wh_pivot_tol * length(diag_A)
+  if (min(wt[pos] / diag_A[pos]) >= tol) return(FALSE)
+  ratio <- 1 / (diag_A[pos] * diag_V_compact_cpp(R)[pos])
+  !isTRUE(min(ratio) >= tol)
 }
 
 # Band Cholesky factor of a system in compact storage, overwritten by its factor. A factorization that fails,
@@ -697,6 +710,10 @@ stop_singular_system <- function(what = "fit") stop(errorCondition(
     start = paste(
       "the selection of the smoothing parameters cannot start: the penalized system is numerically singular",
       "at its starting values, the weights `wt` (or exposures `ec`) carry too little information"),
+    not_identified = paste(
+      "the penalized system is singular whatever `lambda`: the positions of positive weight `wt` (or",
+      "exposure `ec`) do not determine the polynomial trend that the penalty leaves free (degree below `q`",
+      "in each dimension); observe more distinct positions, or lower `q`"),
     not_finite = paste(
       "the penalized system is not finite: the weights of the iterative fit overflowed; check the scale of",
       "`d` and `ec`, and the starting values if any were supplied")),
@@ -827,6 +844,7 @@ WH_fixed_lambda <- function(
 
   which_pos <- if (reg) which(wt != 0) else which(ec != 0) # indices of observation with non-zero weight
   n_pos <- length(which_pos) # number of observations with non-zero weight
+  check_identifiable(if (reg) wt != 0 else ec != 0, n, q)
 
   if (reg) {
 
@@ -935,6 +953,7 @@ WH_outer <- function(
 
   which_pos <- if (reg) which(wt != 0) else which(ec != 0) # indices of observation with non-zero weights
   n_pos <- length(which_pos) # number of observations with non-zero weight
+  check_identifiable(if (reg) wt != 0 else ec != 0, n, q)
 
   if (reg) {
     tXWz <- get_tXWz_reg(y, wt)
