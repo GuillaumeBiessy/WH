@@ -48,6 +48,8 @@ static void solve_upper_compact(const NumericMatrix& C, double* x, bool transpos
 // [[Rcpp::export]]
 NumericVector backsolve_compact_cpp(const NumericMatrix& C, const NumericVector& b, bool transpose = false) {
 
+  // the solve writes ncol(C) values: a shorter b would be overrun, a longer one left partly unsolved
+  if (b.size() != C.ncol()) stop("Length of b and dimension of the triangular factor do not match");
   NumericVector x(b.begin(), b.end()); // values only, no attributes (as in 2.0.0)
   solve_upper_compact(C, x.begin(), transpose);
   return x;
@@ -191,9 +193,15 @@ NumericVector get_prod_P_y_compact_cpp(const NumericMatrix& y, const List& C_lis
 
 // Extrapolation variance of the new cells of a 2D prediction (Carballo et al., 2021), without the
 // innovation term: diag(A V A') with A = - P22^{-1} P21 and V = (R'R)^{-1} the variance of the fit.
-// Row k of A V A' is computed from x = P22^{-1} e_k (two solves with R_22, Cholesky factor of P22),
-// w = P12 x, then (A V A')_kk = |R^{-T} w|^2. One loop over the m new cells, vectors of the size of the
-// grid only: O(m (m q_22 + N q)) time, O(N) memory beyond the band factors.
+// With M = P22^{-1} P21 R^{-1} (m new cells x p observed cells), A V A' = M M' and its diagonal is the
+// vector of the squared norms of the rows of M. M is never formed: it is read either
+//   - row by row, one pass per new cell k: x = P22^{-1} e_k (two solves with R_22, Cholesky factor of
+//     P22), w = P12 x, then (A V A')_kk = |R^{-T} w|^2;
+//   - column by column, one pass per observed cell j: u = R^{-1} e_j, x = P22^{-1} P21 u, whose squares
+//     are added to the m results.
+// Each pass costs two solves with R_22, one with R and one product by the penalty: the loop runs over
+// the smaller of the two sets (WH 2.0.0 always looped over the observed cells). Vectors of the size of the
+// grid only: O(min(m, p) (m q_22 + N q)) time, O(N) memory beyond the band factors.
 
 // [[Rcpp::export]]
 NumericVector diag_V_pred_compact_cpp(const NumericMatrix& R, const List& lambda_P, const NumericMatrix& R_22,
@@ -218,23 +226,42 @@ NumericVector diag_V_pred_compact_cpp(const NumericMatrix& R, const List& lambda
   std::vector<double> x(m), z(N), Pz(N), w(p);
   NumericVector out(m);
 
-  for (int k = 0; k < m; ++k) {
-    std::fill(x.begin(), x.end(), 0.0);
-    x[k] = 1.0;
-    solve_upper_compact(R_22, x.data(), true);
-    solve_upper_compact(R_22, x.data(), false);
+  if (m <= p) {
+    for (int k = 0; k < m; ++k) {
+      std::fill(x.begin(), x.end(), 0.0);
+      x[k] = 1.0;
+      solve_upper_compact(R_22, x.data(), true);
+      solve_upper_compact(R_22, x.data(), false);
 
-    std::fill(z.begin(), z.end(), 0.0);
-    for (int l = 0; l < m; ++l) z[new_pos[l]] = x[l];
-    std::fill(Pz.begin(), Pz.end(), 0.0);
-    add_prod_P_y(z.data(), Pz.data(), C1, C2);
+      std::fill(z.begin(), z.end(), 0.0);
+      for (int l = 0; l < m; ++l) z[new_pos[l]] = x[l];
+      std::fill(Pz.begin(), Pz.end(), 0.0);
+      add_prod_P_y(z.data(), Pz.data(), C1, C2);
 
-    for (int j = 0; j < p; ++j) w[j] = Pz[fit_pos[j]];
-    solve_upper_compact(R, w.data(), true);
+      for (int j = 0; j < p; ++j) w[j] = Pz[fit_pos[j]];
+      solve_upper_compact(R, w.data(), true);
 
-    double sum = 0.0;
-    for (int j = 0; j < p; ++j) sum += w[j] * w[j];
-    out[k] = sum;
+      double sum = 0.0;
+      for (int j = 0; j < p; ++j) sum += w[j] * w[j];
+      out[k] = sum;
+    }
+  } else {
+    for (int j = 0; j < p; ++j) {
+      std::fill(w.begin(), w.end(), 0.0);
+      w[j] = 1.0;
+      solve_upper_compact(R, w.data(), false);
+
+      std::fill(z.begin(), z.end(), 0.0);
+      for (int l = 0; l < p; ++l) z[fit_pos[l]] = w[l];
+      std::fill(Pz.begin(), Pz.end(), 0.0);
+      add_prod_P_y(z.data(), Pz.data(), C1, C2);
+
+      for (int k = 0; k < m; ++k) x[k] = Pz[new_pos[k]];
+      solve_upper_compact(R_22, x.data(), true);
+      solve_upper_compact(R_22, x.data(), false);
+
+      for (int k = 0; k < m; ++k) out[k] += x[k] * x[k];
+    }
   }
   return out;
 }

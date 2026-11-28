@@ -29,19 +29,49 @@ test_that("selected inverse: the band of A^{-1} from the band Cholesky factor (T
   expect_equal(diag_V_compact_cpp(s$R_compact), diag(s$V), tolerance = 1e-10)
 })
 
-test_that("2D extrapolation variance: band C++ loop over new cells equals the dense formula", {
+test_that("2D extrapolation variance: band C++ loop equals the dense formula, fewer or more new cells than observed", {
 
   fit <- WH(portfolio_LTC$d, portfolio_LTC$ec, verbose = 0)
-  pred <- predict(fit, newdata = list(age = 65:104, duration = 0:17))
-  # dense: V_22 = A V_11 A' + P_22^{-1}, A = - P_22^{-1} P_21, on the full grid
-  n_tot <- c(40, 18)
-  P <- fit$lambda[[1]] * (diag(n_tot[[2]]) %x% crossprod(diff(diag(n_tot[[1]]), differences = 2))) +
-    fit$lambda[[2]] * (crossprod(diff(diag(n_tot[[2]]), differences = 2)) %x% diag(n_tot[[1]]))
-  fit_pos <- pred$ind_fit
-  P22_inv <- solve(P[- fit_pos, - fit_pos])
-  A <- - P22_inv %*% P[- fit_pos, fit_pos]
-  V22 <- A %*% vcov(fit) %*% t(A) + P22_inv
-  expect_equal(c(pred$std_y_pred)[- fit_pos], sqrt(diag(V22)), tolerance = 1e-8)
+  # 30 x 15 observed cells (p = 450): 270 new cells on the first grid (loop over the new cells), 550 on the
+  # second (loop over the observed cells)
+  for (newdata in list(list(age = 65:104, duration = 0:17), list(age = 65:104, duration = 0:24))) {
+    pred <- predict(fit, newdata = newdata)
+    # dense: V_22 = A V_11 A' + P_22^{-1}, A = - P_22^{-1} P_21, on the full grid
+    n_tot <- lengths(newdata)
+    P <- fit$lambda[[1]] * (diag(n_tot[[2]]) %x% crossprod(diff(diag(n_tot[[1]]), differences = 2))) +
+      fit$lambda[[2]] * (crossprod(diff(diag(n_tot[[2]]), differences = 2)) %x% diag(n_tot[[1]]))
+    fit_pos <- pred$ind_fit
+    expect_equal(prod(n_tot) - length(fit_pos) > length(fit_pos), n_tot[[2]] == 25)
+    P22_inv <- solve(P[- fit_pos, - fit_pos])
+    A <- - P22_inv %*% P[- fit_pos, fit_pos]
+    V22 <- A %*% vcov(fit) %*% t(A) + P22_inv
+    expect_equal(c(pred$std_y_pred)[- fit_pos], sqrt(diag(V22)), tolerance = 1e-8)
+  }
+})
+
+test_that("band solves refuse a right-hand side of the wrong length", {
+
+  s <- band_system(portfolio_mort$d, 1e3, 2)
+  b <- as.numeric(seq_along(portfolio_mort$d))
+  expect_equal(backsolve_compact_cpp(s$R_compact, b), backsolve(compact_to_tri(s$R_compact), b), tolerance = 1e-10)
+  # 2.0.0 solved the first values and returned the others untouched (a shorter one was overrun)
+  expect_error(backsolve_compact_cpp(s$R_compact, c(b, 1)), "do not match")
+  expect_error(backsolve_compact_cpp(s$R_compact, b[- 1]), "do not match")
+})
+
+test_that("a band factorization that fails or is not finite raises the classed condition", {
+
+  P <- create_P_compact_cpp(10L, 2L)
+  indefinite <- P; indefinite[nrow(P), 5] <- - 1
+  expect_error(cholesky_or_singular(indefinite + 0), class = "wh_singular_system")
+  expect_error(cholesky_or_singular(indefinite + 0, what = "extrapolation"), "extrapolation system",
+               class = "wh_singular_system")
+  for (bad in c(Inf, NaN, NA)) {
+    not_finite <- P + 1; not_finite[nrow(P), 5] <- bad
+    expect_error(cholesky_or_singular(not_finite), "not finite", class = "wh_singular_system")
+  }
+  pd <- P; pd[nrow(P), ] <- pd[nrow(P), ] + 1
+  expect_equal(cholesky_or_singular(pd + 0), cholesky_compact_lapack(pd))
 })
 
 test_that("REML criterion: band computation equals the dense formula, in 1D and in 2D", {
