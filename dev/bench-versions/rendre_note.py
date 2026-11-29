@@ -88,6 +88,16 @@ def ratio(a, b):
     return L.nombre(x, 1 if x < 10 else 0, "×") if x >= 1 else L.nombre(x, 2, "×")
 
 
+def lam(x):
+    return " / ".join(L.nombre(float(v), 1 if float(v) < 100 else 0) for v in x.split("/"))
+
+
+def ratio_mem(a, b):
+    if a is None or b is None or a < 5 or b < 5:
+        return "—"
+    return ratio(a, b)
+
+
 def tableau_cas(agr, echecs, cas, taches, versions, cle, fmt, titre):
     lignes = []
     for t in taches:
@@ -99,7 +109,8 @@ def tableau_cas(agr, echecs, cas, taches, versions, cle, fmt, titre):
             cells.append("échec" if x is None and (v, cas, t) in echecs else fmt(x))
         i3 = versions.index("3.0.0")
         ref = vals[i3]
-        rats = [ratio(x, ref) for j, x in enumerate(vals) if j != i3]
+        rr = ratio_mem if cle == "m" else ratio
+        rats = [rr(x, ref) for j, x in enumerate(vals) if j != i3]
         lignes.append([TACHES[t]] + cells + rats)
     autres = [v for v in versions if v != "3.0.0"]
     cols = ["tâche"] + versions + ["%s / 3.0.0" % v for v in autres]
@@ -117,8 +128,8 @@ def main():
     n_tours = max(int(r["tour"]) for r in essais)
     libre = min(int(r["memlibre_mo"]) for r in essais if r["tour"] != "0")
     corps = []
-    statut = ("provisoires, mesurés sur machine chargée (au moins %s de mémoire libre seulement) ; les temps "
-              "définitifs viennent de l'essai sur machine vide" % L.nombre(libre, 0, "Mo")) if a.provisoire \
+    statut = ("provisoires, mesurés pendant que d'autres calculs occupaient la machine ; les temps "
+              "définitifs viendront de l'essai sur machine vide") if a.provisoire \
         else "mesurés sur machine vide (au moins %s de mémoire libre)" % L.nombre(libre, 0, "Mo")
     corps.append(L.entete(
         "WH 3.0.0 — temps de calcul et mémoire face aux versions 1.1.2 et 2.0.0 et au code de ressources actuarielles",
@@ -141,6 +152,31 @@ def main():
         "code R de lissage diffusé sur ressources-actuarielles.net, le seul que la communauté actuarielle "
         "française utilise couramment ? La note de version de la 3.0.0 affirme un gain de vitesse chiffré, qu'il "
         "faut confirmer ou corriger avant la soumission.</p>")
+
+    def g(ag, v, c, t, k):
+        return ag.get((v, c, t), {}).get(k)
+
+    def ecart(pr, v, c, t, champ):
+        e = pr.get((v, c, t), {}).get(champ, "")
+        return ("%.1e" % float(e)).replace(".", ",").replace("e-", "e−") if e not in ("", "NA") else "—"
+
+    # En bref : le plus grand exemple, 3.0.0 contre 2.0.0 et contre le témoin
+    big = "hmd2d"
+    paires = []
+    for t, lib in (("sel", "sélection de λ"), ("fix", "λ fixé"), ("pred", "extrapolation")):
+        a2, a3 = g(agr, "2.0.0", big, t, "t"), g(agr, "3.0.0", big, t, "t")
+        if a2 and a3:
+            paires.append((ratio(a2, a3), "%s : 2.0.0 / 3.0.0" % lib))
+    for t, lib in (("rfix", "λ fixé"), ("rpred", "extrapolation")):
+        r, a3 = g(agr, "RA", big, t, "t"), g(agr, "3.0.0", big, t, "t")
+        if r and a3:
+            paires.append((ratio(r, a3), "%s : témoin / 3.0.0" % lib))
+    if paires:
+        sec("En bref", "bref")
+        corps.append("<p>Rapports de temps de calcul sur la mortalité des femmes en France (4&nbsp;000 cellules "
+                     "observées, 6&nbsp;600 avec l'extrapolation)%s.</p>"
+                     % (", provisoires" if a.provisoire else ""))
+        corps.append(L.compteurs(paires))
 
     sec("Ce qui est comparé", "compare")
     corps.append(
@@ -185,31 +221,76 @@ def main():
         if not any(k[1] == c for k in agr):
             continue
         sec(CAS[c][0], c)
-        corps.append("<p>%s (%s), extrapolé sur %s (%s).</p>" % (CAS[c][1], CAS[c][2], CAS[c][3], CAS[c][4]))
-        ts = [t for t in TACHES if t != "rfix" and t != "rpred"]
+        corps.append("<p>%s (%s), extrapolé sur %s (%s). Tâches en vraisemblance de Poisson puis en régression ; "
+                     "le rapport se lit « combien de fois plus que la 3.0.0 ».</p>"
+                     % (CAS[c][1], CAS[c][2], CAS[c][3], CAS[c][4]))
+        ts = [t for t in TACHES if t not in ("rfix", "rpred")]
         corps.append(tableau_cas(agr, echecs, c, ts, VERSIONS, "t", temps, "Temps de calcul"))
-        corps.append(tableau_cas(agr, echecs, c, ts, VERSIONS, "m", memoire, "Mémoire (pic, en plus de la session)"))
+        corps.append(tableau_cas(agr, echecs, c, ts, VERSIONS, "m", memoire,
+                                 "Mémoire (pic pendant la tâche, en plus de la session)"))
+        e1 = ecart(prec, "1.1.2", c, "sel", "ecart_max_3.0.0")
+        if CAS[c][0].endswith("(2D)") and e1 != "—":
+            corps.append(L.callout("note", "La sélection de λ de la 1.1.2 réduit le problème à 200 paramètres : "
+                                   "elle ne rend pas le même lissage (écart maximal à la 3.0.0 : %s sur le logarithme "
+                                   "des taux, λ retenus %s contre %s)." % (e1, lam(prec[("1.1.2", c, "sel")]["lambda"]), lam(prec[("3.0.0", c, "sel")]["lambda"])),
+                                   court=True))
+    if a.provisoire:
+        corps.append(L.callout("attention", "Les cases « — » de la 1.1.2 sur la mortalité des femmes en France sont "
+                               "des essais denses de plusieurs gigaoctets, réservés à l'essai sur machine vide.",
+                               court=True))
 
     sec("Face au code de ressources actuarielles", "ra")
     corps.append(
-        "<p>Même problème des deux côtés : régression pondérée, même λ, même ordre de différences (2). Avant tout "
-        "chronométrage, les valeurs lissées du témoin et de la 3.0.0 se comparent : l'écart maximal (échelle du "
-        "logarithme des taux) figure en dernière colonne.</p>")
-    vs = VERSIONS + ["RA"]
+        "<p>Même problème des deux côtés : régression pondérée, même λ, différences d'ordre 2. Avant tout "
+        "chronométrage, les valeurs lissées du témoin et de la 3.0.0 se comparent, sur l'échelle du logarithme "
+        "des taux.</p>")
     for c in CAS:
         lignes = []
         for t in ("rfix", "rpred"):
             if (("RA", c, t) not in agr) and (("RA", c, t) not in echecs):
                 continue
-            g = lambda v, k: agr.get((v, c, t), {}).get(k)  # noqa: E731
-            e = prec.get(("RA", c, t), {}).get("ecart_max_3.0.0", "")
-            lignes.append([TACHES[t], temps(g("RA", "t")), temps(g("3.0.0", "t")), ratio(g("RA", "t"), g("3.0.0", "t")),
-                           memoire(g("RA", "m")), memoire(g("3.0.0", "m")), ratio(g("RA", "m"), g("3.0.0", "m")),
-                           ("%.1e" % float(e)).replace(".", ",") if e not in ("", "NA") else "—"])
+            lignes.append([TACHES[t], temps(g(agr, "RA", c, t, "t")), temps(g(agr, "3.0.0", c, t, "t")),
+                           ratio(g(agr, "RA", c, t, "t"), g(agr, "3.0.0", c, t, "t")),
+                           memoire(g(agr, "RA", c, t, "m")), memoire(g(agr, "3.0.0", c, t, "m")),
+                           ratio_mem(g(agr, "RA", c, t, "m"), g(agr, "3.0.0", c, t, "m")),
+                           ecart(prec, "RA", c, t, "ecart_max_3.0.0"), ecart(prec, "RA", c, t, "ecart_obs_3.0.0")])
         if lignes:
             corps.append(L.bandeau_tableau(CAS[c][0], L.tableau(
                 ["tâche", "témoin, temps", "3.0.0, temps", "rapport", "témoin, mémoire", "3.0.0, mémoire",
-                 "rapport", "écart max"], lignes, numeriques=range(1, 8))))
+                 "rapport", "écart max", "écart, cellules observées"], lignes, numeriques=range(1, 9))))
+    corps.append(L.callout(
+        "ecart", "Sans extrapolation, le témoin et la 3.0.0 rendent le même lissage, à l'arrondi près. En "
+        "extrapolation 2D, ils ne résolvent plus le même problème : avec des poids nuls, le témoin réestime toute "
+        "la grille étendue, et les différences qui relient les cellules observées aux cellules ajoutées déplacent "
+        "aussi les valeurs observées (dernière colonne) ; <code>predict()</code> garde l'ajustement sur les "
+        "cellules observées, et les trois versions de WH concordent entre elles. En 1D, les deux approches "
+        "coïncident.", titre="Extrapolation : deux définitions"))
+    if ref:
+        ragr, _, rprec, _, rmeta, _ = ref
+        lignes = []
+        for c in CAS:
+            for t in ("rfix", "rpred"):
+                x = [g(ragr, v, c, t, "t") for v in ("RA", "2.0.0", "3.0.0")]
+                if all(y is None for y in x):
+                    continue
+                lignes.append([CAS[c][0], TACHES[t]] + [temps(y) for y in x] +
+                              [ratio(x[0], x[2]), ratio(x[0], g(agr, "RA", c, t, "t"))])
+        corps.append("<h3>Sous la BLAS de référence</h3><p>Un R installé depuis le CRAN sous Windows calcule les "
+                     "produits de matrices pleines avec la BLAS de référence. Mêmes essais, un tour, sous ce R "
+                     "(%s Mo de BLAS) :</p>" % L.nombre(float(rmeta.get("rblas_mo", "0") or 0), 1))
+        corps.append(L.tableau(["exemple", "tâche", "témoin", "2.0.0", "3.0.0", "témoin / 3.0.0",
+                                "témoin, référence / OpenBLAS"], lignes, numeriques=range(2, 7)))
+
+    sec("La phrase de la note de version", "news")
+    a2, a3 = g(agr, "2.0.0", big, "pred", "t"), g(agr, "3.0.0", big, "pred", "t")
+    corps.append(
+        "<p><code>NEWS.md</code> de la 3.0.0 affirme : « <code>predict()</code> on a 100 x 40 table extended to "
+        "110 x 45 is about ten times faster than in 2.0.0 ». Cette mesure portait sur une grille simulée, que le "
+        "comparatif n'a pas retenue. Sur la mortalité des femmes en France, 100 âges × 40 années étendus à "
+        "110 âges × 60 années, <code>predict()</code> prend %s en 2.0.0 et %s en 3.0.0, soit un rapport de %s%s. "
+        "La phrase se réécrit d'après ce chiffre%s.</p>"
+        % (temps(a2), temps(a3), ratio(a2, a3), " (provisoire)" if a.provisoire else "",
+           " de l'essai sur machine vide" if a.provisoire else ""))
 
     html = "".join(corps).replace("__SOMMAIRE__", L.sommaire(SECTIONS))
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)

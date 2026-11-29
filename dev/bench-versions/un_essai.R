@@ -78,7 +78,10 @@ tt <- if (length(ts) > 1) ts[-1] else ts # the first call is reported apart (t_1
 
 if (tache != "calib") {
   val <- if (v == "RA") res else as.vector(if (is.null(res$y_pred)) res$y_hat else res$y_pred)
-  saveRDS(list(val = val, lambda = if (v == "RA") L$reg else res$lambda),
+  obs <- NULL # positions of the observed cells in the extended grid (column-major)
+  if (tache %in% c("pred", "rpred")) obs <- if (D$dim == 1) match(names(D$y), D$new) else
+    as.vector(outer(match(rownames(D$y), D$new[[1]]), (match(colnames(D$y), D$new[[2]]) - 1) * length(D$new[[1]]), "+"))
+  saveRDS(list(val = val, lambda = if (v == "RA") L$reg else res$lambda, obs = obs),
           file.path(A[["valeurs"]], paste0("val_", v, "_", cas, "_", tache, ".rds")))
 }
 cat("RESULT version=", v, ";cas=", cas, ";tache=", tache, ";n_mes=", length(tt), ";inner=", inner,
