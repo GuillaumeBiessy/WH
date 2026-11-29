@@ -28,16 +28,15 @@ URL = ("https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/34a14c286df
        "041c5a177d963c7fc12573b5002387b4/$FILE/")
 MD5 = {"WH_1.r": "5df7f86f28f1160b7b5cb9bd2136e85e", "WH_2.r": "7096713f0b6e759c9c6613e2b219a365"}
 VERSIONS = ["1.1.2", "2.0.0", "3.0.0"]
-CAS = ["mort1d", "ltc2d", "hmdpetit", "hmd2d", "sim"]
-TACHES = {c: ["sel", "fix", "pred", "rsel", "rfix", "rpred"] for c in CAS}
-TACHES["sim"] = ["sel", "fix", "pred"]
+CAS = ["mort1d", "ltc2d", "hmd2d"]  # hmdpetit : --cas hmdpetit, trials on a loaded machine only
+TACHES = {c: ["sel", "fix", "pred", "rsel", "rfix", "rpred"] for c in CAS + ["hmdpetit"]}
 
 
 def lourd(v, cas, tache):
     """Dense trials of several GB or minutes : kept for the run on an idle machine."""
     if v in ("1.1.2", "RA") and cas == "hmd2d" and tache in ("fix", "pred", "rfix", "rpred"):
         return True
-    return v == "1.1.2" and cas == "sim" and tache in ("fix", "pred")
+    return False
 
 
 def memoire_libre_mo():

@@ -59,6 +59,9 @@ f <- switch(tache,
   stop("unknown task ", tache))
 if (v == "RA" && !(tache %in% c("rfix", "rpred", "calib"))) stop("RA only runs rfix and rpred")
 
+# OpenBLAS commits its work buffer at the first BLAS / LAPACK call (about 240 MB measured on
+# 2026-11-29, resident memory unchanged) : both are called once before the baseline
+invisible(crossprod(matrix(1, 4, 4))); invisible(chol(diag(4))); invisible(solve(diag(4)))
 invisible(gc(reset = TRUE)); p0 <- pic()
 el <- function() { t <- proc.time()[["elapsed"]]; r <- f(); list(t = proc.time()[["elapsed"]] - t, r = r) }
 m <- el(); res <- m$r; t1 <- m$t
@@ -74,7 +77,7 @@ if (nmes > 1) ts <- c(ts, vapply(seq_len(nmes - 1), function(i) {
 tt <- if (length(ts) > 1) ts[-1] else ts # the first call is reported apart (t_1)
 
 if (tache != "calib") {
-  val <- if (v == "RA") res else as.vector(res$y_hat)
+  val <- if (v == "RA") res else as.vector(if (is.null(res$y_pred)) res$y_hat else res$y_pred)
   saveRDS(list(val = val, lambda = if (v == "RA") L$reg else res$lambda),
           file.path(A[["valeurs"]], paste0("val_", v, "_", cas, "_", tache, ".rds")))
 }
