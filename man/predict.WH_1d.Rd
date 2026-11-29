@@ -23,6 +23,14 @@ prediction.
 \description{
 Extrapolate the model for new observations.
 }
+\details{
+On the observed positions, the prediction is the fit itself. Beyond
+them, the fitted values are continued as a polynomial of degree \code{q - 1},
+and their variance is that of a random walk of order \code{q} started at the
+nearest boundary, with innovations of variance \code{1 / lambda}. Both are
+computed from the fit alone, at a cost linear in the number of new
+positions, and keep their accuracy however far the extrapolation goes.
+}
 \examples{
 
 object <- WH(portfolio_mort$d, portfolio_mort$ec)
