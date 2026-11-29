@@ -421,7 +421,7 @@ vcov.WH_1d <- function(object, pred = TRUE, ...) {
 vcov.WH_2d <- function(object, pred = TRUE, ...) {
 
   pred <- pred && !is.null(object$R_22)
-  if (pred && ncol(object$R_22) == 0) return(vcov(object, pred = FALSE)[object$ind_keep, object$ind_keep])
+  if (pred && ncol(object$R_22) == 0) return(stats::vcov(object, pred = FALSE)[object$ind_keep, object$ind_keep])
   if (pred) {
 
     prod_n_tot <- prod(object$n_tot_pred)
