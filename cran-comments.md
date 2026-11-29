@@ -1,17 +1,16 @@
-<!-- TO CONFIRM before submission: the check results and the test environments below are those expected for
-3.0.0, not yet measured on the final tarball (they are those of the bench run on the development version, where
-valgrind gave no verdict). Replace them by the verdicts and environments of the final bench, then delete this
-comment. -->
-
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes
 
+On the R-hub lto container only, one NOTE reported a CPU time of the tests 2.7 times their elapsed time, which
+comes from the multithreaded OpenBLAS of that container.
+
 ## Test environments
 
-* Local Windows 11: R 4.6.1 and R 4.6.2 with the reference BLAS and LAPACK; R-devel with the reference BLAS and
-  LAPACK, without suggested packages, with OpenBLAS 0.3.29, and with Intel oneMKL 2023.2 and 2026.2.
-* R-hub: gcc-asan, clang-asan, clang-ubsan, nold, macos-arm64, clang23, gcc16, lto.
+* Local Windows 11: R 4.6.1 and R 4.6.2 with the reference BLAS and LAPACK; R-devel (r90926) with the reference
+  BLAS and LAPACK, without suggested packages, with OpenBLAS 0.3.29, and with Intel oneMKL 2023.2 and 2026.2
+  (sequential, AVX, AVX2 and AVX-512 code paths).
+* R-hub: gcc-asan, clang-asan, clang-ubsan (no sanitizer report), macos-arm64, clang23, gcc16, lto.
 
 ## Reverse dependencies
 
