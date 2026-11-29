@@ -22,7 +22,7 @@ seule — ni Fellner-Schall, ni Newton, ni réduction de rang, ni GLAM.
   log-pseudo-déterminant exact de la pénalité 1D (`log_pdet_P`, forme close en coefficients
   binomiaux), grille de prédiction (`get_pred_grid`), constantes nommées (`wh_log_lambda_interval`,
   `wh_edge_tol`, `wh_max_iter`), et les passerelles vers la représentation bande compacte
-  (`combine_P_compact`, `get_y_new_compact`, `banded_to_compact`, `compact_to_sym`).
+  (`combine_P_compact`, `get_y_new_compact`).
 - `src/` : noyaux C++ — `compact.cpp` (résolutions en stockage bande compact, inverse sélective de
   Takahashi `band_inverse_compact_cpp` et sa diagonale `diag_V_compact_cpp`, variance
   d'extrapolation 2D `diag_V_pred_compact_cpp`), `lapack.cpp` (appels LAPACK bande : Cholesky,
@@ -31,7 +31,8 @@ seule — ni Fellner-Schall, ni Newton, ni réduction de rang, ni GLAM.
 - `data/` : jeux `portfolio_mort` (1D) et `portfolio_LTC` (2D). `vignettes/WH.Rmd` ;
   `README.Rmd`, rendu en `README.md`.
 - `tests/` : `testthat` édition 3 — `test-1D.R`, `test-2D.R` et `test-kernels.R` confrontent le
-  chemin bande à l'algèbre dense équivalente écrite en base R dans le test même ; `test-bugs.R` (un
+  chemin bande à l'algèbre dense équivalente écrite en base R dans le test même, par les conversions
+  bande ↔ dense de `helper-compact.R` (`banded_to_compact`, `compact_to_tri`) ; `test-bugs.R` (un
   bloc par bug de la 2.0.0, rouge sur elle), `test-inputs.R`, `test-convergence.R`,
   `test-methods.R` ; `test-reference.R` compare 34 ajustements à ceux de la 2.0.0
   (`fixtures/ref-2.0.0.rds`, recalculés par `helper-reference.R`) ; `spelling.R`, sauté sur le
