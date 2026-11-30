@@ -29,7 +29,8 @@ URL = ("https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/34a14c286df
 MD5 = {"WH_1.r": "5df7f86f28f1160b7b5cb9bd2136e85e", "WH_2.r": "7096713f0b6e759c9c6613e2b219a365"}
 VERSIONS = ["1.1.2", "2.0.0", "3.0.0"]
 CAS = ["mort1d", "ltc2d", "hmd2d"]  # hmdpetit : --cas hmdpetit, trials on a loaded machine only
-TACHES = {c: ["sel", "fix", "pred", "rsel", "rfix", "rpred"] for c in CAS + ["hmdpetit"]}
+TACHES = {c: ["sel", "fix", "pred", "rsel", "rfix", "rpred", "aic", "bic", "gcv"] for c in CAS + ["hmdpetit"]}
+CRITERES = ("aic", "bic", "gcv")  # selections by these criteria : 2.0.0 and 3.0.0 only
 
 
 def lourd(v, cas, tache):
@@ -119,7 +120,10 @@ def main():
                 for tache in TACHES[cas]:
                     if a.taches and tache not in a.taches:
                         continue
-                    vs = VERSIONS + (["RA"] if tache in ("rfix", "rpred") else [])
+                    if tache in CRITERES:
+                        vs = ["2.0.0", "3.0.0"]
+                    else:
+                        vs = VERSIONS + (["RA"] if tache in ("rfix", "rpred") else [])
                     k = (tour - 1) % len(vs)
                     for v in vs[k:] + vs[:k]:
                         if a.versions and v not in a.versions:

@@ -6,7 +6,8 @@
 #   saved for the fixed-lambda tasks), sel (lambda selection, Poisson likelihood), fix (fixed lambda,
 #   likelihood), pred (predict() on the extended grid of a fixed-lambda likelihood fit ; the fit is
 #   done before the baseline), rsel (selection, regression), rfix (fixed lambda, regression), rpred
-#   (regression fit at fixed lambda + extrapolation ; RA : one solve on the extended grid, zero weights).
+#   (regression fit at fixed lambda + extrapolation ; RA : one solve on the extended grid, zero weights),
+#   aic / bic / gcv (selection by that criterion, likelihood ; 2.0.0 and 3.0.0 only).
 # Prints one line "RESULT k=v;k=v;..." read by banc.py. Memory : peak commit of this process read by
 # pic.py before and after the task ; the cost of the task is pic1 - cur0 (peak after, minus the commit in use at
 # the baseline, taken after loading data and package, and the fit for pred).
@@ -52,12 +53,16 @@ f <- switch(tache,
   fix   = function() ajuster(v, D, lambda = L$ml),
   pred  = function() predict(fit0, newdata = D$new),
   rsel  = function() ajuster(v, D, reg = TRUE),
+  aic   = function() ajuster(v, D, criterion = "AIC"),
+  bic   = function() ajuster(v, D, criterion = "BIC"),
+  gcv   = function() ajuster(v, D, criterion = "GCV"),
   rfix  = if (v == "RA") function() temoin(T, D, D$y, D$wt, L$reg) else
             function() ajuster(v, D, lambda = L$reg, reg = TRUE),
   rpred = if (v == "RA") function() { G <- grille_etendue(D); temoin(T, D, G$y, G$wt, L$reg) } else
             function() predict(ajuster(v, D, lambda = L$reg, reg = TRUE), newdata = D$new),
   stop("unknown task ", tache))
 if (v == "RA" && !(tache %in% c("rfix", "rpred", "calib"))) stop("RA only runs rfix and rpred")
+if (v == "1.1.2" && tache %in% c("aic", "bic", "gcv")) stop("1.1.2 does not run aic, bic, gcv")
 
 # OpenBLAS commits its work buffer at the first BLAS / LAPACK call (about 240 MB measured on
 # 2026-11-29, resident memory unchanged) : both are called once before the baseline

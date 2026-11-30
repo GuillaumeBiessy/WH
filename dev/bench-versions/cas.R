@@ -82,7 +82,7 @@ temoin <- function(T, D, y, wt, lambda, q = 2) {
 }
 
 # Version adapters. v = "1.1.2" (WH_1d / WH_2d), "2.0.0" or "3.0.0" (WH)
-ajuster <- function(v, D, lambda = NULL, reg = FALSE) {
+ajuster <- function(v, D, lambda = NULL, reg = FALSE, criterion = NULL) {
   if (v == "1.1.2") {
     f <- if (D$dim == 1) WH::WH_1d else WH::WH_2d
     a <- if (reg) list(y = D$y, wt = D$wt) else list(d = D$d, ec = D$ec)
@@ -91,6 +91,7 @@ ajuster <- function(v, D, lambda = NULL, reg = FALSE) {
   } else {
     a <- if (reg) list(y = D$y, wt = D$wt) else list(d = D$d, ec = D$ec)
     if (!is.null(lambda)) a$lambda <- lambda
+    if (!is.null(criterion)) a$criterion <- criterion
     do.call(WH::WH, c(a, list(verbose = 0)))
   }
 }
