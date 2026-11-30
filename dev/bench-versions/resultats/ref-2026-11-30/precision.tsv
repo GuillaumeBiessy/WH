@@ -1,0 +1,13 @@
+version	cas	tache	n_val	ecart_max_3.0.0	ecart_obs_3.0.0	lambda
+2.0.0	hmd2d	rfix	4000	0	NA	3.74409/618.748
+3.0.0	hmd2d	rfix	4000	0	NA	3.74409/618.748
+RA	hmd2d	rfix	4000	4.42e-13	NA	3.74409/618.748
+2.0.0	hmd2d	rpred	6600	9.69e-11	0	3.74409/618.748
+3.0.0	hmd2d	rpred	6600	0	0	3.74409/618.748
+RA	hmd2d	rpred	6600	0.546	0.149	3.74409/618.748
+2.0.0	ltc2d	rfix	450	0	NA	752.056/1.25818
+3.0.0	ltc2d	rfix	450	0	NA	752.056/1.25818
+RA	ltc2d	rfix	450	2.78e-12	NA	752.056/1.25818
+2.0.0	ltc2d	rpred	1000	3.33e-11	0	752.056/1.25818
+3.0.0	ltc2d	rpred	1000	0	0	752.056/1.25818
+RA	ltc2d	rpred	1000	1.7	0.355	752.056/1.25818
