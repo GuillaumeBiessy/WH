@@ -293,10 +293,13 @@ def main():
                                    "des taux, λ retenus %s contre %s)." % (e1, lam(prec[("1.1.2", c, "sel")]["lambda"]), lam(prec[("3.0.0", c, "sel")]["lambda"])),
                                    court=True))
         if c == "hmd2d" and ("1.1.2", c, "fix") not in agr:
+            x_ref, x_ob = g(agr, "1.1.2", c, "sel", "t"), g(S["agr"], "1.1.2", c, "sel", "t") if S else None
             corps.append(L.callout(
                 "note", "La 1.1.2 n'est pas mesurée ici à λ fixé ni en extrapolation : en plein rang, ce sont des "
-                "calculs denses de plusieurs gigaoctets, estimés à plus d'une heure par tour avec la BLAS de "
-                "référence d'après la sonde sur portfolio_LTC (18 à 31 fois plus lents qu'avec OpenBLAS).",
+                "calculs denses de 1 à 2 Go, laissés de côté pour borner le temps machine du banc.%s Leurs temps "
+                "avec OpenBLAS figurent en annexe." % (
+                    " Avec la BLAS de référence, sa sélection de λ sur cette table prend %s, contre %s avec OpenBLAS "
+                    "(%s)." % (temps(x_ref), temps(x_ob), ratio(x_ref, x_ob)) if x_ref and x_ob else ""),
                 court=True))
 
     sec("Face au code de ressources actuarielles", "ra")
@@ -361,15 +364,21 @@ def main():
 
     if S:
         sag = S["agr"]
+
+        def bornes(v):
+            r = [g(agr, v, "hmd2d", t, "t") / g(sag, v, "hmd2d", t, "t") for t in TACHES
+                 if g(agr, v, "hmd2d", t, "t") and g(sag, v, "hmd2d", t, "t")]
+            return (L.nombre(min(r), 1), L.nombre(max(r), 1)) if r else ("—", "—")
+
         sec("Annexe : avec OpenBLAS (non publié)", "openblas")
         corps.append(
             "<p>Le même banc, sous le R de la machine de développement, dont la BLAS est OpenBLAS limitée à un fil "
             "(R %s, BLAS de %s Mo), trois tours, %s. Ces chiffres ne servent pas à la communication : la plupart "
-            "des utilisateurs calculent avec la BLAS de référence. Ils montrent que le choix de la BLAS ne change "
-            "presque rien aux versions 2.0.0 et 3.0.0, en stockage bande, et beaucoup au témoin et à la 1.1.2, en "
-            "matrices pleines.</p>"
-            % (S["meta"].get("R", "?"), L.nombre(float(S["meta"].get("rblas_mo", "0") or 0), 1),
-               S["essais"][0]["debut"][:10]))
+            "des utilisateurs calculent avec la BLAS de référence. Sur la mortalité des femmes en France, passer "
+            "d'OpenBLAS à la BLAS de référence multiplie les temps de la 3.0.0 par %s à %s, ceux de la 2.0.0 par %s "
+            "à %s, ceux du témoin par %s à %s et ceux de la 1.1.2 par %s à %s.</p>"
+            % ((S["meta"].get("R", "?"), L.nombre(float(S["meta"].get("rblas_mo", "0") or 0), 1),
+                S["essais"][0]["debut"][:10]) + bornes("3.0.0") + bornes("2.0.0") + bornes("RA") + bornes("1.1.2")))
         lignes = []
         for c in CAS:
             for t in TACHES:
