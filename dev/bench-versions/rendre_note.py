@@ -1,14 +1,19 @@
 """Renders the note documentation/perf-3.0.0/note-perf-3-0-0.html from the bench results.
 
-    python dev/bench-versions/rendre_note.py --principal <label> [--reference <label>] [--provisoire]
+    python dev/bench-versions/rendre_note.py --principal <label> [<label> ...] [--secondaire <label>]
+                                             [--provisoire]
 
 <label> is a folder of dev/bench-versions/resultats/ holding essais.tsv and precision.tsv written by
-banc.py ; --principal is the run under the production R, --reference the run under the R with the
-reference BLAS ; --provisoire marks the timings as taken on a loaded machine.
+banc.py. --principal : the runs under the R with the reference BLAS, the BLAS of an R installed from
+CRAN (decision of the author, 2026-11-30) ; when several labels are given, a (version, case, task) is
+taken from the first label that measured it. --secondaire : the run under the production R
+(OpenBLAS), shown in an annex that is not for publication. --provisoire marks the timings as taken on a
+loaded machine. The sentences quoted from NEWS.md are read from its first "Computational changes".
 """
 import argparse
 import csv
 import os
+import re
 import statistics as st
 import sys
 
@@ -28,13 +33,21 @@ CAS = {
               "4 000 cellules", "âges 0 à 109 ans × années 1985 à 2044", "6 600 cellules"),
 }
 TACHES = {
-    "sel": "sélection de λ (vraisemblance)",
+    "sel": "sélection de λ, REML (vraisemblance)",
+    "aic": "sélection de λ, AIC (vraisemblance)",
+    "bic": "sélection de λ, BIC (vraisemblance)",
+    "gcv": "sélection de λ, GCV (vraisemblance)",
     "fix": "λ fixé (vraisemblance)",
     "pred": "extrapolation, <code>predict()</code> seul",
-    "rsel": "sélection de λ (régression)",
+    "rsel": "sélection de λ, REML (régression)",
     "rfix": "λ fixé (régression)",
     "rpred": "λ fixé et extrapolation (régression)",
 }
+# Grid of the selection a user of the witness would run by hand : 1e-4 to 1e8 by factors of 10, on each
+# dimension (proposed by the author, 2026-11-30). The witness has no selection : its cost is estimated as the
+# number of fits times the measured time of one fit at fixed lambda (a dense solve costs the same whatever
+# lambda ; the trace needed by BIC comes from the inverse the witness computes anyway).
+GRILLE = 13
 
 
 def lire(etiquette):
@@ -61,13 +74,38 @@ def lire(etiquette):
         a["libre"].append(int(r["memlibre_mo"]))
     calib = [r for r in essais if r["tache"] == "calib" and r["statut"] == "ok"]
     meta = next((r for r in essais if r.get("R")), {})  # the calibration row carries R and its BLAS
-    return {k: {"t": st.median(v["t"]), "m": st.median(v["m"]), "n": len(v["t"]),
-                "libre": min(v["libre"])} for k, v in agr.items()}, echecs, prec, calib, meta, essais
+    return {"agr": {k: {"t": st.median(v["t"]), "m": st.median(v["m"]), "n": len(v["t"]),
+                        "libre": min(v["libre"])} for k, v in agr.items()},
+            "echecs": echecs, "prec": prec, "calib": calib, "meta": meta, "essais": essais}
+
+
+def fusion(etiquettes):
+    """Merges several runs : a (version, case, task) comes from the first run that measured it."""
+    runs = [lire(e) for e in etiquettes]
+    out = {"agr": {}, "echecs": {}, "prec": {}, "calib": runs[0]["calib"], "meta": runs[0]["meta"],
+           "essais": [], "source": {}}
+    for e, r in zip(etiquettes, runs):
+        for k, v in r["agr"].items():
+            if k not in out["agr"]:
+                out["agr"][k] = v
+                out["source"][k] = e
+                out["echecs"].pop(k, None)
+                if k in r["prec"]:
+                    out["prec"][k] = r["prec"][k]
+        for k, v in r["echecs"].items():
+            if k not in out["agr"]:
+                out["echecs"].setdefault(k, v)
+        out["essais"] += r["essais"]
+    return out
 
 
 def temps(t):
     if t is None:
         return "—"
+    if t >= 3600:
+        return L.nombre(t / 3600, 1, "h")
+    if t >= 600:
+        return L.nombre(t / 60, 0, "min")
     if t < 0.1:
         return L.nombre(t * 1000, 1 if t < 0.01 else 0, "ms")
     return L.nombre(t, 2 if t < 10 else 1, "s")
@@ -117,32 +155,45 @@ def tableau_cas(agr, echecs, cas, taches, versions, cle, fmt, titre):
     return L.bandeau_tableau(titre, L.tableau(cols, lignes, numeriques=range(1, len(cols))))
 
 
+def phrases_news():
+    """Bullets of the first 'Computational changes' section of NEWS.md, as written."""
+    with open(os.path.join(RACINE, "NEWS.md"), encoding="utf-8") as fh:
+        txt = fh.read()
+    m = re.search(r"## Computational changes\n(.*?)\n## ", txt, re.S)
+    if not m:
+        sys.exit("NEWS.md : no 'Computational changes' section")
+    return [b.strip() for b in re.split(r"\n\* ", "\n" + m.group(1).strip()) if b.strip()]
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--principal", required=True)
-    ap.add_argument("--reference")
+    ap.add_argument("--principal", nargs="+", required=True)
+    ap.add_argument("--secondaire")
     ap.add_argument("--provisoire", action="store_true")
     a = ap.parse_args()
-    agr, echecs, prec, calib, meta, essais = lire(a.principal)
-    ref = lire(a.reference) if a.reference else None
-    n_tours = max(int(r["tour"]) for r in essais)
+    P = fusion(a.principal)
+    agr, echecs, prec, calib, meta, essais = P["agr"], P["echecs"], P["prec"], P["calib"], P["meta"], P["essais"]
+    S = lire(a.secondaire) if a.secondaire else None
+    tours = [int(r["tour"]) for r in essais]
+    n_tours = max(tours)
     libre = min(int(r["memlibre_mo"]) for r in essais if r["tour"] != "0")
     corps = []
-    statut = ("provisoires, mesurés pendant que d'autres calculs occupaient la machine ; les temps "
-              "définitifs viendront de l'essai sur machine vide") if a.provisoire \
-        else "mesurés sur machine vide (au moins %s de mémoire libre)" % L.nombre(libre, 0, "Mo")
+    statut = ("provisoires, mesurés pendant que d'autres calculs occupaient la machine") if a.provisoire \
+        else "mesurés sur machine réservée (au moins %s de mémoire libre)" % L.nombre(libre, 0, "Mo")
+    dates = sorted({r["debut"][:10] for r in essais})
     corps.append(L.entete(
         "WH 3.0.0 — temps de calcul et mémoire face aux versions 1.1.2 et 2.0.0 et au code de ressources actuarielles",
         "Ce que coûte un lissage de Whittaker-Henderson avec chaque version publiée du paquet, et avec le code "
-        "dense que diffuse ressources-actuarielles.net, sur des tables de mortalité et de dépendance réelles.",
-        "WH — note technique", "Banc du %s · %d tours · temps %s" % (essais[0]["debut"][:10], n_tours, statut)))
+        "dense que diffuse ressources-actuarielles.net, sur des tables de mortalité et de dépendance réelles, "
+        "avec la BLAS de référence d'un R installé depuis le CRAN.",
+        "WH — note technique", "Banc du %s · jusqu'à %d tours · BLAS de référence · temps %s"
+        % (" et ".join(dates), n_tours, statut)))
     SECTIONS = []
 
     def sec(titre, ancre):
         SECTIONS.append((ancre, titre))
         corps.append(L.section(len(SECTIONS), titre, ancre))
 
-    globals()["_sec"] = sec
     corps.append("__SOMMAIRE__")
 
     sec("La question", "question")
@@ -150,8 +201,9 @@ def main():
         "<p>La version 3.0.0 de WH, prête à être soumise au CRAN, est-elle plus rapide et moins gourmande en "
         "mémoire que les versions publiées, la dernière 1.x (1.1.2, août 2024) et la 2.0.0 (juin 2025), et que le "
         "code R de lissage diffusé sur ressources-actuarielles.net, le seul que la communauté actuarielle "
-        "française utilise couramment ? La note de version de la 3.0.0 affirme un gain de vitesse chiffré, qu'il "
-        "faut confirmer ou corriger avant la soumission.</p>")
+        "française utilise couramment ? La note de version de la 3.0.0 affirme des gains de vitesse chiffrés, "
+        "qu'il faut confirmer ou corriger avant la soumission. Tous les temps sont pris avec la BLAS de "
+        "référence, celle d'un R installé depuis le CRAN, donc celle de la plupart des utilisateurs.</p>")
 
     def g(ag, v, c, t, k):
         return ag.get((v, c, t), {}).get(k)
@@ -160,10 +212,16 @@ def main():
         e = pr.get((v, c, t), {}).get(champ, "")
         return ("%.1e" % float(e)).replace(".", ",").replace("e-", "e−") if e not in ("", "NA") else "—"
 
+    def grille(c):
+        t = g(agr, "RA", c, "rfix", "t")
+        n = GRILLE if c == "mort1d" else GRILLE ** 2
+        return (t * n, n) if t is not None else (None, n)
+
     # En bref : le plus grand exemple, 3.0.0 contre 2.0.0 et contre le témoin
     big = "hmd2d"
     paires = []
-    for t, lib in (("sel", "sélection de λ"), ("fix", "λ fixé"), ("pred", "extrapolation")):
+    for t, lib in (("sel", "sélection de λ (REML)"), ("bic", "sélection de λ (BIC)"), ("fix", "λ fixé"),
+                   ("pred", "extrapolation")):
         a2, a3 = g(agr, "2.0.0", big, t, "t"), g(agr, "3.0.0", big, t, "t")
         if a2 and a3:
             paires.append((ratio(a2, a3), "%s : 2.0.0 / 3.0.0" % lib))
@@ -174,7 +232,7 @@ def main():
     if paires:
         sec("En bref", "bref")
         corps.append("<p>Rapports de temps de calcul sur la mortalité des femmes en France (4&nbsp;000 cellules "
-                     "observées, 6&nbsp;600 avec l'extrapolation)%s.</p>"
+                     "observées, 6&nbsp;600 avec l'extrapolation), BLAS de référence%s.</p>"
                      % (", provisoires" if a.provisoire else ""))
         corps.append(L.compteurs(paires))
 
@@ -190,8 +248,8 @@ def main():
         "pondérée sur les taux bruts en matrices pleines : <code>M = W + h K'K</code>, puis "
         "<code>solve(M) %*% W %*% U</code>, soit l'inverse complète d'une matrice n × n, n étant le nombre de "
         "cellules. Elles n'ont ni vraisemblance de Poisson, ni sélection de λ, ni extrapolation : la comparaison "
-        "se fait donc en régression, à λ fixé, et l'extrapolation du témoin passe par des poids nuls sur les "
-        "cellules à extrapoler.</p>")
+        "se fait donc en régression, à λ fixé, l'extrapolation du témoin passe par des poids nuls sur les "
+        "cellules à extrapoler, et sa sélection de λ est estimée (section consacrée au témoin).</p>")
     lignes = [[CAS[c][1], CAS[c][2], CAS[c][3], CAS[c][4]] for c in CAS]
     corps.append(L.tableau(["exemple", "observé", "extrapolé sur", "taille"], lignes, numeriques=[1, 3]))
     corps.append(
@@ -210,19 +268,19 @@ def main():
         "R, du C++ et de la BLAS, ce que <code>gc()</code> ne voit pas. Calibration : une allocation connue de "
         "1&nbsp;000&nbsp;Mo est lue %s.</p>" % cal)
     corps.append(
-        "<p>R %s, %s. Sur cette machine, la BLAS est OpenBLAS limitée à un fil "
-        "(<code>OPENBLAS_NUM_THREADS=1</code>) ; un R installé depuis le CRAN sous Windows utilise la BLAS de "
-        "référence, plus lente sur les produits de matrices pleines dont vit le témoin%s.</p>"
-        % (meta.get("R", "?"), "BLAS de %s Mo" % L.nombre(float(meta.get("rblas_mo", "0") or 0), 1)
-           if meta else "", " : la section consacrée au témoin donne aussi ses temps sous cette BLAS"
-           if ref else ""))
+        "<p>R %s avec la BLAS et la LAPACK de référence (BLAS de %s Mo), celles d'un R installé depuis le CRAN "
+        "sous Windows. Trois tours pour les versions 2.0.0 et 3.0.0 et pour le témoin sur les petits exemples ; un "
+        "tour pour la 1.1.2 et pour le témoin sur la mortalité des femmes en France, dont un essai dure de "
+        "quelques minutes à un quart d'heure.</p>"
+        % (meta.get("R", "?"), L.nombre(float(meta.get("rblas_mo", "0") or 0), 1)))
 
     for c in CAS:
         if not any(k[1] == c for k in agr):
             continue
         sec(CAS[c][0], c)
         corps.append("<p>%s (%s), extrapolé sur %s (%s). Tâches en vraisemblance de Poisson puis en régression ; "
-                     "le rapport se lit « combien de fois plus que la 3.0.0 ».</p>"
+                     "le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en "
+                     "sélection par AIC, BIC ou GCV.</p>"
                      % (CAS[c][1], CAS[c][2], CAS[c][3], CAS[c][4]))
         ts = [t for t in TACHES if t not in ("rfix", "rpred")]
         corps.append(tableau_cas(agr, echecs, c, ts, VERSIONS, "t", temps, "Temps de calcul"))
@@ -234,10 +292,12 @@ def main():
                                    "elle ne rend pas le même lissage (écart maximal à la 3.0.0 : %s sur le logarithme "
                                    "des taux, λ retenus %s contre %s)." % (e1, lam(prec[("1.1.2", c, "sel")]["lambda"]), lam(prec[("3.0.0", c, "sel")]["lambda"])),
                                    court=True))
-    if a.provisoire:
-        corps.append(L.callout("attention", "Les cases « — » de la 1.1.2 sur la mortalité des femmes en France sont "
-                               "des essais denses de plusieurs gigaoctets, réservés à l'essai sur machine vide.",
-                               court=True))
+        if c == "hmd2d" and ("1.1.2", c, "fix") not in agr:
+            corps.append(L.callout(
+                "note", "La 1.1.2 n'est pas mesurée ici à λ fixé ni en extrapolation : en plein rang, ce sont des "
+                "calculs denses de plusieurs gigaoctets, estimés à plus d'une heure par tour avec la BLAS de "
+                "référence d'après la sonde sur portfolio_LTC (18 à 31 fois plus lents qu'avec OpenBLAS).",
+                court=True))
 
     sec("Face au code de ressources actuarielles", "ra")
     corps.append(
@@ -254,10 +314,23 @@ def main():
                            memoire(g(agr, "RA", c, t, "m")), memoire(g(agr, "3.0.0", c, t, "m")),
                            ratio_mem(g(agr, "RA", c, t, "m"), g(agr, "3.0.0", c, t, "m")),
                            ecart(prec, "RA", c, t, "ecart_max_3.0.0"), ecart(prec, "RA", c, t, "ecart_obs_3.0.0")])
+        tg, n = grille(c)
+        if tg is not None:
+            lignes.append(["sélection de λ : grille BIC de %d ajustements (estimation) contre REML" % n,
+                           temps(tg), temps(g(agr, "3.0.0", c, "rsel", "t")),
+                           ratio(tg, g(agr, "3.0.0", c, "rsel", "t")), "—", "—", "—", "—", "—"])
         if lignes:
             corps.append(L.bandeau_tableau(CAS[c][0], L.tableau(
                 ["tâche", "témoin, temps", "3.0.0, temps", "rapport", "témoin, mémoire", "3.0.0, mémoire",
                  "rapport", "écart max", "écart, cellules observées"], lignes, numeriques=range(1, 9))))
+    corps.append(L.callout(
+        "note", "Le témoin ne sélectionne pas λ. Un utilisateur qui le choisirait par BIC parcourrait une grille, "
+        "de 10<sup>−4</sup> à 10<sup>8</sup> par facteur 10 : 13 valeurs en 1D, 13 × 13 = 169 couples en 2D. Le temps "
+        "affiché est ce nombre d'ajustements multiplié par le temps mesuré d'un ajustement à λ fixé : la résolution "
+        "dense coûte autant quel que soit λ, et la trace qu'exige le BIC se lit sur l'inverse que le témoin calcule "
+        "déjà. C'est une estimation, sans essai. La 3.0.0 est mesurée en sélection REML en régression ; ses "
+        "sélections AIC, BIC et GCV coûtent du même ordre (tableaux par exemple, en vraisemblance).",
+        titre="Sélection de λ avec le témoin : une estimation", court=True))
     corps.append(L.callout(
         "ecart", "Sans extrapolation, le témoin et la 3.0.0 rendent le même lissage, à l'arrondi près. En "
         "extrapolation 2D, ils ne résolvent plus le même problème : avec des poids nuls, le témoin réestime toute "
@@ -265,33 +338,48 @@ def main():
         "aussi les valeurs observées (dernière colonne) ; <code>predict()</code> garde l'ajustement sur les "
         "cellules observées, et les trois versions de WH concordent entre elles. En 1D, les deux approches "
         "coïncident.", titre="Extrapolation : deux définitions"))
-    if ref:
-        ragr, _, rprec, _, rmeta, _ = ref
+
+    sec("La note de version", "news")
+    a2, a3 = g(agr, "2.0.0", big, "pred", "t"), g(agr, "3.0.0", big, "pred", "t")
+    mesures = []
+    for t in ("fix", "sel", "aic", "bic", "gcv", "pred"):
+        x2, x3 = g(agr, "2.0.0", big, t, "t"), g(agr, "3.0.0", big, t, "t")
+        if x2 and x3:
+            mesures.append([TACHES[t], temps(x2), temps(x3), ratio(x2, x3),
+                            ratio(g(agr, "2.0.0", "ltc2d", t, "t"), g(agr, "3.0.0", "ltc2d", t, "t"))])
+    corps.append("<p>La section « Computational changes » de <code>NEWS.md</code>, telle qu'elle sera soumise :</p>")
+    for b in phrases_news():
+        corps.append("<blockquote><code style=\"white-space:normal\">%s</code></blockquote>"
+                     % b.replace("&", "&amp;").replace("<", "&lt;"))
+    corps.append("<p>Ce que mesure ce banc sur la mortalité des femmes en France, 2.0.0 contre 3.0.0, avec la BLAS "
+                 "de référence :</p>")
+    corps.append(L.tableau(["tâche", "2.0.0", "3.0.0", "2.0.0 / 3.0.0", "portfolio_LTC : 2.0.0 / 3.0.0"],
+                           mesures, numeriques=[1, 2, 3, 4]))
+    corps.append(
+        "<p>Sur l'extrapolation, <code>predict()</code> prend %s en 2.0.0 et %s en 3.0.0, soit un "
+        "rapport de %s%s.</p>" % (temps(a2), temps(a3), ratio(a2, a3), " (provisoire)" if a.provisoire else ""))
+
+    if S:
+        sag = S["agr"]
+        sec("Annexe : avec OpenBLAS (non publié)", "openblas")
+        corps.append(
+            "<p>Le même banc, sous le R de la machine de développement, dont la BLAS est OpenBLAS limitée à un fil "
+            "(R %s, BLAS de %s Mo), trois tours, %s. Ces chiffres ne servent pas à la communication : la plupart "
+            "des utilisateurs calculent avec la BLAS de référence. Ils montrent que le choix de la BLAS ne change "
+            "presque rien aux versions 2.0.0 et 3.0.0, en stockage bande, et beaucoup au témoin et à la 1.1.2, en "
+            "matrices pleines.</p>"
+            % (S["meta"].get("R", "?"), L.nombre(float(S["meta"].get("rblas_mo", "0") or 0), 1),
+               S["essais"][0]["debut"][:10]))
         lignes = []
         for c in CAS:
-            for t in ("rfix", "rpred"):
-                x = [g(ragr, v, c, t, "t") for v in ("RA", "2.0.0", "3.0.0")]
+            for t in TACHES:
+                x = [g(sag, v, c, t, "t") for v in VERSIONS + ["RA"]]
                 if all(y is None for y in x):
                     continue
                 lignes.append([CAS[c][0], TACHES[t]] + [temps(y) for y in x] +
-                              [ratio(x[0], x[2]), ratio(x[0], g(agr, "RA", c, t, "t"))])
-        corps.append("<h3>Sous la BLAS de référence</h3><p>Un R installé depuis le CRAN sous Windows calcule les "
-                     "produits de matrices pleines avec la BLAS de référence. Mêmes essais, un tour, sous ce R "
-                     "(%s Mo de BLAS) :</p>" % L.nombre(float(rmeta.get("rblas_mo", "0") or 0), 1))
-        corps.append(L.tableau(["exemple", "tâche", "témoin", "2.0.0", "3.0.0", "témoin / 3.0.0",
-                                "témoin, référence / OpenBLAS"], lignes, numeriques=range(2, 7)))
-
-    sec("La phrase de la note de version", "news")
-    a2, a3 = g(agr, "2.0.0", big, "pred", "t"), g(agr, "3.0.0", big, "pred", "t")
-    corps.append(
-        "<p><code>NEWS.md</code> de la 3.0.0 chiffre le gain de <code>predict()</code> sur cet exemple :</p>"
-        "<blockquote><code style=\"white-space:normal\">predict() on the Human Mortality Database table of French women, 100 ages x 40 years "
-        "extended to 110 x 60, is about 2.7 times faster than in 2.0.0</code></blockquote><p>Sur la mortalité des femmes en France, "
-        "100 âges × 40 années étendus à 110 âges × 60 années, <code>predict()</code> prend %s en 2.0.0 et %s en "
-        "3.0.0, soit un rapport de %s%s. Le chiffre de la phrase est celui du banc du 2026-11-30 sur machine "
-        "vide ; une version antérieure de la note de version annonçait un gain d'environ dix, mesuré sur une "
-        "grille simulée que le comparatif n'a pas retenue.</p>"
-        % (temps(a2), temps(a3), ratio(a2, a3), " (provisoire)" if a.provisoire else ""))
+                              [ratio(x[1], x[2]), ratio(x[3], x[2])])
+        corps.append(L.tableau(["exemple", "tâche", "1.1.2", "2.0.0", "3.0.0", "témoin", "2.0.0 / 3.0.0",
+                                "témoin / 3.0.0"], lignes, numeriques=range(2, 8)))
 
     html = "".join(corps).replace("__SOMMAIRE__", L.sommaire(SECTIONS))
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
