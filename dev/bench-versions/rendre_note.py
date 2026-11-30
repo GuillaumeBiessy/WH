@@ -60,7 +60,7 @@ def lire(etiquette):
         a["m"].append((int(r["pic1"]) - int(r["cur0"])) / 1e6)
         a["libre"].append(int(r["memlibre_mo"]))
     calib = [r for r in essais if r["tache"] == "calib" and r["statut"] == "ok"]
-    meta = essais[1] if len(essais) > 1 else {}
+    meta = next((r for r in essais if r.get("R")), {})  # the calibration row carries R and its BLAS
     return {k: {"t": st.median(v["t"]), "m": st.median(v["m"]), "n": len(v["t"]),
                 "libre": min(v["libre"])} for k, v in agr.items()}, echecs, prec, calib, meta, essais
 
@@ -284,13 +284,14 @@ def main():
     sec("La phrase de la note de version", "news")
     a2, a3 = g(agr, "2.0.0", big, "pred", "t"), g(agr, "3.0.0", big, "pred", "t")
     corps.append(
-        "<p><code>NEWS.md</code> de la 3.0.0 affirme : « <code>predict()</code> on a 100 x 40 table extended to "
-        "110 x 45 is about ten times faster than in 2.0.0 ». Cette mesure portait sur une grille simulée, que le "
-        "comparatif n'a pas retenue. Sur la mortalité des femmes en France, 100 âges × 40 années étendus à "
-        "110 âges × 60 années, <code>predict()</code> prend %s en 2.0.0 et %s en 3.0.0, soit un rapport de %s%s. "
-        "La phrase se réécrit d'après ce chiffre%s.</p>"
-        % (temps(a2), temps(a3), ratio(a2, a3), " (provisoire)" if a.provisoire else "",
-           " de l'essai sur machine vide" if a.provisoire else ""))
+        "<p><code>NEWS.md</code> de la 3.0.0 chiffre le gain de <code>predict()</code> sur cet exemple :</p>"
+        "<blockquote><code style=\"white-space:normal\">predict() on the Human Mortality Database table of French women, 100 ages x 40 years "
+        "extended to 110 x 60, is about 2.7 times faster than in 2.0.0</code></blockquote><p>Sur la mortalité des femmes en France, "
+        "100 âges × 40 années étendus à 110 âges × 60 années, <code>predict()</code> prend %s en 2.0.0 et %s en "
+        "3.0.0, soit un rapport de %s%s. Le chiffre de la phrase est celui du banc du 2026-11-30 sur machine "
+        "vide ; une version antérieure de la note de version annonçait un gain d'environ dix, mesuré sur une "
+        "grille simulée que le comparatif n'a pas retenue.</p>"
+        % (temps(a2), temps(a3), ratio(a2, a3), " (provisoire)" if a.provisoire else ""))
 
     html = "".join(corps).replace("__SOMMAIRE__", L.sommaire(SECTIONS))
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
