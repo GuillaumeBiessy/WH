@@ -1,12 +1,12 @@
 """Timing tables of the README performance section, read from the reference-BLAS runs.
 
 Prints one Markdown table per example: four rows (regression / maximum likelihood, fixed
-smoothing parameter / REML selection), four columns (ressources-actuarielles witness, 1.1.2,
+smoothing parameters / their selection, by REML in WH), four columns (ressources-actuarielles witness, 1.1.2,
 2.0.0, 3.0.0). Each cell is the median over rounds of the per-trial median time (t_med).
 Sources, in order of precedence: resultats/ref-final-2026-11-30, then resultats/ref-2026-11-30
 (witness on the HMD table, measured there only). No OpenBLAS run is ever read.
 
-The witness has neither likelihood nor selection: its REML row is an estimate, the number of
+The witness has neither likelihood nor selection: its selection row is an estimate, the number of
 fits of a BIC grid from 1e-4 to 1e8 by factors of 10 (13 in 1D, 13 x 13 in 2D) times its
 measured fixed-lambda regression time. A cell measured on a single round is flagged with "¹".
 
@@ -23,9 +23,9 @@ CAS = [("mort1d", "`portfolio_mort` (1D, 45 ages)", 13),
        ("ltc2d", "`portfolio_LTC` (2D, 30 ages x 15 durations, 450 cells)", 169),
        ("hmd2d", "HMD France, women (2D, 100 ages x 40 years, 4,000 cells)", 169)]
 LIGNES = [("rfix", "Regression, fixed smoothing parameters"),
-          ("rsel", "Regression, REML selection"),
+          ("rsel", "Regression, selection of the smoothing parameters"),
           ("fix", "Maximum likelihood, fixed smoothing parameters"),
-          ("sel", "Maximum likelihood, REML selection")]
+          ("sel", "Maximum likelihood, selection of the smoothing parameters")]
 COLONNES = [("RA", "ressources-actuarielles code"), ("1.1.2", "WH 1.1.2"),
             ("2.0.0", "WH 2.0.0"), ("3.0.0", "WH 3.0.0")]
 
