@@ -91,7 +91,11 @@ where:
 
 - $F(Y,\Omega, \Theta) = \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z} \Omega_{i,j}(Y_{i,j} - \Theta_{i,j})^2$ represents a fidelity criterion with respect to the observations,
 
-- $R_{\lambda,q}(\Theta) = \lambda_x \sum_{j = 1}^{n_z}\sum_{i = 1}^{n_x - q_x} (\Delta^{q_x}\Theta_{\bullet,j})_i^2 + \lambda_z \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z - q_z} (\Delta^{q_z}\Theta_{i,\bullet})_j^2$ is a smoothness criterion with $\lambda = (\lambda_x,\lambda_z)$.
+- $R_{\lambda,q}(\Theta)$ represents a smoothness criterion, with $\lambda = (\lambda_x,\lambda_z)$:
+
+$$
+R_{\lambda,q}(\Theta) = \lambda_x \sum_{j = 1}^{n_z}\sum_{i = 1}^{n_x - q_x} (\Delta^{q_x}\Theta_{\bullet,j})_i^2 + \lambda_z \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z - q_z} (\Delta^{q_z}\Theta_{i,\bullet})_j^2.
+$$
 
 This latter criterion adds column-wise and row-wise regularization criteria to $\Theta$, with respective orders $q_x$ and $q_z$, weighted by non-negative smoothing parameters $\lambda_x$ and $\lambda_z$. In matrix notation, let $\mathbf{y} = \textbf{vec}(Y)$, $\mathbf{w} = \textbf{vec}(\Omega)$, and $\boldsymbol{\theta} = \textbf{vec}(\Theta)$ be the vectors obtained by stacking the columns of the matrices $Y$, $\Omega$, and $\Theta$, respectively. Additionally, denote $W = \text{Diag}(\mathbf{w})$ and $n = n_x \times n_z$. The fidelity and smoothness criteria become:
 
@@ -156,7 +160,7 @@ The smoothing parameters are selected by maximizing the marginal likelihood of t
 
 $$\ell^m(\lambda) = - \frac{1}{2}\left[(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda})^{T}W(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda}) + \hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W + P_{\lambda}| - \ln|P_{\lambda}|_{+}\right]$$
 
-where $\hat{\boldsymbol{\theta}}_{\lambda}$ is the WH smoothing estimator for the smoothing parameter $\lambda$ and $|P_{\lambda}|_{+}$ the product of the non-zero eigenvalues of $P_{\lambda}$. In the maximum likelihood framework, the marginal likelihood has no closed form, and is replaced by its Laplace approximation (LAML):
+where $\hat{\boldsymbol{\theta}}_{\lambda}$ is the WH smoothing estimator for the smoothing parameter $\lambda$ and $\lvert P_{\lambda}\rvert_{+}$ the product of the non-zero eigenvalues of $P_{\lambda}$. In the maximum likelihood framework, the marginal likelihood has no closed form, and is replaced by its Laplace approximation (LAML):
 
 $$\ell^m_{\text{LAML}}(\lambda) = \ell(\hat{\boldsymbol{\theta}}_{\lambda}) - \frac{1}{2}\left[\hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W_{\lambda} + P_{\lambda}| - \ln|P_{\lambda}|_{+}\right] + \text{constant}$$
 
