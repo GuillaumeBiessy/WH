@@ -52,6 +52,8 @@ This version fixes the defects found in 2.0.0, makes extrapolation accurate howe
 
 * The `lambda_start_ratio` argument, which sets the starting values of a 2D selection, is documented in `WH()`.
 
+* The vignette describes the statistical framework of the package: credible intervals, the regression and maximum likelihood frameworks, the selection of the smoothing parameters by marginal likelihood (REML / LAML) and extrapolation. It cites the published paper, Biessy (2025), and its examples and extrapolation description follow 3.0.0.
+
 # WH 2.0.0
 
 This version introduces a complete overhaul of the package, with substantial improvements to both the core computational engine and the user-facing interface.
