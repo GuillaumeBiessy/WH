@@ -176,7 +176,7 @@ The smoothing parameters are selected by maximizing the marginal likelihood of t
 
 $$\ell^m(\lambda) = - \frac{1}{2}\left[(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda})^{T}W(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda}) + \hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W + P_{\lambda}| - \ln|P_{\lambda}|_{+}\right]$$
 
-where $\hat{\boldsymbol{\theta}}_{\lambda}$ is the WH smoothing estimator for the smoothing parameter $\lambda$ and $\lvert P_{\lambda}\rvert_{+}$ the product of the non-zero eigenvalues of $P_{\lambda}$. In the maximum likelihood framework, the marginal likelihood has no closed form, and is replaced by its Laplace approximation (LAML):
+where $\lvert P_{\lambda}\rvert_{+}$ denotes the product of the non-zero eigenvalues of $P_{\lambda}$ and $\hat{\boldsymbol{\theta}}_{\lambda}$ the WH smoothing estimator for the smoothing parameter $\lambda$. In the maximum likelihood framework, the marginal likelihood has no closed form, and is replaced by its Laplace approximation (LAML):
 
 $$\ell^m_{\text{LAML}}(\lambda) = \ell(\hat{\boldsymbol{\theta}}_{\lambda}) - \frac{1}{2}\left[\hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W_{\lambda} + P_{\lambda}| - \ln|P_{\lambda}|_{+}\right] + \text{constant}$$
 
