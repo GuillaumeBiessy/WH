@@ -92,7 +92,8 @@ th.sous{font-size:15px;font-weight:400}
 td{color:var(--texte)}
 thead th:empty{background:transparent;border-top-style:hidden;border-left-style:hidden}
 td.lib,td.tot{font-weight:700}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.n{white-space:nowrap}
 td.c,th.c{text-align:center}
 tr.total td{background:var(--plein);color:var(--sur-plein);font-weight:700;border-color:var(--plein)}
 .callout{margin:16px 0;border:1px solid var(--c);border-radius:6px;overflow:hidden;
@@ -211,7 +212,7 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
 .bandeau-tableau.second{--c:var(--c-second)}
 .bandeau-tableau.principal{--c:var(--c-principal)}
 @media print{.bandeau-tableau-titre{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>WH 3.0.0&nbsp;— temps de calcul et mémoire face aux versions 1.1.2 et 2.0.0 et au code de ressources actuarielles</h1></div><p class="lede">Ce que coûte un lissage de Whittaker-Henderson avec chaque version publiée du paquet, et avec le code dense que diffuse ressources-actuarielles.net, sur des tables de mortalité et de dépendance réelles, avec la BLAS de référence d'un R installé depuis le CRAN.</p><div class="meta">Banc du 2026-11-30 · jusqu'à 3 tours · BLAS de référence · temps mesurés sur machine réservée (au moins 12 551 Mo de mémoire libre)</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#question">La question</a></li><li><a href="#bref">En bref</a></li><li><a href="#compare">Ce qui est comparé</a></li><li><a href="#mesure">Comment on mesure</a></li><li><a href="#mort1d">portfolio_mort (1D)</a></li><li><a href="#ltc2d">portfolio_LTC (2D)</a></li><li><a href="#hmd2d">Mortalité des femmes en France (2D)</a></li><li><a href="#ra">Face au code de ressources actuarielles</a></li><li><a href="#news">La note de version</a></li><li><a href="#openblas">Annexe : avec OpenBLAS (non publié)</a></li></ol></nav><h2 id="question"><span class="num">1</span>La question</h2><p>La version 3.0.0 de WH, prête à être soumise au CRAN, est-elle plus rapide et moins gourmande en mémoire que les versions publiées, la dernière 1.x (1.1.2, août 2024) et la 2.0.0 (juin 2025), et que le code R de lissage diffusé sur ressources-actuarielles.net, le seul que la communauté actuarielle française utilise couramment ? La note de version de la 3.0.0 affirme des gains de vitesse chiffrés, qu'il faut confirmer ou corriger avant la soumission. Tous les temps sont pris avec la BLAS de référence, celle d'un R installé depuis le CRAN, donc celle de la plupart des utilisateurs.</p><h2 id="bref"><span class="num">2</span>En bref</h2><p>Rapports de temps de calcul sur la mortalité des femmes en France (4&nbsp;000 cellules observées, 6&nbsp;600 avec l'extrapolation), BLAS de référence.</p><div class="compteurs"><div class="compteur accent"><b>2,4 ×</b><span>sélection de λ (REML) : 2.0.0 / 3.0.0</span></div><div class="compteur question"><b>8,3 ×</b><span>sélection de λ (BIC) : 2.0.0 / 3.0.0</span></div><div class="compteur principal"><b>5,9 ×</b><span>λ fixé : 2.0.0 / 3.0.0</span></div><div class="compteur second"><b>2,7 ×</b><span>extrapolation : 2.0.0 / 3.0.0</span></div><div class="compteur accent"><b>598 ×</b><span>λ fixé : témoin / 3.0.0</span></div><div class="compteur question"><b>164 ×</b><span>extrapolation : témoin / 3.0.0</span></div></div><h2 id="compare"><span class="num">3</span>Ce qui est comparé</h2><p><b>Les versions de WH.</b> 1.1.2 (archive du CRAN, R pur, algèbre dense ; en 2D, la sélection de λ réduit par défaut le problème à 200 paramètres par décomposition propre, ce qui en fait une approximation), 2.0.0 (CRAN, première version en stockage bande) et 3.0.0 (branche <code>dev</code>). Chacune est installée depuis son archive source dans sa propre bibliothèque, avec le même compilateur.</p><p><b>Le témoin.</b> Les fonctions <code>W_H</code> de <code>WH_1.r</code> et <code>WH_2.r</code> de la page « Ressources R pour les modèles de durée » de ressources-actuarielles.net, reprises à l'identique, à trois lignes de graphique près retirées de la version 1D. Elles résolvent la régression pondérée sur les taux bruts en matrices pleines : <code>M = W + h K'K</code>, puis <code>solve(M) %*% W %*% U</code>, soit l'inverse complète d'une matrice n × n, n étant le nombre de cellules. Elles n'ont ni vraisemblance de Poisson, ni sélection de λ, ni extrapolation : la comparaison se fait donc en régression, à λ fixé, l'extrapolation du témoin passe par des poids nuls sur les cellules à extrapoler, et sa sélection de λ est estimée (section consacrée au témoin).</p><div class="scroll"><table><thead><tr><th>exemple</th><th class="n">observé</th><th>extrapolé sur</th><th class="n">taille</th></tr></thead><tbody><tr><td>portfolio_mort, âges 50 à 94 ans</td><td class="n">45 âges</td><td>âges 20 à 109 ans</td><td class="n">90 positions</td></tr><tr><td>portfolio_LTC, âges 70 à 99 ans × durées 0 à 14 ans</td><td class="n">450 cellules</td><td>âges 60 à 109 ans × durées 0 à 19 ans</td><td class="n">1 000 cellules</td></tr><tr><td>HMD France, femmes, âges 0 à 99 ans × années 1985 à 2024</td><td class="n">4 000 cellules</td><td>âges 0 à 109 ans × années 1985 à 2044</td><td class="n">6 600 cellules</td></tr></tbody></table></div><p>Les données de mortalité sont celles de la Human Mortality Database pour la France, femmes ; portfolio_mort et portfolio_LTC sont les jeux livrés avec le paquet. En régression, y = log(d / ec) et les poids valent d, comme dans les exemples de la 1.1.2. Le λ fixé est celui que sélectionne la 3.0.0 sur chaque exemple, en vraisemblance ou en régression selon la tâche.</p><h2 id="mesure"><span class="num">4</span>Comment on mesure</h2><p>Chaque essai (une version, un exemple, une tâche) tourne dans un processus R neuf ; dans un tour, les versions d'une même tâche passent l'une après l'autre, dans un ordre qui tourne d'un tour à l'autre. <b>Temps</b> : médiane des appels qui suivent le premier (les appels de moins de 0,1 s sont chronométrés en boucle), puis médiane sur les tours. <b>Mémoire</b> : pic de la mémoire engagée par le processus R pendant la tâche, lu par Windows, moins la mémoire en usage juste avant ; il compte les allocations de R, du C++ et de la BLAS, ce que <code>gc()</code> ne voit pas. Calibration : une allocation connue de 1&nbsp;000&nbsp;Mo est lue 1 002 Mo, 1 002 Mo.</p><p>R 4.6.2 avec la BLAS et la LAPACK de référence (BLAS de 0,2 Mo), celles d'un R installé depuis le CRAN sous Windows. Trois tours pour les versions 2.0.0 et 3.0.0 et pour le témoin sur les petits exemples ; un tour pour la 1.1.2 et pour le témoin sur la mortalité des femmes en France, dont un essai dure de quelques minutes à un quart d'heure.</p><h2 id="mort1d"><span class="num">5</span>portfolio_mort (1D)</h2><p>portfolio_mort, âges 50 à 94 ans (45 âges), extrapolé sur âges 20 à 109 ans (90 positions). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">16 ms</td><td class="n">4,6 ms</td><td class="n">9,3 ms</td><td class="n">1,7 ×</td><td class="n">0,49 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">5,1 ms</td><td class="n">6,9 ms</td><td class="n">—</td><td class="n">0,74 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">7,5 ms</td><td class="n">5,3 ms</td><td class="n">—</td><td class="n">1,4 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">5,0 ms</td><td class="n">6,2 ms</td><td class="n">—</td><td class="n">0,81 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">1,4 ms</td><td class="n">1,0 ms</td><td class="n">1,0 ms</td><td class="n">1,5 ×</td><td class="n">1,0 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">0,7 ms</td><td class="n">0,1 ms</td><td class="n">0,4 ms</td><td class="n">1,8 ×</td><td class="n">0,17 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">3,1 ms</td><td class="n">1,1 ms</td><td class="n">1,4 ms</td><td class="n">2,1 ×</td><td class="n">0,77 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">15 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><h2 id="ltc2d"><span class="num">6</span>portfolio_LTC (2D)</h2><p>portfolio_LTC, âges 70 à 99 ans × durées 0 à 14 ans (450 cellules), extrapolé sur âges 60 à 109 ans × durées 0 à 19 ans (1 000 cellules). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">1,35 s</td><td class="n">94 ms</td><td class="n">0,12 s</td><td class="n">11 ×</td><td class="n">0,78 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">0,51 s</td><td class="n">0,25 s</td><td class="n">—</td><td class="n">2,0 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">0,35 s</td><td class="n">0,14 s</td><td class="n">—</td><td class="n">2,6 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">0,38 s</td><td class="n">0,14 s</td><td class="n">—</td><td class="n">2,7 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">0,50 s</td><td class="n">15 ms</td><td class="n">11 ms</td><td class="n">44 ×</td><td class="n">1,3 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">0,33 s</td><td class="n">0,12 s</td><td class="n">42 ms</td><td class="n">7,6 ×</td><td class="n">2,9 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">0,30 s</td><td class="n">34 ms</td><td class="n">59 ms</td><td class="n">5,1 ×</td><td class="n">0,58 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">83 Mo</td><td class="n">58 Mo</td><td class="n">61 Mo</td><td class="n">1,4 ×</td><td class="n">0,94 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">53 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">0,86 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">62 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">1,0 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">52 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">0,86 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">57 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">40 Mo</td><td class="n">25 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">59 Mo</td><td class="n">23 Mo</td><td class="n">26 Mo</td><td class="n">2,2 ×</td><td class="n">0,88 ×</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La sélection de λ de la 1.1.2 réduit le problème à 200 paramètres : elle ne rend pas le même lissage (écart maximal à la 3.0.0 : 4,8e−02 sur le logarithme des taux, λ retenus 1 229 / 0,8 contre 1 211 / 1,1).</div></div><h2 id="hmd2d"><span class="num">7</span>Mortalité des femmes en France (2D)</h2><p>HMD France, femmes, âges 0 à 99 ans × années 1985 à 2024 (4 000 cellules), extrapolé sur âges 0 à 109 ans × années 1985 à 2044 (6 600 cellules). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">305,9 s</td><td class="n">6,54 s</td><td class="n">2,75 s</td><td class="n">111 ×</td><td class="n">2,4 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">64,1 s</td><td class="n">7,06 s</td><td class="n">—</td><td class="n">9,1 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">43,9 s</td><td class="n">5,28 s</td><td class="n">—</td><td class="n">8,3 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">63,5 s</td><td class="n">6,82 s</td><td class="n">—</td><td class="n">9,3 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">—</td><td class="n">3,27 s</td><td class="n">0,55 s</td><td class="n">—</td><td class="n">5,9 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">—</td><td class="n">19,6 s</td><td class="n">7,34 s</td><td class="n">—</td><td class="n">2,7 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">111,1 s</td><td class="n">3,19 s</td><td class="n">1,36 s</td><td class="n">81 ×</td><td class="n">2,3 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">1 271 Mo</td><td class="n">52 Mo</td><td class="n">58 Mo</td><td class="n">22 ×</td><td class="n">0,90 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">46 Mo</td><td class="n">54 Mo</td><td class="n">—</td><td class="n">0,85 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">43 Mo</td><td class="n">55 Mo</td><td class="n">—</td><td class="n">0,77 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">42 Mo</td><td class="n">53 Mo</td><td class="n">—</td><td class="n">0,79 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">—</td><td class="n">33 Mo</td><td class="n">40 Mo</td><td class="n">—</td><td class="n">0,82 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">—</td><td class="n">40 Mo</td><td class="n">13 Mo</td><td class="n">—</td><td class="n">3,1 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">885 Mo</td><td class="n">49 Mo</td><td class="n">52 Mo</td><td class="n">17 ×</td><td class="n">0,93 ×</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La sélection de λ de la 1.1.2 réduit le problème à 200 paramètres : elle ne rend pas le même lissage (écart maximal à la 3.0.0 : 8,6e−02 sur le logarithme des taux, λ retenus 2,3 / 3 632 contre 3,7 / 618).</div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La 1.1.2 n'est pas mesurée ici à λ fixé ni en extrapolation : en plein rang, ce sont des calculs denses de 1 à 2 Go, laissés de côté pour borner le temps machine du banc. Avec la BLAS de référence, sa sélection de λ sur cette table prend 305,9 s, contre 14,1 s avec OpenBLAS (22 ×). Leurs temps avec OpenBLAS figurent en annexe.</div></div><h2 id="ra"><span class="num">8</span>Face au code de ressources actuarielles</h2><p>Même problème des deux côtés : régression pondérée, même λ, différences d'ordre 2. Avant tout chronométrage, les valeurs lissées du témoin et de la 3.0.0 se comparent, sur l'échelle du logarithme des taux.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">portfolio_mort (1D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">0,6 ms</td><td class="n">0,6 ms</td><td class="n">0,97 ×</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">4,3e−13</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">1,8 ms</td><td class="n">1,5 ms</td><td class="n">1,2 ×</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">5,2e−10</td><td class="n">2,4e−11</td></tr><tr><td>sélection de λ : grille BIC de 13 ajustements (estimation) contre REML</td><td class="n">7,4 ms</td><td class="n">1,4 ms</td><td class="n">5,1 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">portfolio_LTC (2D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">0,22 s</td><td class="n">5,3 ms</td><td class="n">41 ×</td><td class="n">15 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">2,8e−12</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">3,79 s</td><td class="n">60 ms</td><td class="n">63 ×</td><td class="n">55 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">1,7e+00</td><td class="n">3,5e−01</td></tr><tr><td>sélection de λ : grille BIC de 169 ajustements (estimation) contre REML</td><td class="n">37,2 s</td><td class="n">59 ms</td><td class="n">629 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mortalité des femmes en France (2D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">173,4 s</td><td class="n">0,29 s</td><td class="n">598 ×</td><td class="n">988 Mo</td><td class="n">20 Mo</td><td class="n">50 ×</td><td class="n">4,4e−13</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">13 min</td><td class="n">4,75 s</td><td class="n">164 ×</td><td class="n">2 749 Mo</td><td class="n">22 Mo</td><td class="n">124 ×</td><td class="n">5,5e−01</td><td class="n">1,5e−01</td></tr><tr><td>sélection de λ : grille BIC de 169 ajustements (estimation) contre REML</td><td class="n">8,1 h</td><td class="n">1,36 s</td><td class="n">21 466 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">Le témoin ne sélectionne pas λ. Un utilisateur qui le choisirait par BIC parcourrait une grille, de 10<sup>−4</sup> à 10<sup>8</sup> par facteur 10 : 13 valeurs en 1D, 13 × 13 = 169 couples en 2D. Le temps affiché est ce nombre d'ajustements multiplié par le temps mesuré d'un ajustement à λ fixé : la résolution dense coûte autant quel que soit λ, et la trace qu'exige le BIC se lit sur l'inverse que le témoin calcule déjà. C'est une estimation, sans essai. La 3.0.0 est mesurée en sélection REML en régression ; ses sélections AIC, BIC et GCV coûtent du même ordre (tableaux par exemple, en vraisemblance).</div></div><div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Extrapolation : deux définitions</div><div class="cb">Sans extrapolation, le témoin et la 3.0.0 rendent le même lissage, à l'arrondi près. En extrapolation 2D, ils ne résolvent plus le même problème : avec des poids nuls, le témoin réestime toute la grille étendue, et les différences qui relient les cellules observées aux cellules ajoutées déplacent aussi les valeurs observées (dernière colonne) ; <code>predict()</code> garde l'ajustement sur les cellules observées, et les trois versions de WH concordent entre elles. En 1D, les deux approches coïncident.</div></div><h2 id="news"><span class="num">9</span>La note de version</h2><p>La section « Computational changes » de <code>NEWS.md</code>, telle qu'elle sera soumise :</p><blockquote><code style="white-space:normal">The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables: on the Human Mortality Database table of French women, 100 ages x 40 years, a fit at fixed smoothing parameters is about 6 times faster than in 2.0.0, and an AIC, BIC or GCV selection 8 to 9 times faster.</code></blockquote><blockquote><code style="white-space:normal">The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on the Human Mortality Database table of French women, 100 ages x 40 years extended to 110 x 60, is about 2.7 times faster than in 2.0.0.</code></blockquote><p>Ce que mesure ce banc sur la mortalité des femmes en France, 2.0.0 contre 3.0.0, avec la BLAS de référence :</p><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">2.0.0 / 3.0.0</th><th class="n">portfolio_LTC : 2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>λ fixé (vraisemblance)</td><td class="n">3,27 s</td><td class="n">0,55 s</td><td class="n">5,9 ×</td><td class="n">1,3 ×</td></tr><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">6,54 s</td><td class="n">2,75 s</td><td class="n">2,4 ×</td><td class="n">0,78 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">64,1 s</td><td class="n">7,06 s</td><td class="n">9,1 ×</td><td class="n">2,0 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">43,9 s</td><td class="n">5,28 s</td><td class="n">8,3 ×</td><td class="n">2,6 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">63,5 s</td><td class="n">6,82 s</td><td class="n">9,3 ×</td><td class="n">2,7 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">19,6 s</td><td class="n">7,34 s</td><td class="n">2,7 ×</td><td class="n">2,9 ×</td></tr></tbody></table></div><p>Sur l'extrapolation, <code>predict()</code> prend 19,6 s en 2.0.0 et 7,34 s en 3.0.0, soit un rapport de 2,7 ×.</p><h2 id="openblas"><span class="num">10</span>Annexe : avec OpenBLAS (non publié)</h2><p>Le même banc, sous le R de la machine de développement, dont la BLAS est OpenBLAS limitée à un fil (R 4.6.2, BLAS de 51,1 Mo), trois tours, 2026-11-30. Ces chiffres ne servent pas à la communication : la plupart des utilisateurs calculent avec la BLAS de référence. Sur la mortalité des femmes en France, passer d'OpenBLAS à la BLAS de référence multiplie les temps de la 3.0.0 par 1,2 à 2,1, ceux de la 2.0.0 par 1,1 à 2,6, ceux du témoin par 18,1 à 18,8 et ceux de la 1.1.2 par 20,3 à 21,6.</p><div class="scroll"><table><thead><tr><th>exemple</th><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">témoin</th><th class="n">2.0.0 / 3.0.0</th><th class="n">témoin / 3.0.0</th></tr></thead><tbody><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">14 ms</td><td class="n">5,0 ms</td><td class="n">4,3 ms</td><td class="n">—</td><td class="n">1,2 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé (vraisemblance)</td><td class="n">1,3 ms</td><td class="n">1,1 ms</td><td class="n">1,1 ms</td><td class="n">—</td><td class="n">0,97 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">0,5 ms</td><td class="n">0,1 ms</td><td class="n">0,2 ms</td><td class="n">—</td><td class="n">0,31 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (régression)</td><td class="n">2,3 ms</td><td class="n">1,1 ms</td><td class="n">1,4 ms</td><td class="n">—</td><td class="n">0,77 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé (régression)</td><td class="n">0,8 ms</td><td class="n">0,5 ms</td><td class="n">0,5 ms</td><td class="n">0,2 ms</td><td class="n">1,0 ×</td><td class="n">0,36 ×</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">1,4 ms</td><td class="n">0,5 ms</td><td class="n">0,7 ms</td><td class="n">0,5 ms</td><td class="n">0,73 ×</td><td class="n">0,68 ×</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">0,43 s</td><td class="n">72 ms</td><td class="n">78 ms</td><td class="n">—</td><td class="n">0,93 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé (vraisemblance)</td><td class="n">75 ms</td><td class="n">8,8 ms</td><td class="n">8,1 ms</td><td class="n">—</td><td class="n">1,1 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">59 ms</td><td class="n">86 ms</td><td class="n">36 ms</td><td class="n">—</td><td class="n">2,4 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">95 ms</td><td class="n">29 ms</td><td class="n">26 ms</td><td class="n">—</td><td class="n">1,1 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé (régression)</td><td class="n">18 ms</td><td class="n">6,4 ms</td><td class="n">3,4 ms</td><td class="n">26 ms</td><td class="n">1,9 ×</td><td class="n">7,7 ×</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">77 ms</td><td class="n">90 ms</td><td class="n">39 ms</td><td class="n">0,20 s</td><td class="n">2,3 ×</td><td class="n">5,2 ×</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">14,1 s</td><td class="n">2,54 s</td><td class="n">1,28 s</td><td class="n">—</td><td class="n">2,0 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé (vraisemblance)</td><td class="n">14,0 s</td><td class="n">1,61 s</td><td class="n">0,27 s</td><td class="n">—</td><td class="n">6,0 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">9,62 s</td><td class="n">11,5 s</td><td class="n">4,29 s</td><td class="n">—</td><td class="n">2,7 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">5,46 s</td><td class="n">2,04 s</td><td class="n">0,65 s</td><td class="n">—</td><td class="n">3,2 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé (régression)</td><td class="n">5,30 s</td><td class="n">1,58 s</td><td class="n">0,23 s</td><td class="n">9,55 s</td><td class="n">6,9 ×</td><td class="n">42 ×</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">14,8 s</td><td class="n">14,0 s</td><td class="n">4,04 s</td><td class="n">41,4 s</td><td class="n">3,5 ×</td><td class="n">10 ×</td></tr></tbody></table></div></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
+</style></head><body><div class="wrap"><header class="cover"><div class="kicker">WH — note technique</div><div class="titre-ligne"><h1>WH 3.0.0&nbsp;— temps de calcul et mémoire face aux versions 1.1.2 et 2.0.0 et au code de ressources actuarielles</h1></div><p class="lede">Ce que coûte un lissage de Whittaker-Henderson avec chaque version publiée du paquet, et avec le code dense que diffuse ressources-actuarielles.net, sur des tables de mortalité et de dépendance réelles, avec la BLAS de référence d'un R installé depuis le CRAN.</p><div class="meta">Banc du 2026-11-30 et 2026-12-06 · jusqu'à 3 tours · BLAS de référence · temps mesurés sur machine réservée (au moins 12 551 Mo de mémoire libre)</div></header><nav class="toc"><div class="toc-titre">Sommaire</div><ol start="1"><li><a href="#question">La question</a></li><li><a href="#bref">En bref</a></li><li><a href="#compare">Ce qui est comparé</a></li><li><a href="#mesure">Comment on mesure</a></li><li><a href="#mort1d">portfolio_mort (1D)</a></li><li><a href="#ltc2d">portfolio_LTC (2D)</a></li><li><a href="#hmd2d">Mortalité des femmes en France (2D)</a></li><li><a href="#ra">Face au code de ressources actuarielles</a></li><li><a href="#ralentissements">Là où la 3.0.0 est plus lente</a></li><li><a href="#news">La note de version</a></li><li><a href="#openblas">Annexe : avec OpenBLAS (non publié)</a></li></ol></nav><h2 id="question"><span class="num">1</span>La question</h2><p>La version 3.0.0 de WH, prête à être soumise au CRAN, est-elle plus rapide et moins gourmande en mémoire que les versions publiées, la dernière 1.x (1.1.2, août 2024) et la 2.0.0 (juin 2025), et que le code R de lissage diffusé sur ressources-actuarielles.net, le seul que la communauté actuarielle française utilise couramment ? La note de version de la 3.0.0 affirme des gains de vitesse chiffrés, qu'il faut confirmer ou corriger avant la soumission. Tous les temps sont pris avec la BLAS de référence, celle d'un R installé depuis le CRAN, donc celle de la plupart des utilisateurs.</p><h2 id="bref"><span class="num">2</span>En bref</h2><p>Rapports de temps de calcul sur la mortalité des femmes en France (4&nbsp;000 cellules observées, 6&nbsp;600 avec l'extrapolation), BLAS de référence.</p><div class="compteurs"><div class="compteur accent"><b>2,4 ×</b><span>sélection de λ (REML) : 2.0.0 / 3.0.0</span></div><div class="compteur question"><b>8,3 ×</b><span>sélection de λ (BIC) : 2.0.0 / 3.0.0</span></div><div class="compteur principal"><b>8,0 ×</b><span>λ fixé : 2.0.0 / 3.0.0</span></div><div class="compteur second"><b>2,7 ×</b><span>extrapolation : 2.0.0 / 3.0.0</span></div><div class="compteur accent"><b>634 ×</b><span>λ fixé : témoin / 3.0.0</span></div><div class="compteur question"><b>164 ×</b><span>extrapolation : témoin / 3.0.0</span></div></div><h2 id="compare"><span class="num">3</span>Ce qui est comparé</h2><p><b>Les versions de WH.</b> 1.1.2 (archive du CRAN, R pur, algèbre dense ; en 2D, la sélection de λ réduit par défaut le problème à 200 paramètres par décomposition propre, ce qui en fait une approximation), 2.0.0 (CRAN, première version en stockage bande) et 3.0.0 (branche <code>dev</code>). Chacune est installée depuis son archive source dans sa propre bibliothèque, avec le même compilateur.</p><p><b>Le témoin.</b> Les fonctions <code>W_H</code> de <code>WH_1.r</code> et <code>WH_2.r</code> de la page « Ressources R pour les modèles de durée » de ressources-actuarielles.net, reprises à l'identique, à trois lignes de graphique près retirées de la version 1D. Elles résolvent la régression pondérée sur les taux bruts en matrices pleines : <code>M = W + h K'K</code>, puis <code>solve(M) %*% W %*% U</code>, soit l'inverse complète d'une matrice n × n, n étant le nombre de cellules. Elles n'ont ni vraisemblance de Poisson, ni sélection de λ, ni extrapolation : la comparaison se fait donc en régression, à λ fixé, l'extrapolation du témoin passe par des poids nuls sur les cellules à extrapoler, et sa sélection de λ est estimée (section consacrée au témoin).</p><div class="scroll"><table><thead><tr><th>exemple</th><th class="n">observé</th><th>extrapolé sur</th><th class="n">taille</th></tr></thead><tbody><tr><td>portfolio_mort, âges 50 à 94 ans</td><td class="n">45 âges</td><td>âges 20 à 109 ans</td><td class="n">90 positions</td></tr><tr><td>portfolio_LTC, âges 70 à 99 ans × durées 0 à 14 ans</td><td class="n">450 cellules</td><td>âges 60 à 109 ans × durées 0 à 19 ans</td><td class="n">1 000 cellules</td></tr><tr><td>HMD France, femmes, âges 0 à 99 ans × années 1985 à 2024</td><td class="n">4 000 cellules</td><td>âges 0 à 109 ans × années 1985 à 2044</td><td class="n">6 600 cellules</td></tr></tbody></table></div><p>Les données de mortalité sont celles de la Human Mortality Database pour la France, femmes ; portfolio_mort et portfolio_LTC sont les jeux livrés avec le paquet. En régression, y = log(d / ec) et les poids valent d, comme dans les exemples de la 1.1.2. Le λ fixé est celui que sélectionne la 3.0.0 sur chaque exemple, en vraisemblance ou en régression selon la tâche.</p><h2 id="mesure"><span class="num">4</span>Comment on mesure</h2><p>Chaque essai (une version, un exemple, une tâche) tourne dans un processus R neuf ; dans un tour, les versions d'une même tâche passent l'une après l'autre, dans un ordre qui tourne d'un tour à l'autre. Plus un calcul est court, plus son temps est sensible aux aléas de la machine (interruptions du système, ramasse-miettes de R, état des caches) : il est donc répété d'autant plus. Deux protocoles, selon la durée d'un appel.</p><div class="scroll"><table><thead><tr><th>durée d'un appel</th><th>outil</th><th>répétitions par tour</th><th>tours</th><th>temps publié</th></tr></thead><tbody><tr><td>moins de 1 ms</td><td><code>bench::mark</code></td><td>au moins 10 000, et au moins 1 s</td><td>3</td><td>médiane (quartiles des répétitions)</td></tr><tr><td>1 à 10 ms</td><td><code>bench::mark</code></td><td>au moins 1 000, et au moins 1 s</td><td>3</td><td>idem</td></tr><tr><td>10 à 100 ms</td><td><code>bench::mark</code></td><td>au moins 200, et au moins 1 s</td><td>3</td><td>idem</td></tr><tr><td>0,1 à 1 s</td><td><code>bench::mark</code></td><td>au moins 30</td><td>3</td><td>idem</td></tr><tr><td>plus de 1 s</td><td>horloge de R autour de chaque appel</td><td>3 à 7 sous 20 s, 2 sous 2 min, 1 au-delà</td><td>3 ; 1 pour la 1.1.2 et le témoin sur la mortalité des femmes en France</td><td>médiane des tours (plus court et plus long des tours)</td></tr></tbody></table></div><p><b>Sous la seconde</b>, un premier appel donne le résultat contrôlé, puis un échauffement d'au moins trois appels et 0,5 s, puis <code>bench::mark</code> (paquet bench 1.1.4), qui chronomètre chaque répétition avec l'horloge haute résolution du système. Toutes les répétitions sont gardées, y compris celles où le ramasse-miettes de R s'est déclenché (2 % des répétitions en moyenne) : il fait partie du coût que paie l'utilisateur. Le temps publié est la médiane, sur les trois tours, des médianes de chaque tour ; entre parenthèses, les quartiles des répétitions, qui disent la dispersion d'un appel à l'autre. L'écart entre tours (processus distincts) reste en général sous 5 %.</p><p><b>Calibration de l'instrument</b>, sur la machine réservée, juste avant les mesures : une attente active réglée sur une autre horloge (celle de <code>Sys.time()</code>) de 100 µs, 1,00 ms, 10,0 ms, 100 ms est retrouvée par <code>bench::mark</code> à 3,1 %, 0,52 %, 0,07 %, 0,01 % près, l'excédent étant le coût d'un tour de la boucle d'attente ; un appel vide coûte 0,1 µs. Un calcul fixe sans allocation de 152 µs, chronométré d'une part en moyenne par <code>bench::mark</code>, d'autre part par une boucle d'appels autour de l'horloge de R, donne un écart de −11 %, non expliqué ; il touche de la même façon toutes les versions, mesurées avec le même instrument.</p><p><b>Au-dessus de la seconde</b>, l'appel est chronométré par l'horloge de R, répété selon sa durée, et le temps publié est la médiane des tours. <b>Mémoire</b> : pic de la mémoire engagée par le processus R pendant la tâche, lu par Windows, moins la mémoire en usage juste avant ; il compte les allocations de R, du C++ et de la BLAS, ce que <code>gc()</code> ne voit pas. Calibration : une allocation connue de 1&nbsp;000&nbsp;Mo est lue 1 002 Mo.</p><p>R 4.6.2 avec la BLAS et la LAPACK de référence (BLAS de 0,2 Mo), celles d'un R installé depuis le CRAN sous Windows, sur machine réservée.</p><h2 id="mort1d"><span class="num">5</span>portfolio_mort (1D)</h2><p>portfolio_mort, âges 50 à 94 ans (45 âges), extrapolé sur âges 20 à 109 ans (90 positions). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">14,5 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(13,2–17,1)</span></td><td class="n">3,43 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,34–3,69)</span></td><td class="n">4,10 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(4,03–4,34)</span></td><td class="n">3,5 ×</td><td class="n">0,84 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">3,17 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,09–3,37)</span></td><td class="n">4,66 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(4,47–5,00)</span></td><td class="n">—</td><td class="n">0,68 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">3,06 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(2,93–3,27)</span></td><td class="n">3,42 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,31–3,71)</span></td><td class="n">—</td><td class="n">0,90 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">3,29 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,21–3,40)</span></td><td class="n">3,83 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,66–4,11)</span></td><td class="n">—</td><td class="n">0,86 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">1,30 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(1,25–1,39)</span></td><td class="n">674 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(656–713)</span></td><td class="n">720 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(696–775)</span></td><td class="n">1,8 ×</td><td class="n">0,94 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">636 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(560–696)</span></td><td class="n">53,9 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(52,8–56,8)</span></td><td class="n">212 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(206–222)</span></td><td class="n">3,0 ×</td><td class="n">0,25 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">2,48 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(2,43–2,66)</span></td><td class="n">956 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(933–996)</span></td><td class="n">1,24 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(1,20–1,31)</span></td><td class="n">2,0 ×</td><td class="n">0,77 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">15 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><h2 id="ltc2d"><span class="num">6</span>portfolio_LTC (2D)</h2><p>portfolio_LTC, âges 70 à 99 ans × durées 0 à 14 ans (450 cellules), extrapolé sur âges 60 à 109 ans × durées 0 à 19 ans (1 000 cellules). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">1,35 s</td><td class="n">66,0 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(61,1–86,0)</span></td><td class="n">68,7 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(64,1–89,7)</span></td><td class="n">20 ×</td><td class="n">0,96 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">287 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(273–311)</span></td><td class="n">114 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(105–130)</span></td><td class="n">—</td><td class="n">2,5 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">291 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(273–297)</span></td><td class="n">133 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(107–139)</span></td><td class="n">—</td><td class="n">2,2 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">281 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(268–296)</span></td><td class="n">110 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(108–129)</span></td><td class="n">—</td><td class="n">2,5 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">491 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(473–510)</span></td><td class="n">8,70 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(8,52–9,59)</span></td><td class="n">8,27 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(7,90–8,99)</span></td><td class="n">59 ×</td><td class="n">1,1 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">309 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(303–326)</span></td><td class="n">84,1 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(82,0–91,0)</span></td><td class="n">34,2 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(33,4–36,9)</span></td><td class="n">9,0 ×</td><td class="n">2,5 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">287 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(270–296)</span></td><td class="n">24,2 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(22,4–27,5)</span></td><td class="n">23,8 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(21,5–26,1)</span></td><td class="n">12 ×</td><td class="n">1,0 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">83 Mo</td><td class="n">58 Mo</td><td class="n">61 Mo</td><td class="n">1,4 ×</td><td class="n">0,94 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">53 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">0,86 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">62 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">1,0 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">52 Mo</td><td class="n">61 Mo</td><td class="n">—</td><td class="n">0,86 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">57 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">40 Mo</td><td class="n">25 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">—</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">59 Mo</td><td class="n">23 Mo</td><td class="n">26 Mo</td><td class="n">2,2 ×</td><td class="n">0,88 ×</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La sélection de λ de la 1.1.2 réduit le problème à 200 paramètres : elle ne rend pas le même lissage (écart maximal à la 3.0.0 : 4,8e−02 sur le logarithme des taux, λ retenus 1 229 / 0,8 contre 1 211 / 1,1).</div></div><h2 id="hmd2d"><span class="num">7</span>Mortalité des femmes en France (2D)</h2><p>HMD France, femmes, âges 0 à 99 ans × années 1985 à 2024 (4 000 cellules), extrapolé sur âges 0 à 109 ans × années 1985 à 2044 (6 600 cellules). Tâches en vraisemblance de Poisson puis en régression ; le rapport se lit « combien de fois plus que la 3.0.0 ». La 1.1.2 n'est pas mesurée en sélection par AIC, BIC ou GCV.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Temps de calcul</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">305,9 s</td><td class="n">6,54 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(5,35–9,71)</span></td><td class="n">2,75 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(2,75–7,50)</span></td><td class="n">111 ×</td><td class="n">2,4 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">64,1 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(60,5–148,4)</span></td><td class="n">7,06 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(5,51–37,64)</span></td><td class="n">—</td><td class="n">9,1 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">43,9 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(40,7–44,9)</span></td><td class="n">5,28 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(3,89–5,96)</span></td><td class="n">—</td><td class="n">8,3 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">63,5 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(62,5–68,9)</span></td><td class="n">6,82 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(5,88–7,43)</span></td><td class="n">—</td><td class="n">9,3 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">262,1 s</td><td class="n">3,27 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(3,12–3,36)</span></td><td class="n">411 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(395–435)</span></td><td class="n">638 ×</td><td class="n">8,0 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">—</td><td class="n">19,6 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(15,3–42,1)</span></td><td class="n">7,34 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(5,28–10,66)</span></td><td class="n">—</td><td class="n">2,7 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">111,1 s</td><td class="n">3,19 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(2,50–6,30)</span></td><td class="n">1,36 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(1,33–2,96)</span></td><td class="n">81 ×</td><td class="n">2,3 ×</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mémoire (pic pendant la tâche, en plus de la session)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">1.1.2 / 3.0.0</th><th class="n">2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">1 271 Mo</td><td class="n">52 Mo</td><td class="n">58 Mo</td><td class="n">22 ×</td><td class="n">0,90 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">—</td><td class="n">46 Mo</td><td class="n">54 Mo</td><td class="n">—</td><td class="n">0,85 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">—</td><td class="n">43 Mo</td><td class="n">55 Mo</td><td class="n">—</td><td class="n">0,77 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">—</td><td class="n">42 Mo</td><td class="n">53 Mo</td><td class="n">—</td><td class="n">0,79 ×</td></tr><tr><td>λ fixé (vraisemblance)</td><td class="n">1 257 Mo</td><td class="n">33 Mo</td><td class="n">40 Mo</td><td class="n">32 ×</td><td class="n">0,82 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">—</td><td class="n">40 Mo</td><td class="n">13 Mo</td><td class="n">—</td><td class="n">3,1 ×</td></tr><tr><td>sélection de λ, REML (régression)</td><td class="n">885 Mo</td><td class="n">49 Mo</td><td class="n">52 Mo</td><td class="n">17 ×</td><td class="n">0,93 ×</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La sélection de λ de la 1.1.2 réduit le problème à 200 paramètres : elle ne rend pas le même lissage (écart maximal à la 3.0.0 : 8,6e−02 sur le logarithme des taux, λ retenus 2,3 / 3 632 contre 3,7 / 618).</div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">La 1.1.2 n'est pas mesurée ici en extrapolation : en plein rang, ce sont des calculs denses de 1 à 2 Go et de plusieurs minutes, laissés de côté pour borner le temps machine du banc. Avec la BLAS de référence, sa sélection de λ sur cette table prend 305,9 s, contre 14,1 s avec OpenBLAS (22 ×). Leurs temps avec OpenBLAS figurent en annexe.</div></div><h2 id="ra"><span class="num">8</span>Face au code de ressources actuarielles</h2><p>Même problème des deux côtés : régression pondérée, même λ, différences d'ordre 2. Avant tout chronométrage, les valeurs lissées du témoin et de la 3.0.0 se comparent, sur l'échelle du logarithme des taux.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">portfolio_mort (1D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">245 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(228–265)</span></td><td class="n">434 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(413–460)</span></td><td class="n">0,57 ×</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">4,3e−13</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">1,27 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(1,17–1,33)</span></td><td class="n">696 µs <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(675–732)</span></td><td class="n">1,8 ×</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">5,2e−10</td><td class="n">2,4e−11</td></tr><tr><td>sélection de λ : grille BIC de 13 ajustements (estimation) contre REML</td><td class="n">3,19 ms</td><td class="n">1,24 ms</td><td class="n">2,6 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">portfolio_LTC (2D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">151 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(148–156)</span></td><td class="n">3,31 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(3,20–3,59)</span></td><td class="n">45 ×</td><td class="n">15 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">2,8e−12</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">3,79 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(2,40–11,61)</span></td><td class="n">37,5 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(37,1–40,5)</span></td><td class="n">101 ×</td><td class="n">55 Mo</td><td class="n">&lt;&nbsp;5&nbsp;Mo</td><td class="n">—</td><td class="n">1,7e+00</td><td class="n">3,5e−01</td></tr><tr><td>sélection de λ : grille BIC de 169 ajustements (estimation) contre REML</td><td class="n">25,5 s</td><td class="n">23,8 ms</td><td class="n">1 068 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Mortalité des femmes en France (2D)</div><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">témoin, temps</th><th class="n">3.0.0, temps</th><th class="n">rapport</th><th class="n">témoin, mémoire</th><th class="n">3.0.0, mémoire</th><th class="n">rapport</th><th class="n">écart max</th><th class="n">écart, cellules observées</th></tr></thead><tbody><tr><td>λ fixé (régression)</td><td class="n">173,4 s</td><td class="n">274 ms <span style="color:#6b7280;font-size:0.85em" title="quartiles des répétitions">(253–286)</span></td><td class="n">634 ×</td><td class="n">988 Mo</td><td class="n">20 Mo</td><td class="n">50 ×</td><td class="n">4,4e−13</td><td class="n">—</td></tr><tr><td>λ fixé et extrapolation (régression)</td><td class="n">13 min</td><td class="n">4,75 s <span style="color:#6b7280;font-size:0.85em" title="plus court et plus long des tours">(4,44–20,00)</span></td><td class="n">164 ×</td><td class="n">2 749 Mo</td><td class="n">22 Mo</td><td class="n">124 ×</td><td class="n">5,5e−01</td><td class="n">1,5e−01</td></tr><tr><td>sélection de λ : grille BIC de 169 ajustements (estimation) contre REML</td><td class="n">8,1 h</td><td class="n">1,36 s</td><td class="n">21 466 ×</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div></div><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">Le témoin ne sélectionne pas λ. Un utilisateur qui le choisirait par BIC parcourrait une grille, de 10<sup>−4</sup> à 10<sup>8</sup> par facteur 10 : 13 valeurs en 1D, 13 × 13 = 169 couples en 2D. Le temps affiché est ce nombre d'ajustements multiplié par le temps mesuré d'un ajustement à λ fixé : la résolution dense coûte autant quel que soit λ, et la trace qu'exige le BIC se lit sur l'inverse que le témoin calcule déjà. C'est une estimation, sans essai. La 3.0.0 est mesurée en sélection REML en régression ; ses sélections AIC, BIC et GCV coûtent du même ordre (tableaux par exemple, en vraisemblance).</div></div><div class="callout ecart"><div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg>Extrapolation : deux définitions</div><div class="cb">Sans extrapolation, le témoin et la 3.0.0 rendent le même lissage, à l'arrondi près. En extrapolation 2D, ils ne résolvent plus le même problème : avec des poids nuls, le témoin réestime toute la grille étendue, et les différences qui relient les cellules observées aux cellules ajoutées déplacent aussi les valeurs observées (dernière colonne) ; <code>predict()</code> garde l'ajustement sur les cellules observées, et les trois versions de WH concordent entre elles. En 1D, les deux approches coïncident.</div></div><h2 id="ralentissements"><span class="num">9</span>Là où la 3.0.0 est plus lente</h2><p>Sur la mortalité des femmes en France et sur portfolio_LTC, la 3.0.0 est plus rapide que la 2.0.0 sur toutes les tâches, sauf la sélection REML en vraisemblance de portfolio_LTC (68,7 ms contre 66,0 ms). Sur portfolio_mort (45 âges), elle est plus lente sur presque toutes les tâches, de quelques dizaines de microsecondes à 1,5 ms : des écarts invisibles à l'usage, mais qu'il fallait comprendre.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Les écarts relevés le 30 novembre, revus par la mesure précise (2.0.0 → 3.0.0)</div><div class="scroll"><table><thead><tr><th>exemple</th><th>tâche</th><th class="n">30 novembre, 3 tours, chronométrage en boucle</th><th class="n">mesure précise</th><th>écart</th></tr></thead><tbody><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">4,60 ms → 9,33 ms (2,0 ×)</td><td class="n">3,43 ms → 4,10 ms (1,2 ×)</td><td>confirmé, moindre</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">93,8 ms → 120 ms (1,3 ×)</td><td class="n">66,0 ms → 68,7 ms (1,0 ×)</td><td>dans la dispersion</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">34,5 ms → 59,1 ms (1,7 ×)</td><td class="n">24,2 ms → 23,8 ms (0,99 ×)</td><td>dans la dispersion</td></tr><tr><td>portfolio_mort (1D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">66,7 µs → 383 µs (5,7 ×)</td><td class="n">53,9 µs → 212 µs (3,9 ×)</td><td>confirmé, moindre</td></tr></tbody></table></div></div><p>Le 30 novembre, chacun de ces temps était la médiane de 7 mesures par tour, chacune une boucle d'appels d'environ 0,3 s chronométrée par l'horloge de R, après un seul appel préalable. Ces temps sont presque tous plus élevés que les temps précis, jusqu'à deux fois, et plus pour la 3.0.0 que pour la 2.0.0. La cause de cet excès n'est pas établie (hypothèse : un échauffement trop court).</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Même chemin dans les deux versions : évaluations du critère et résolutions du système, 2.0.0 / 3.0.0</div><div class="scroll"><table><thead><tr><th>exemple</th><th>tâche</th><th class="n">évaluations du critère</th><th class="n">résolutions du système pénalisé</th></tr></thead><tbody><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">15 / 15</td><td class="n">37 / 37</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (régression)</td><td class="n">14 / 14</td><td class="n">14 / 14</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, AIC (vraisemblance)</td><td class="n">17 / 17</td><td class="n">42 / 42</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, BIC (vraisemblance)</td><td class="n">13 / 13</td><td class="n">31 / 31</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, GCV (vraisemblance)</td><td class="n">15 / 15</td><td class="n">36 / 36</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">64 / 64</td><td class="n">164 / 164</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">62 / 62</td><td class="n">62 / 62</td></tr></tbody></table></div></div><p>Comptés sur un appel de chaque tâche : les deux versions essaient les mêmes λ, dans le même ordre, et l'algorithme itératif (PIRLS) fait le même nombre de pas à chaque évaluation. Les nombres de « evaluations » que rapporte la composante <code>convergence</code> de la 3.0.0 comptent une évaluation de moins : l'ajustement final, au λ retenu, n'y entre pas. L'écart de temps vient donc entièrement du coût de chaque résolution.</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Coût d'une résolution au λ retenu, médiane bench::mark</div><div class="scroll"><table><thead><tr><th>système</th><th>étape</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">écart</th></tr></thead><tbody><tr><td>portfolio_mort, vraisemblance</td><td>résolution complète</td><td class="n">8,9 µs</td><td class="n">21,9 µs</td><td class="n">+13,0 µs</td></tr><tr><td>portfolio_mort, vraisemblance</td><td>dont factorisation de Cholesky (LAPACK)</td><td class="n">2,5 µs</td><td class="n">2,2 µs</td><td class="n">−0,3 µs</td></tr><tr><td>portfolio_mort, vraisemblance</td><td>dont test de pivot (3.0.0)</td><td class="n">—</td><td class="n">4,3 µs</td><td class="n">—</td></tr><tr><td>portfolio_mort, vraisemblance</td><td>inverse sélective (une fois par ajustement final)</td><td class="n">5,7 µs</td><td class="n">2,3 µs</td><td class="n">−3,4 µs</td></tr><tr><td>portfolio_LTC, vraisemblance</td><td>résolution complète</td><td class="n">152 µs</td><td class="n">174 µs</td><td class="n">+22,7 µs</td></tr><tr><td>portfolio_LTC, vraisemblance</td><td>dont factorisation de Cholesky (LAPACK)</td><td class="n">106 µs</td><td class="n">96,7 µs</td><td class="n">−9,7 µs</td></tr><tr><td>portfolio_LTC, vraisemblance</td><td>dont test de pivot (3.0.0)</td><td class="n">—</td><td class="n">6,5 µs</td><td class="n">—</td></tr><tr><td>portfolio_LTC, vraisemblance</td><td>inverse sélective (une fois par ajustement final)</td><td class="n">2,89 ms</td><td class="n">522 µs</td><td class="n">−2,37 ms</td></tr></tbody></table></div></div><p>Une résolution de la 3.0.0 enchaîne trois contrôles ajoutés en 3.0.0 pour refuser un système numériquement singulier au lieu de rendre en silence un résultat faux : la finitude du système et de son facteur de Cholesky, l'interception d'un échec de LAPACK (<code>tryCatch</code>), et le test de pivot. Ce dernier commence par une borne gratuite (poids sur diagonale) et ne calcule l'inverse sélective que si elle passe sous le seuil, ce qui n'arrive sur aucun de ces exemples (borne de 7,5e−4 sur portfolio_mort et 2,8e−5 sur portfolio_LTC, pour un seuil de 1e−11 et 1e−10). Le test de pivot coûte 4,3 µs ; le reste de l'écart, environ 8,7 µs, est par différence l'enrobage de la factorisation. Ces contrôles coûtent le même ordre de temps quelle que soit la taille du système : ils doublent presque une résolution de 45 âges (21,9 µs contre 8,9 µs), et se perdent dans la dispersion d'une résolution de 450 cellules (152 µs).</p><div class="bandeau-tableau question"><div class="bandeau-tableau-titre">Tâches où la 3.0.0 est plus lente : part de l'écart qu'expliquent les contrôles</div><div class="scroll"><table><thead><tr><th>exemple</th><th>tâche</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">écart</th><th class="n">résolutions</th><th class="n">résolutions × surcoût d'une résolution</th><th class="n">part expliquée</th></tr></thead><tbody><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">3,43 ms</td><td class="n">4,10 ms</td><td class="n">670 µs</td><td class="n">37</td><td class="n">481 µs</td><td class="n">72 %</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, AIC (vraisemblance)</td><td class="n">3,17 ms</td><td class="n">4,66 ms</td><td class="n">1,49 ms</td><td class="n">42</td><td class="n">546 µs</td><td class="n">37 %</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, BIC (vraisemblance)</td><td class="n">3,06 ms</td><td class="n">3,42 ms</td><td class="n">355 µs</td><td class="n">31</td><td class="n">403 µs</td><td class="n">114 %</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, GCV (vraisemblance)</td><td class="n">3,29 ms</td><td class="n">3,83 ms</td><td class="n">546 µs</td><td class="n">36</td><td class="n">468 µs</td><td class="n">86 %</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé (vraisemblance)</td><td class="n">674 µs</td><td class="n">720 µs</td><td class="n">45,5 µs</td><td class="n">4</td><td class="n">52,0 µs</td><td class="n">114 %</td></tr><tr><td>portfolio_mort (1D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">53,9 µs</td><td class="n">212 µs</td><td class="n">158 µs</td><td class="n">0</td><td class="n">—</td><td class="n">autre algorithme</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (régression)</td><td class="n">956 µs</td><td class="n">1,24 ms</td><td class="n">280 µs</td><td class="n">14</td><td class="n">183 µs</td><td class="n">65 %</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">495 µs</td><td class="n">696 µs</td><td class="n">201 µs</td><td class="n">1</td><td class="n">—</td><td class="n">autre algorithme</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">66,0 ms</td><td class="n">68,7 ms</td><td class="n">2,67 ms</td><td class="n">164</td><td class="n">3,72 ms</td><td class="n">139 %</td></tr></tbody></table></div></div><p>Sur portfolio_mort, le surcoût par résolution multiplié par le nombre de résolutions explique l'essentiel de l'écart des sélections REML, BIC et GCV et de l'ajustement à λ fixé ; une part au-delà de 100 % reste dans l'incertitude du surcoût mesuré. Le reste, de 7 à 13 µs par évaluation du critère, tient aux ajouts de la 3.0.0 autour de chaque évaluation (interception des systèmes refusés, suivi de la convergence) ; il n'est pas chronométré séparément. La sélection par AIC fait exception : les contrôles n'expliquent qu'un gros tiers de son écart ; son profil place le reste dans les résolutions elles-mêmes, sans le localiser plus finement (non vérifié). Sur portfolio_LTC, la sélection REML en vraisemblance paie environ 22,7 µs par résolution, mais l'inverse sélective qui donne les erreurs types finales est 5,5 × plus rapide (522 µs contre 2,89 ms par appel) : le solde reste un écart de quelques pour cent. En régression, le gain l'emporte.</p><p><b>Extrapolation 1D.</b> <code>predict()</code> sur portfolio_mort passe de 53,9 µs à 212 µs. La 3.0.0 ne résout plus le système étendu : elle prolonge l'ajustement depuis chaque bord par la marche aléatoire d'ordre q, valeurs et variances, ce qui corrige les extrapolations longues de la 2.0.0, fausses de 98 % sur les valeurs à 1&nbsp;000 positions avec q = 3. Le profil répartit le temps entre la marche (52 %), l'état au bord, qui refactorise le système retourné pour le bord gauche (35 %), et la construction de la grille de prédiction (31 %, dont le tri des positions) : du code R à petits pas, sans calcul lourd. L'extrapolation en régression (696 µs contre 495 µs) cumule ce changement et le surcoût d'une résolution. En 2D, <code>predict()</code> de la 3.0.0 reste 2,5 × plus rapide sur portfolio_LTC.</p><div class="callout court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="plein" cx="12" cy="12" r="10"/><path class="signe" d="M12 16v-4"/><path class="signe" d="M12 8h.01"/></svg><div class="cb">Faire ces contrôles dans le C++ de la factorisation (un code retour au lieu d'une erreur R interceptée, la borne gratuite calculée dans la même boucle) supprimerait l'essentiel du surcoût d'une résolution : de l'ordre de −0,5 ms (environ −12 %) sur une sélection REML de portfolio_mort, rien de visible en 2D. C'est une estimation, sans essai. Elle toucherait le code soumis au CRAN (R/ et src/) pour un gain de quelques dixièmes de milliseconde : elle n'est pas faite.</div></div><h2 id="news"><span class="num">10</span>La note de version</h2><p>La section « Computational changes » de <code>NEWS.md</code>, telle qu'elle sera soumise :</p><blockquote><code style="white-space:normal">The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables: on the Human Mortality Database table of French women, 100 ages x 40 years, a fit at fixed smoothing parameters is about 6 times faster than in 2.0.0, and an AIC, BIC or GCV selection 8 to 9 times faster.</code></blockquote><blockquote><code style="white-space:normal">The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on the Human Mortality Database table of French women, 100 ages x 40 years extended to 110 x 60, is about 2.7 times faster than in 2.0.0.</code></blockquote><p>Ce que mesure ce banc sur la mortalité des femmes en France, 2.0.0 contre 3.0.0, avec la BLAS de référence :</p><div class="scroll"><table><thead><tr><th>tâche</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">2.0.0 / 3.0.0</th><th class="n">portfolio_LTC : 2.0.0 / 3.0.0</th></tr></thead><tbody><tr><td>λ fixé (vraisemblance)</td><td class="n">3,27 s</td><td class="n">411 ms</td><td class="n">8,0 ×</td><td class="n">1,1 ×</td></tr><tr><td>sélection de λ, REML (vraisemblance)</td><td class="n">6,54 s</td><td class="n">2,75 s</td><td class="n">2,4 ×</td><td class="n">0,96 ×</td></tr><tr><td>sélection de λ, AIC (vraisemblance)</td><td class="n">64,1 s</td><td class="n">7,06 s</td><td class="n">9,1 ×</td><td class="n">2,5 ×</td></tr><tr><td>sélection de λ, BIC (vraisemblance)</td><td class="n">43,9 s</td><td class="n">5,28 s</td><td class="n">8,3 ×</td><td class="n">2,2 ×</td></tr><tr><td>sélection de λ, GCV (vraisemblance)</td><td class="n">63,5 s</td><td class="n">6,82 s</td><td class="n">9,3 ×</td><td class="n">2,5 ×</td></tr><tr><td>extrapolation, <code>predict()</code> seul</td><td class="n">19,6 s</td><td class="n">7,34 s</td><td class="n">2,7 ×</td><td class="n">2,5 ×</td></tr></tbody></table></div><div class="callout ecart court"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="plein" d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/><path class="signe" d="M12 8v4"/><path class="signe" d="M12 16h.01"/></svg><div class="cb">La phrase « a fit at fixed smoothing parameters is about 6 times faster » ne correspond plus à la mesure : l'ajustement à λ fixé de la 3.0.0, désormais mesuré précisément, prend 411 ms, soit un rapport de 8,0 × à la 2.0.0. La phrase est à revoir avant la soumission.</div></div><p>Sur l'extrapolation, <code>predict()</code> prend 19,6 s en 2.0.0 et 7,34 s en 3.0.0, soit un rapport de 2,7 ×.</p><h2 id="openblas"><span class="num">11</span>Annexe : avec OpenBLAS (non publié)</h2><p>Le même banc, sous le R de la machine de développement, dont la BLAS est OpenBLAS limitée à un fil (R 4.6.2, BLAS de 51,1 Mo), trois tours, 2026-11-30. Ces chiffres ne servent pas à la communication : la plupart des utilisateurs calculent avec la BLAS de référence. Sur la mortalité des femmes en France, passer d'OpenBLAS à la BLAS de référence multiplie les temps de la 3.0.0 par 1,2 à 2,1, ceux de la 2.0.0 par 1,1 à 2,6, ceux du témoin par 18,1 à 18,8 et ceux de la 1.1.2 par 18,7 à 21,6.</p><div class="scroll"><table><thead><tr><th>exemple</th><th>tâche</th><th class="n">1.1.2</th><th class="n">2.0.0</th><th class="n">3.0.0</th><th class="n">témoin</th><th class="n">2.0.0 / 3.0.0</th><th class="n">témoin / 3.0.0</th></tr></thead><tbody><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">14,1 ms</td><td class="n">5,00 ms</td><td class="n">4,33 ms</td><td class="n">—</td><td class="n">1,2 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé (vraisemblance)</td><td class="n">1,30 ms</td><td class="n">1,05 ms</td><td class="n">1,08 ms</td><td class="n">—</td><td class="n">0,97 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">467 µs</td><td class="n">66,7 µs</td><td class="n">217 µs</td><td class="n">—</td><td class="n">0,31 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>sélection de λ, REML (régression)</td><td class="n">2,32 ms</td><td class="n">1,10 ms</td><td class="n">1,43 ms</td><td class="n">—</td><td class="n">0,77 ×</td><td class="n">—</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé (régression)</td><td class="n">850 µs</td><td class="n">467 µs</td><td class="n">467 µs</td><td class="n">167 µs</td><td class="n">1,0 ×</td><td class="n">0,36 ×</td></tr><tr><td>portfolio_mort (1D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">1,35 ms</td><td class="n">533 µs</td><td class="n">733 µs</td><td class="n">500 µs</td><td class="n">0,73 ×</td><td class="n">0,68 ×</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">430 ms</td><td class="n">72,5 ms</td><td class="n">78,0 ms</td><td class="n">—</td><td class="n">0,93 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé (vraisemblance)</td><td class="n">75,0 ms</td><td class="n">8,83 ms</td><td class="n">8,13 ms</td><td class="n">—</td><td class="n">1,1 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">58,7 ms</td><td class="n">86,2 ms</td><td class="n">36,5 ms</td><td class="n">—</td><td class="n">2,4 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">95,0 ms</td><td class="n">29,0 ms</td><td class="n">26,0 ms</td><td class="n">—</td><td class="n">1,1 ×</td><td class="n">—</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé (régression)</td><td class="n">17,5 ms</td><td class="n">6,38 ms</td><td class="n">3,43 ms</td><td class="n">26,4 ms</td><td class="n">1,9 ×</td><td class="n">7,7 ×</td></tr><tr><td>portfolio_LTC (2D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">77,0 ms</td><td class="n">90,0 ms</td><td class="n">39,1 ms</td><td class="n">205 ms</td><td class="n">2,3 ×</td><td class="n">5,2 ×</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>sélection de λ, REML (vraisemblance)</td><td class="n">14,1 s</td><td class="n">2,54 s</td><td class="n">1,28 s</td><td class="n">—</td><td class="n">2,0 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé (vraisemblance)</td><td class="n">14,0 s</td><td class="n">1,61 s</td><td class="n">270 ms</td><td class="n">—</td><td class="n">6,0 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>extrapolation, <code>predict()</code> seul</td><td class="n">9,62 s</td><td class="n">11,5 s</td><td class="n">4,29 s</td><td class="n">—</td><td class="n">2,7 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>sélection de λ, REML (régression)</td><td class="n">5,46 s</td><td class="n">2,04 s</td><td class="n">645 ms</td><td class="n">—</td><td class="n">3,2 ×</td><td class="n">—</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé (régression)</td><td class="n">5,30 s</td><td class="n">1,58 s</td><td class="n">230 ms</td><td class="n">9,55 s</td><td class="n">6,9 ×</td><td class="n">42 ×</td></tr><tr><td>Mortalité des femmes en France (2D)</td><td>λ fixé et extrapolation (régression)</td><td class="n">14,8 s</td><td class="n">14,0 s</td><td class="n">4,04 s</td><td class="n">41,4 s</td><td class="n">3,5 ×</td><td class="n">10 ×</td></tr></tbody></table></div></div><script>/* Coupure équilibrée des titres et des en-têtes de colonne (livrable-html).
 
    Décision de l'utilisateur du 2026-11-07 (livrable-html/JOURNAL.md) : le titre de page,
    les titres de section (h1, h2, h3) et les en-têtes de colonne (th) suivent la règle
@@ -224,7 +225,10 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
      livrable_html.script_coupure() depuis le module Python : seul l'algorithme est
      recopié. La copie se tient égale à l'original par
      _preuves/equilibrage_parite_html_2026-11-07.py (Node, corpus commun) : tout
-     changement de la règle se reporte ici et se rejoue par cette preuve ;
+     changement de la règle se reporte ici et se rejoue par cette preuve. Le cœur porte aussi la
+     recherche des largeurs de colonnes (rechercheLargeurs, critereF, hauteurTableau), tenue égale
+     à repartir de equilibrer-texte-court/scripts/largeurs.py par
+     _preuves/largeurs_parite_html_2026-12-01.py ;
    - la pose dans la page : pour chaque élément que le navigateur passe à la ligne, le
      nombre de lignes est celui du navigateur (jamais une ligne de plus, verdict du
      2026-11-07), ou le plus petit qui tienne dans une colonne qu'un mot soudé élargit
@@ -232,7 +236,9 @@ textarea.retour:focus{outline:2px solid var(--c-question);outline-offset:-1px}
      règle à ce nombre de lignes est posée par <br>, l'élément en white-space:nowrap. Sans
      coupe qui tienne, l'élément reste tel que le navigateur le rend. Les chaînes d'étapes (.chaine) suivent
      la même règle, étape par étape (verdict du 2026-11-07, voir « Chaînes d'étapes » plus
-     bas). Recalculée quand la fenêtre change. */
+     bas). Recalculée quand la fenêtre change.
+   Avant les titres, les largeurs des colonnes de chaque tableau (« Largeurs des colonnes des
+   tableaux », plus bas) : les en-têtes se coupent ensuite dans leur colonne posée. */
 (function (racine) {
 'use strict';
 var FERMANTS = new Set(["!", "%", ")", ",", ".", ":", ";", "?", "]", "}", "»", "”", "…", "‰"]), FIN_DE_LIGNE = new Set(["+", "-", "/", "<", "=", ">", "±", "·", "×", "–", "—", "←", "→", "↔", "⇒", "−", "≈", "≠", "≤", "≥"]), OUVRANTS = new Set(["(", "[", "{", "«", "“"]);
@@ -240,9 +246,10 @@ var FERMANTS_ET_FIN = new Set([...FERMANTS, ...FIN_DE_LIGNE]);
 var UNITES = new Set(["$", "Go", "Ko", "K€", "L", "M$", "Md€", "Mo", "M€", "an", "ans", "bp", "cm", "g", "h", "ha", "k$", "kg", "km", "k€", "m", "min", "mm", "ms", "pb", "pp", "pt", "px", "s", "t", "£", "°", "°C", "‰", "€"]), MOTS_OUTILS = new Set(["a", "an", "and", "at", "au", "aux", "avec", "by", "ce", "ces", "cet", "cette", "chez", "dans", "de", "des", "du", "en", "entre", "et", "for", "from", "in", "la", "le", "les", "leur", "leurs", "ne", "ni", "of", "on", "or", "ou", "par", "pour", "que", "qui", "sa", "sans", "ses", "son", "sous", "sur", "the", "to", "un", "une", "vers", "with", "à"]);
 var GROUPES = ["()", "[]", "{}", "«»", "“”"], INSECABLES = "\u00a0\u202f\u2007";
 var BANDE = 1.05, PARENTHESE = 1.2, EPS = 1e-06;
-var TRAIT_AVANT = 2, TRAIT_APRES = 3;
+var TRAIT_AVANT = 2, TRAIT_APRES = 3, COURTE = 2;
 var NOMBRE = new RegExp("^(?:\\(?[0-9]{1,3})$"), GROUPE = new RegExp("^(?:[0-9]{3}(?:[.,;:)]|$))");
 var CHIFFRE_FINAL = new RegExp("[0-9\u00b2\u00b3\u00b9\u2070\u2074-\u2079]$"), NUMERO = new RegExp("^(?:(?:[0-9]+(?:\\.[0-9]+)*\\.?|[A-Z][0-9]{0,2}\\.?|R[0-9]+))$");
+var DEPUIS = new Set(["depuis", "since"]), ANNEE = new RegExp("^(?:[0-9]{4})$");
 
 function enMinuscule(s) { return s.toLowerCase(); }
 
@@ -269,6 +276,7 @@ function soude(brut, i) {
       || (dernier !== undefined && OUVRANTS.has(dernier))) return true;
   if (NOMBRE.test(avant) && GROUPE.test(apres)) return true;
   if (CHIFFRE_FINAL.test(a.join('')) && UNITES.has(sansFermantsFinaux(b))) return true;
+  if (DEPUIS.has(enMinuscule(a.join(''))) && brut.length > 2 && ANNEE.test(sansFermantsFinaux(b))) return true;
   var tete = NUMERO.test(nu(brut[0]));
   if (i === 1 && (tete || faitDe(avant, FERMANTS_ET_FIN))) return true;
   return i === 2 && tete && faitDe(avant, FIN_DE_LIGNE);
@@ -344,9 +352,15 @@ function morceauxMots(mm) {
 }
 
 // Largeur de la ligne faite des morceaux i..j-1, mesurée une fois. mesure(texte, i, j).
+// Caractères qu'une ligne montre : tous sauf l'espace et les insécables (visibles d'equilibrage.py).
+function visibles(x) {
+  return [...x].filter(function (ch) { return ch !== ' ' && INSECABLES.indexOf(ch) < 0; }).length;
+}
 function Table(mm, mesure, lim, colles) {
   this.mots = mm; this.mesure = mesure; this.lim = lim; this.interdits = new Set(); this._w = new Map();
   this.colles = colles;
+  this.cv = [0];   // cv[k] : caractères visibles des morceaux 0..k-1
+  for (var k = 0; k < mm.length; k++) this.cv.push(this.cv[k] + visibles(mm[k]));
 }
 Table.prototype.texte = function (i, j) {
   var s = '';
@@ -360,6 +374,8 @@ Table.prototype.w = function (i, j) {
 };
 Table.prototype.tient = function (i, j) {
   if (this.interdits.has(j) && j < this.mots.length) return false;
+  // jamais de ligne de COURTE caractères visibles ou moins dans un texte coupé (2026-12-01)
+  if ((i > 0 || j < this.mots.length) && this.cv[j] - this.cv[i] <= COURTE) return false;
   return this.lim == null || this.w(i, j) <= this.lim + EPS;
 };
 Table.prototype.coupe = function (b) {
@@ -421,14 +437,35 @@ function nLignes(t, m, n) {
   for (r = 1; r <= n; r++) for (i = m - 1; i >= 0; i--) {
     for (j = i + 1; j <= m; j++) if (S[r - 1][j] && dansBande(i, j)) { S[r][i] = true; break; }
   }
-  var bornes = [0];
-  i = 0;
-  for (r = n; r > 1; r--) {
-    for (j = i + 1; j < m; j++) if (S[r - 1][j] && dansBande(i, j)) break;
-    bornes.push(j); i = j;
+  // Parmi les coupes de la bande : le plus petit écart quadratique à la moyenne des lignes,
+  // puis la coupe la plus tard (equilibrage._n_lignes, étape 4 : pour chaque fin de préfixe
+  // et chaque total des largeurs, le meilleur préfixe).
+  var mieux = function (q1, b1, q2, b2) {
+    if (q1 < q2 - EPS || q1 > q2 + EPS) return q1 < q2;
+    for (var x = 0; x < b1.length; x++) if (b1[x] !== b2[x]) return b1[x] > b2[x];
+    return false;
+  };
+  var P = [];
+  for (r = 0; r <= n; r++) { P.push([]); for (j = 0; j <= m; j++) P[r].push(new Map()); }
+  P[0][0].set('0', [0, 0, [0]]);
+  for (r = 1; r <= n; r++) for (j = r; j <= m; j++) {
+    if (!S[n - r][j]) continue;
+    for (i = r - 1; i < j; i++) {
+      if (!P[r - 1][i].size || !dansBande(i, j)) continue;
+      var w = t.w(i, j);
+      P[r - 1][i].forEach(function (e) {
+        var s = e[0] + w, k = (Math.round(s * 1e6) / 1e6).toString(), q = e[1] + w * w, b = e[2].concat([j]);
+        var old = P[r][j].get(k);
+        if (!old || mieux(q, b, old[1], old[2])) P[r][j].set(k, [s, q, b]);
+      });
+    }
   }
-  bornes.push(m);
-  return t.coupe(bornes);
+  var fin = null, cf = null;
+  P[n][m].forEach(function (e) {
+    var c = Math.round((e[1] - e[0] * e[0] / n) * 1e6) / 1e6;
+    if (fin === null || c < cf || (c === cf && mieux(0, e[2], 0, fin[2]))) { fin = e; cf = c; }
+  });
+  return t.coupe(fin[2]);
 }
 
 // Les mots (de mots()) sur n lignes par la règle ; null si aucune coupe ne tient. Un mot
@@ -462,8 +499,80 @@ function coupeEquilibree(mm, n, mesure, opts) {
   return c;
 }
 
+/* ---- Recherche exacte des largeurs des colonnes (cœur : appelée par la page, et par Node dans
+   _preuves/largeurs_parite_html_2026-12-01.py, contre repartir de largeurs.py) ----
+   Une cellule y est un objet {lignes(w), seuils(bas, haut)} ; mini et haut : plancher et largeur sur
+   une ligne de chaque colonne. */
+var P_LARGEUR = 0.10;          // poids de la largeur dans F, pages HTML (verdict du 2026-12-01)
+var NOEUDS_MAX = 3e6;
+function hauteurTableau(rangees, w) {
+  var h = 0;
+  rangees.forEach(function (r) { var m = 0; r.forEach(function (c, j) { m = Math.max(m, c.lignes(w[j])); }); h += m; });
+  return h;
+}
+function critereF(h, larg, D) { return h + larg / (P_LARGEUR * D); }
+// Profondeur d'abord sur les seuils de chaque colonne, élagage par une borne inférieure de F ;
+// borne : la largeur ne dépasse pas D (sinon, défilement : F seul décide).
+function rechercheLargeurs(rangees, mini, haut, D, borne) {
+  var n = mini.length;
+  var cand = mini.map(function (m, j) {
+    var s = new Set([m]);
+    rangees.forEach(function (r) { r[j].seuils(m, haut[j]).forEach(function (x) { s.add(x); }); });
+    return Array.from(s).sort(function (a, b) { return b - a; });
+  });
+  var ordre = cand.map(function (_c, j) { return j; }).sort(function (a, b) { return cand[b].length - cand[a].length; });
+  var best = null, bw = null, w = new Array(n).fill(null), noeuds = 0;
+  // Hauteur du tableau, la même que hauteurTableau : les lignes de toutes les cellules d'une colonne
+  // à une largeur se lisent une fois, puis se gardent par colonne (le coût par nœud de la recherche
+  // dominait le calcul d'un tableau qui défile, mesure du 2026-12-01).
+  var nr = rangees.length, memo = mini.map(function () { return new Map(); }), vues = new Array(n);
+  function colonne(j, x) {
+    var a = memo[j].get(x);
+    if (a === undefined) {
+      a = new Array(nr);
+      for (var r = 0; r < nr; r++) a[r] = rangees[r][j].lignes(x);
+      memo[j].set(x, a);
+    }
+    return a;
+  }
+  function hauteur(ws) {
+    var j, r, h = 0;
+    for (j = 0; j < n; j++) vues[j] = colonne(j, ws[j]);
+    for (r = 0; r < nr; r++) {
+      var m = 0;
+      for (j = 0; j < n; j++) if (vues[j][r] > m) m = vues[j][r];
+      h += m;
+    }
+    return h;
+  }
+  var opt = new Array(n);
+  function somme() { var s = 0; for (var j = 0; j < n; j++) s += w[j] === null ? mini[j] : w[j]; return s; }
+  function minorant() {
+    var fixe = 0, lib = 0, j;
+    for (j = 0; j < n; j++) { if (w[j] === null) lib += mini[j]; else fixe += w[j]; }
+    var marge = D - fixe - lib;
+    for (j = 0; j < n; j++) opt[j] = w[j] !== null ? w[j] : borne ? Math.min(haut[j], mini[j] + marge) : haut[j];
+    return critereF(hauteur(opt), fixe + lib, D);
+  }
+  function dfs(k) {
+    if (++noeuds > NOEUDS_MAX) throw new Error('recherche trop longue');
+    if (borne && somme() > D + EPS) return;
+    if (k === n) {
+      var c = critereF(hauteur(w), somme(), D);
+      if (best === null || c < best - 1e-9) { best = c; bw = w.slice(); }
+      return;
+    }
+    if (best !== null && !(minorant() < best - 1e-9)) return;
+    var j = ordre[k];
+    for (var x of cand[j]) { w[j] = x; dfs(k + 1); }
+    w[j] = null;
+  }
+  dfs(0);
+  return {w: bw, F: best, noeuds: noeuds};
+}
 var coeur = {mots: mots, coupeEquilibree: coupeEquilibree, finOutil: finOutil,
-             morceauxMots: morceauxMots};
+             morceauxMots: morceauxMots, rechercheLargeurs: rechercheLargeurs,
+             hauteurTableau: hauteurTableau, critereF: critereF};
 if (typeof module !== 'undefined' && module.exports) { module.exports = coeur; return; }
 
 /* ---- Pose dans la page ---- */
@@ -550,7 +659,7 @@ function lire(el, bruts) {
   var med = connus.length ? connus[connus.length >> 1] : null;
   if (med === null) {
     var cv = (lire.cv = lire.cv || document.createElement('canvas').getContext('2d'));
-    cv.font = getComputedStyle(el).font; med = cv.measureText(' ').width;
+    cv.font = policeCanvas(getComputedStyle(el)); med = cv.measureText(' ').width;
   }
   // P : sommes des mots ; B : sommes des blancs (B[k] : blancs avant les mots 1..k)
   var P = [0], B = [0];
@@ -588,11 +697,12 @@ var TOLERANCE_ENTREE = 1.05, REDUCTION_ENTREE = 0.25;   // titres.py, tenus éga
 var chaines = [];   // {el, html, pose}
 
 // Jetons des étapes : des lettres, ni mot-outil ni unité (jamais des chiffres : la règle
-// soude un numéro), le même découpage que mots() ; test_coupure.py en rejoue la coupe.
+// soude un numéro), le même découpage que mots() ; test_coupure.py en rejoue la coupe. Trois
+// lettres au moins : une étape n'est jamais une ligne courte (COURTE, 2026-12-01).
 var LETTRES = 'bcdefijklnopqruvwxyz';
 function jetons(m) {
   var out = [];
-  for (var i = 0; i < m; i++) out.push(LETTRES[i % LETTRES.length].repeat(1 + Math.floor(i / LETTRES.length)));
+  for (var i = 0; i < m; i++) out.push(LETTRES[i % LETTRES.length].repeat(3 + Math.floor(i / LETTRES.length)));
   return out;
 }
 
@@ -705,6 +815,405 @@ function traiterChaines() {
   return {traitees: lus.length, poses: poses, detail: detail};
 }
 
+/* ---- Largeurs des colonnes des tableaux ----
+   Verdicts de l'utilisateur (equilibrer-texte-court/JOURNAL.md) : cadrage du 2026-11-29 (critère
+   F = H + L / (p D) : H lignes du tableau, L sa largeur, D la place ; largeur strictement bornée par
+   la place en HTML) ; réglages du 2026-12-01 (p = 10 %) ; téléphone, revue du 2026-12-01
+   (plancher-telephone) : aucune réduction de police, un tableau qui ne tient pas défile, et la
+   pénalité de largeur garde son niveau habituel au-delà d'un écran (F sans la borne L <= D) ;
+   jamais de mot coupé.
+   Piste retenue le 2026-12-01 (revue académique, étape 3b) : en-têtes (th) à la coupe équilibrée
+   que la pose des titres ci-dessous y mettra, corps (td) au retour glouton du navigateur, chaque
+   morceau mesuré en place, dans son rendu réel : un élément insécable (code, th.n en nowrap) est un
+   seul bloc, marges intérieures comprises. Recherche exacte des largeurs sur les seuils où une
+   cellule gagne une ligne, largeurs posées arrondies vers le haut. Un tableau à cellules fusionnées
+   est laissé au navigateur. Preuve : _preuves/largeurs_html_page_2026-12-01.py ; gate :
+   scripts/test_coupure.py (invariant 6). */
+var TABLES = '.wrap table', DEBORDE = 99, ENORME = 1e9;
+var tableaux = [];             // {el, pose, ...état d'origine}
+
+var MEMO_CV = new Map(), CV = null;
+function canvasLargeur(font, t, ls) {
+  var k = font + '\u0000' + ls + '\u0000' + t, v = MEMO_CV.get(k);
+  if (v === undefined) {
+    if (!CV) CV = document.createElement('canvas').getContext('2d');
+    if (CV.font !== font) CV.font = font;
+    if (CV.letterSpacing !== ls) CV.letterSpacing = ls;
+    v = CV.measureText(t).width; MEMO_CV.set(k, v);
+  }
+  return v;
+}
+function espacement(cs) { return cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing; }
+// Police d'un élément pour le canvas. Le raccourci calculé `font` est vide dès qu'une propriété
+// qu'il ne sait pas écrire est posée (font-variant-numeric: tabular-nums des colonnes de chiffres,
+// mesuré le 2026-12-01) : le canvas gardait alors sa police par défaut.
+function policeCanvas(cs) {
+  // (sans font-stretch : calculé en « 100% », valeur que le raccourci du canvas refuse en entier)
+  return cs.font || [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+}
+function largeurBlanc(el) { var cs = getComputedStyle(el); return canvasLargeur(policeCanvas(cs), ' ', espacement(cs)); }
+function insecableWs(cs) { return /nowrap|pre$/.test(cs.whiteSpace); }
+// marges intérieures et bordures horizontales d'une cellule (sa boîte autour du contenu) ; une
+// cellule d'un tableau à bordures fusionnées ne porte que la moitié de ses bordures (mesuré le
+// 2026-12-01 : compter les bordures entières prédisait une ligne de trop au seuil)
+function boiteCellule(el) {
+  var cs = getComputedStyle(el), t = el.closest('table');
+  var k = t && getComputedStyle(t).borderCollapse === 'collapse' ? 2 : 1;
+  return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) +
+    (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)) / k;
+}
+// Ce que le tableau ajoute à la somme de ses colonnes : la moitié extérieure des bordures de la
+// première et de la dernière cellule sous bordures fusionnées (1 px dans le socle), ses propres
+// bordures sinon.
+function surplusTableau(tb) {
+  var cs = getComputedStyle(tb);
+  if (cs.borderCollapse !== 'collapse') return parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  var r = tb.rows[0].cells, g = getComputedStyle(r[0]), d = getComputedStyle(r[r.length - 1]);
+  return (parseFloat(g.borderLeftWidth) + parseFloat(d.borderRightWidth)) / 2;
+}
+function atomique(c, cs) { return cs.display !== 'inline' || c.namespaceURI !== 'http://www.w3.org/1999/xhtml'; }
+function bordGauche(cs) { return parseFloat(cs.marginLeft) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft); }
+function bordDroit(cs) { return parseFloat(cs.marginRight) + parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight); }
+
+/* Correspondance entre les morceaux de la règle et les fragments bruts de l'élément (motsBruts) :
+   {mm, debut, m}, debut[i] : premier fragment du morceau i ; null si les deux découpages
+   diffèrent (rien n'est alors coupé par la règle). */
+function regleEnFragments(bruts) {
+  var texte = bruts.map(function (x, i) { return (i && !x.colle ? ' ' : '') + x.t; }).join('');
+  var mm = mots(texte), pc = morceauxMots(mm), debut = [], k = 0, ok = true;
+  pc.pieces.forEach(function (x, i) {
+    if (k >= bruts.length || !bruts[k].colle !== !pc.colles[i]) ok = false;
+    debut.push(k); k += x.split(' ').length;
+  });
+  if (!ok || k !== bruts.length) return null;
+  debut.push(k);
+  return {mm: mm, debut: debut, m: pc.pieces.length, texte: texte};
+}
+
+/* Mesure en place des fragments d'un en-tête, dans son rendu réel : boîtes de texte (police et
+   espacement des lettres de chaque élément), plus les marges, bordures et marges intérieures des
+   boîtes en ligne que le fragment ouvre ou ferme (code, badge) ; blanc à la police de son nœud.
+   interdit[k] : aucune coupe avant le fragment k (il est dans un élément insécable). null si
+   l'en-tête porte un bloc atomique (formule, image) que motsBruts ne voit pas. */
+function mesureEntete(el, bruts) {
+  if (!RG) RG = document.createRange();
+  if ([].some.call(el.querySelectorAll('*'), function (c) {
+    var cs = getComputedStyle(c);
+    return c.tagName !== 'BR' && cs.display !== 'none' && atomique(c, cs);
+  })) return null;
+  function seul(a, b) { RG.setStart(a[0], a[1]); RG.setEnd(b[0], b[1]); return !RG.toString().trim(); }
+  function bords(x) {
+    var s = 0, e;
+    for (e = x.dn.parentElement; e && e !== el; e = e.parentElement) {
+      if (!seul([e, 0], [x.dn, x.da])) break;
+      s += bordGauche(getComputedStyle(e));
+    }
+    for (e = x.fn.parentElement; e && e !== el; e = e.parentElement) {
+      if (!seul([x.fn, x.fb], [e, e.childNodes.length])) break;
+      s += bordDroit(getComputedStyle(e));
+    }
+    return s;
+  }
+  function sousInsecable(nd) {
+    for (var e = nd.parentElement; e && e !== el; e = e.parentElement) if (insecableWs(getComputedStyle(e))) return true;
+    return false;
+  }
+  var larg = bruts.map(function (x) {
+    var s = 0; morceaux(x).forEach(function (q) { s += q.width; });
+    return s + bords(x);
+  });
+  var PL = [0], PB = [0], interdit = [];
+  larg.forEach(function (w) { PL.push(PL[PL.length - 1] + w); });
+  bruts.forEach(function (x, k) {
+    var b = !k || x.colle || !x.blanc ? 0 : largeurBlanc(x.blanc[0].parentElement);
+    PB.push(PB[PB.length - 1] + b);
+    interdit.push(k > 0 && sousInsecable(x.colle || !x.blanc ? x.dn : x.blanc[0]));
+  });
+  return {interdit: interdit, w: function (a, b) { return PL[b] - PL[a] + PB[b] - PB[a + 1]; }};
+}
+// Mesure d'une ligne de morceaux i..j-1 de la règle, au plus large si une coupe tombe dans un
+// élément insécable.
+function mesureRegle(r, me) {
+  return function (_t, i, j) {
+    if ((i > 0 && me.interdit[r.debut[i]]) || (j < r.m && me.interdit[r.debut[j]])) return ENORME;
+    return me.w(r.debut[i], r.debut[j]);
+  };
+}
+
+/* ---- Cellule à la coupe équilibrée (en-tête que la pose des titres coupera) ---- */
+function CelluleEntete(el, r, me) {
+  this.el = el; this.pad = boiteCellule(el); this.r = r; this.npieces = r.m;
+  this.mesure = mesureRegle(r, me); this.larg = {}; this.lig = new Map();
+}
+CelluleEntete.prototype.largeur = function (n) {
+  if (!(n in this.larg)) {
+    var c = coupeEquilibree(this.r.mm, n, this.mesure);
+    this.larg[n] = c === null || c.largeur >= ENORME / 2 ? null : c.largeur + this.pad;
+  }
+  return this.larg[n];
+};
+CelluleEntete.prototype.lignes = function (w) {
+  if (this.lig.has(w)) return this.lig.get(w);
+  var r = DEBORDE;
+  for (var n = 1; n <= this.npieces; n++) { var x = this.largeur(n); if (x !== null && x <= w + EPS) { r = n; break; } }
+  this.lig.set(w, r); return r;
+};
+CelluleEntete.prototype.morceau = function () {   // plus petite largeur où l'en-tête tient
+  var mn = null;
+  for (var n = 1; n <= this.npieces; n++) { var x = this.largeur(n); if (x !== null && (mn === null || x < mn)) mn = x; }
+  return mn;
+};
+CelluleEntete.prototype.uneLigne = function () { return this.largeur(1); };
+CelluleEntete.prototype.seuils = function (bas, haut) {
+  var out = [];
+  for (var n = 1; n <= this.npieces; n++) {
+    var x = this.largeur(n);
+    if (x === null) continue;
+    if (x <= bas + EPS) break;
+    if (x <= haut + EPS) out.push(x);
+  }
+  return out;
+};
+
+/* ---- Cellule au retour glouton du navigateur (corps ; en-tête que la règle ne coupe pas) ----
+   Morceaux insécables, dans l'ordre : {w, blanc, force} ; blanc = largeur du blanc qui le précède
+   (0 : collé au précédent) ; force : saut de ligne <br> avant lui. Points de coupe : ceux du
+   navigateur, les blancs (jamais l'insécable) et après un trait d'union (coupeApresTrait). */
+function piecesGlouton(el) {
+  if (!RG) RG = document.createRange();
+  var out = [], courant = null, blancAvant = 0, force = false, avance = 0, colle = false;
+  if (insecableWs(getComputedStyle(el))) {          // cellule entière insécable (td.n, th.n)
+    RG.selectNodeContents(el);
+    var rs = [].filter.call(RG.getClientRects(), function (q) { return q.width > 0.01; });
+    if (!rs.length) return out;
+    return [{w: Math.max.apply(null, rs.map(function (q) { return q.right; })) -
+                Math.min.apply(null, rs.map(function (q) { return q.left; })), blanc: 0}];
+  }
+  function ajoute(w, colle) {
+    w += avance; avance = 0;
+    if (courant && colle) { courant.w += w; return; }
+    courant = {w: w, blanc: out.length ? blancAvant : 0, force: force && out.length > 0}; out.push(courant);
+    blancAvant = 0; force = false;
+  }
+  function largeurTexte(nd, a, b) {
+    RG.setStart(nd, a); RG.setEnd(nd, b);
+    var s = 0; [].forEach.call(RG.getClientRects(), function (q) { s += q.width; });
+    return s;
+  }
+  (function marche(n) {
+    [].forEach.call(n.childNodes, function (c) {
+      if (c.nodeType === 1) {
+        if (c.tagName === 'BR') { colle = false; blancAvant = 0; courant = null; force = true; return; }
+        var cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') return;
+        if (atomique(c, cs)) {                      // formule, image, bloc en ligne : sa boîte rendue
+          if (c.getClientRects().length === 0) return;
+          ajoute(c.getBoundingClientRect().width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight), colle);
+          colle = true; return;
+        }
+        if (insecableWs(cs)) {                      // insécable (code) : un bloc, marges comprises
+          ajoute(c.getBoundingClientRect().width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight), colle);
+          colle = true; return;
+        }
+        avance += bordGauche(cs);
+        marche(c);
+        var d = bordDroit(cs);
+        if (d && courant) courant.w += d;
+        return;
+      }
+      if (c.nodeType !== 3) return;
+      var dt = c.data, re = /[ \n\t\r]+/g, k = 0, m;
+      while (k <= dt.length) {
+        re.lastIndex = k; m = re.exec(dt);
+        var fin = m ? m.index : dt.length;
+        if (fin > k) {
+          var mot = dt.slice(k, fin), a = 0;
+          for (var i = 1; i < mot.length - 1; i++) {
+            if (mot[i] === '-' && coupeApresTrait(mot[i - 1], mot[i + 1])) {
+              ajoute(largeurTexte(c, k + a, k + i + 1), colle);
+              courant = null; a = i + 1; colle = false; blancAvant = 0;
+            }
+          }
+          ajoute(largeurTexte(c, k + a, fin), colle); colle = true;
+        }
+        if (!m) break;
+        colle = false; blancAvant = largeurBlanc(c.parentElement);
+        k = m.index + m[0].length;
+      }
+    });
+  })(el);
+  return out;
+}
+// Coupe du navigateur après un trait d'union, mesurée dans Chrome le 2026-12-01 : devant une
+// lettre, toujours ; devant un chiffre ASCII, si une lettre ou un chiffre ASCII le précède
+// (« 00-02 » se coupe, « é-0 » non). Sans elle, « TH/TF 00-02 » était prédit sur une ligne de trop.
+function coupeApresTrait(a, b) { return LETTRE.test(b) || (/^[0-9]$/.test(b) && /^[A-Za-z0-9]$/.test(a)); }
+function retourGlouton(pc, w) {     // lignes du retour glouton à la largeur de contenu w
+  var n = 1, x = 0;
+  for (var i = 0; i < pc.length; i++) {
+    if (pc[i].force) { n++; x = pc[i].w; continue; }
+    var a = x === 0 ? pc[i].w : x + pc[i].blanc + pc[i].w;
+    if (x > 0 && a > w + 0.01) { n++; x = pc[i].w; } else x = a;
+  }
+  return n;
+}
+function CelluleGloutonne(el) {
+  this.el = el; this.pad = boiteCellule(el);
+  this.pc = piecesGlouton(el);
+  this.npieces = this.pc.length; this.lig = new Map(); this.seuil = {};
+  var tot = 0; this.pc.forEach(function (p, i) { tot += (i ? p.blanc : 0) + p.w; });
+  this.total = tot; this.maxp = Math.max.apply(null, this.pc.map(function (p) { return p.w; }).concat([0]));
+}
+CelluleGloutonne.prototype.lignes = function (w) {
+  if (!this.npieces) return 1;
+  if (this.lig.has(w)) return this.lig.get(w);
+  var c = w - this.pad, r = c + 0.01 < this.maxp ? DEBORDE : retourGlouton(this.pc, c);
+  this.lig.set(w, r); return r;
+};
+CelluleGloutonne.prototype.largeur = function (n) {   // plus petite largeur à n lignes (0,01 px)
+  if (!(n in this.seuil)) {
+    var lo = this.maxp, hi = this.total;
+    if (retourGlouton(this.pc, lo) <= n) hi = lo;
+    else while (hi - lo > 0.01) { var mid = (lo + hi) / 2; if (retourGlouton(this.pc, mid) <= n) hi = mid; else lo = mid; }
+    this.seuil[n] = hi + this.pad;
+  }
+  return this.seuil[n];
+};
+CelluleGloutonne.prototype.morceau = function () { return this.maxp + this.pad; };
+CelluleGloutonne.prototype.uneLigne = function () { return this.total + this.pad; };
+CelluleGloutonne.prototype.seuils = function (bas, haut) {
+  var out = [];
+  for (var n = 1; n <= this.npieces; n++) {
+    var x = this.largeur(n);
+    if (x <= bas + EPS) break;
+    if (x <= haut + EPS) out.push(x);
+  }
+  return out;
+};
+
+// Largeurs posées : arrondies vers le haut (un seuil de cellule tombé au plus proche perd une
+// ligne, mesure du 2026-12-01), au pixel entier si la place le permet, sinon au 1/64 de pixel
+// (unité de mise en page du navigateur) ; jamais au-delà de D quand la largeur est bornée.
+function arrondir(w, D, borne) {
+  var s = function (v) { return v.reduce(function (a, b) { return a + b; }, 0); };
+  var c = w.map(function (x) { return Math.ceil(x - 1e-6); });
+  if (!borne || s(c) <= D + EPS) return c;
+  c = w.map(function (x) { return Math.ceil(x * 64) / 64 + 1 / 64; });
+  if (s(c) <= D + EPS) return c;
+  var reste = Math.max(0, D - s(w)) / w.length;
+  return w.map(function (x) { return x + reste; });
+}
+
+/* ---- Pose ---- */
+// Le socle neutralise les <col> (« col{width:auto !important} ») : la largeur se pose sur les
+// cellules de la première rangée, en border-box, sous table-layout fixed. Les largeurs de
+// l'ancien colonnes.py ajuster (classe et colgroup « ajuste »), qu'une page écrite avant le 2026-12-01
+// peut encore porter, sont retirées le temps de la pose.
+function poserTableau(t, w, defilement) {
+  var tb = t.el, st = tb.style;
+  t.avant = {ajuste: tb.classList.contains('ajuste'), colgroup: tb.querySelector(':scope > colgroup.ajuste'),
+             layout: st.tableLayout, width: st.width, maxWidth: st.maxWidth,
+             cellules: [].map.call(tb.rows[0].cells, function (c) {
+               return [c.style.getPropertyValue('width'), c.style.getPropertyPriority('width'),
+                       c.style.getPropertyValue('box-sizing'), c.style.getPropertyPriority('box-sizing')];
+             })};
+  tb.classList.remove('ajuste');
+  if (t.avant.colgroup) t.avant.colgroup.remove();
+  [].forEach.call(tb.rows[0].cells, function (c, j) {
+    c.style.setProperty('box-sizing', 'border-box', 'important');
+    c.style.setProperty('width', w[j] + 'px', 'important');
+  });
+  st.tableLayout = 'fixed';
+  st.width = w.reduce(function (a, b) { return a + b; }, 0) + 'px';
+  if (defilement) {
+    st.maxWidth = 'none';
+    var cs = getComputedStyle(tb.parentElement);
+    if (!/auto|scroll/.test(cs.overflowX)) {        // conteneur qui ne défile pas : un cadre .scroll
+      var d = document.createElement('div'); d.className = 'scroll'; d.dataset.largeurs = '1';
+      tb.parentElement.insertBefore(d, tb); d.appendChild(tb);
+    }
+  }
+  t.pose = true;
+}
+function retirerTableau(t) {
+  if (!t.pose) return;
+  var tb = t.el, st = tb.style, a = t.avant;
+  [].forEach.call(tb.rows[0].cells, function (c, j) {
+    var v = a.cellules[j] || ['', '', '', ''];
+    if (v[0]) c.style.setProperty('width', v[0], v[1]); else c.style.removeProperty('width');
+    if (v[2]) c.style.setProperty('box-sizing', v[2], v[3]); else c.style.removeProperty('box-sizing');
+  });
+  st.tableLayout = a.layout; st.width = a.width; st.maxWidth = a.maxWidth;
+  if (a.ajuste) tb.classList.add('ajuste');
+  if (a.colgroup) tb.insertBefore(a.colgroup, tb.firstChild);
+  var p = tb.parentElement;
+  if (p.dataset && p.dataset.largeurs) { p.parentElement.insertBefore(tb, p); p.remove(); }
+  t.pose = false;
+}
+
+// Modèle des cellules d'un tableau, mesuré en place dans son état présent.
+function modeleTableau(tb) {
+  var cel = [].map.call(tb.rows, function (r) {
+    return [].map.call(r.cells, function (c) {
+      if (c.tagName === 'TH' && candidat(c)) {
+        var bruts = motsBruts(c), r0 = bruts.length ? regleEnFragments(bruts) : null;
+        var me = r0 ? mesureEntete(c, bruts) : null;
+        if (me) return new CelluleEntete(c, r0, me);
+      }
+      return new CelluleGloutonne(c);
+    });
+  });
+  var n = cel[0].length, mini = [], haut = [], pad = [];
+  for (var j = 0; j < n; j++) {
+    mini.push(Math.max.apply(null, cel.map(function (r) { return r[j].morceau(); })));
+    haut.push(Math.max(mini[j], Math.max.apply(null, cel.map(function (r) { return r[j].uneLigne(); }))));
+    pad.push(Math.max.apply(null, cel.map(function (r) { return r[j].pad; })));
+  }
+  var somme = mini.reduce(function (a, b) { return a + b; }, 0);
+  return {cel: cel, mini: mini, haut: haut, pad: pad, somme: somme};
+}
+
+function traiterTableaux() {
+  var t0 = performance.now(), rapport = [], entetes = new Map();
+  tableaux.forEach(retirerTableau);
+  if (!RG) RG = document.createRange();
+  void document.body.offsetHeight;    // la mise en page que le navigateur fait de toute façon
+  var t00 = performance.now();
+  var travail = [];
+  // 1. Lire et calculer, tableau par tableau, sans rien écrire.
+  tableaux.forEach(function (t, it) {
+    var tb = t.el, rows = [].slice.call(tb.rows), x = {tableau: it};
+    rapport.push(x);
+    if (!rows.length || !tb.getClientRects().length) { x.ignore = 'vide'; return; }
+    var n = rows[0].cells.length;
+    if (rows.some(function (r) {
+      return r.cells.length !== n || [].some.call(r.cells, function (c) { return c.colSpan > 1 || c.rowSpan > 1; });
+    })) { x.ignore = 'fusion'; return; }
+    var t1 = performance.now(), p = tb.parentElement, cs = getComputedStyle(p);
+    var D = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - surplusTableau(tb);
+    x.D = Math.round(D);
+    if (D <= 0) { x.ignore = 'sans place'; return; }
+    var md = modeleTableau(tb), mode = md.somme > D + EPS ? 'defilement' : 'place';
+    var r;
+    try { r = rechercheLargeurs(md.cel, md.mini, md.haut, D, mode !== 'defilement'); }
+    catch (e) { x.ignore = 'recherche trop longue'; return; }
+    var w = arrondir(r.w, D, mode !== 'defilement');
+    x.mode = mode; x.F = r.F; x.noeuds = r.noeuds;
+    x.largeurs = w.map(function (v) { return Math.round(v * 100) / 100; });
+    x.pred = md.cel.map(function (rg) { return rg.map(function (c, j) { return c.lignes(w[j]); }); });
+    x.lignes = hauteurTableau(md.cel, w);
+    x.ms = performance.now() - t1;
+    travail.push({t: t, w: w, defilement: mode === 'defilement'});
+    md.cel.forEach(function (rg, i) {
+      rg.forEach(function (c) { if (c instanceof CelluleEntete) entetes.set(c.el, x.pred[i][rg.indexOf(c)]); });
+    });
+  });
+  // 2. Poser.
+  travail.forEach(function (a) { poserTableau(a.t, a.w, a.defilement); });
+  // entetes : en-tête coupé par la règle -> son nombre de lignes dans sa colonne posée
+  return {entetes: entetes, ms: performance.now() - t0, ms_mise_en_page: t00 - t0, ms_calcul: performance.now() - t00, tableaux: rapport};
+}
+
 function candidat(el) {
   if (el.querySelector('br')) return false;            // coupe posée par l'auteur
   var ws = getComputedStyle(el).whiteSpace;
@@ -716,15 +1225,17 @@ function appliquer() {
   // 1. Tout remettre tel que la page l'a écrit.
   etats.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.el.style.whiteSpace = e.ws; e.pose = false; } });
   chaines.forEach(function (e) { if (e.pose) { e.el.innerHTML = e.html; e.pose = false; } });
+  // Largeurs des colonnes, avant de lire les en-têtes : ils se coupent dans leur colonne posée.
+  var lc = racine.__largeursInactif ? null : traiterTableaux();
   var ch = traiterChaines();
   // 2. Lire, sans rien écrire : lignes du navigateur, largeurs, place disponible.
   var travail = [];
   etats.forEach(function (e) {
     var bruts = motsBruts(e.el);
     if (bruts.length < 2) return;
-    var lu = lire(e.el, bruts);
-    if (!lu || lu.n < 2) return;
-    travail.push({e: e, bruts: bruts, n: lu.n, w: lu.w, entier: lu.entier, larg: largeurContenu(e.el)});
+    var lu = lire(e.el, bruts), np = lc ? lc.entetes.get(e.el) : undefined;
+    if (!lu || (np === undefined ? lu.n < 2 : np < 2)) return;
+    travail.push({e: e, bruts: bruts, n: lu.n, w: lu.w, entier: lu.entier, larg: largeurContenu(e.el), np: np});
   });
   // 3. Couper à n lignes, poser.
   var poses = 0, detail = [];
@@ -732,29 +1243,38 @@ function appliquer() {
     var texte = w.bruts.map(function (x, i) { return (i && !x.colle ? ' ' : '') + x.t; }).join('');
     var d = {texte: texte.slice(0, 60), n: w.n, larg: w.larg, issue: ''};
     detail.push(d);
-    var mm = mots(texte);
     // indice du premier fragment brut de chaque morceau de la règle
-    var pc = morceauxMots(mm), debut = [], k = 0, ok = true;
-    pc.pieces.forEach(function (x, i) {
-      if (k >= w.bruts.length || !w.bruts[k].colle !== !pc.colles[i]) ok = false;
-      debut.push(k); k += x.split(' ').length;
-    });
-    if (!ok || k !== w.bruts.length) { d.issue = 'decoupage'; return; }   // découpage différent : ne rien toucher
-    debut.push(k);
-    var mesure = function (_t, i, j) { return w.w(debut[i], debut[j]); };
+    var rf = regleEnFragments(w.bruts);
+    if (!rf) { d.issue = 'decoupage'; return; }   // découpage différent : ne rien toucher
+    var mm = rf.mm, debut = rf.debut;
+    // Un en-tête se mesure dans son rendu réel (mesureEntete : marges d'un code, aucune coupe
+    // dans un insécable), comme le calcul des largeurs qui a dimensionné sa colonne.
+    var me = w.e.el.tagName === 'TH' ? mesureEntete(w.e.el, w.bruts) : null;
+    var mesure = me ? mesureRegle(rf, me) : function (_t, i, j) { return w.w(debut[i], debut[j]); };
+    if (me) w.w = me.w;
     // la place : la boîte, ou le plus long mot qui doit y tenir entier. Une colonne s'élargit
     // à son plus long mot, celui de la règle compris (« 50 % » soudé, validé le 2026-11-07),
     // et à sa largeur minimale a exactement sa largeur, au bruit sous-pixel près. Un titre
     // ne s'élargit pas : seul le plus long mot que le navigateur y garde entier ; un mot que
     // la règle soude plus large que la boîte (« température » — », 2026-11-07, la ligne
     // poussait la boîte et la page débordait) laisse le titre au navigateur.
-    var f0 = 0;
+    var f0 = 0, plancherRegle = null;
     var plusLong = /^T[HD]$/.test(w.e.el.tagName)
       ? Math.max.apply(null, mm.map(function (x) {   // le mot composé entier (2026-11-08)
         var nf = x.split(' ').length + morceauxMots([x]).pieces.length - 1, a = f0;
         f0 += nf; return w.w(a, f0);
       }))
       : w.entier;
+    // Un mot de 2 caractères ou moins ne reste jamais seul sur une ligne (2026-12-01) : une
+    // colonne s'élargit aussi à la plus petite largeur où la règle tient (« B à 50 % » sur une
+    // ligne), comme à son plus long mot.
+    if (/^T[HD]$/.test(w.e.el.tagName) && mm.some(function (x) { return visibles(x) <= COURTE; })) {
+      for (var kp = 1, np0 = morceauxMots(mm).pieces.length; kp <= np0; kp++) {
+        var cp = coupeEquilibree(mm, kp, mesure);
+        if (cp && cp.largeur < ENORME / 2) { plancherRegle = plancherRegle === null ? cp.largeur : Math.min(plancherRegle, cp.largeur); }
+      }
+      if (plancherRegle !== null) plusLong = Math.max(plusLong, plancherRegle);
+    }
     // Le nombre de lignes : celui du navigateur, qui remplit chaque ligne au plus juste.
     // Mais il a compté sur les mots non soudés : une colonne qu'un mot soudé élargit
     // (« 50 ans ») prend le plus petit nombre de lignes qui tienne, au plus le sien (revue
@@ -762,9 +1282,14 @@ function appliquer() {
     // tenaient ensemble). Ailleurs, moins de lignes ne « tiendrait » que par la tolérance
     // ou une mesure qui ignore une marge (badge en fin de titre) : mesuré, ça débordait.
     var elargie = /^T[HD]$/.test(w.e.el.tagName) && plusLong > w.larg + 0.5;
-    var c = null;
-    for (var k = elargie ? 2 : w.n; k <= w.n && !c; k++) {
-      c = coupeEquilibree(mm, k, mesure, {largeurMax: Math.max(w.larg, plusLong) + 0.5});
+    // (une ligne : un en-tête que la règle ne peut couper sans ligne courte, tenu entier)
+    var c = null, k0 = elargie ? 1 : w.n, k1 = w.n, lmax = Math.max(w.larg, plusLong) + 0.5;
+    // En-tête d'une colonne posée par le calcul des largeurs : la colonne ne s'élargit plus
+    // (table-layout fixed) ; la coupe est celle qui a dimensionné la colonne, à son nombre de
+    // lignes (le navigateur, qui coupe sans les soudures, peut en compter moins).
+    if (w.np !== undefined) { k0 = k1 = w.np; lmax = w.larg + 0.5; }
+    for (var k = k0; k <= k1 && !c; k++) {
+      c = coupeEquilibree(mm, k, mesure, {largeurMax: lmax});
     }
     if (!c) { d.issue = 'aucune coupe a n lignes'; return; }
     d.k = c.lignes.length;
@@ -783,6 +1308,7 @@ function appliquer() {
   });
   racine.__coupure = {ms: performance.now() - t0, fin: performance.now(), traites: travail.length,
                       poses: poses, detail: detail, chaines: ch};
+  if (lc) racine.__largeurs = lc;
 }
 
 function demarrer() {
@@ -793,6 +1319,7 @@ function demarrer() {
   document.querySelectorAll(CHAINES).forEach(function (el) {
     chaines.push({el: el, html: el.innerHTML, pose: false});
   });
+  document.querySelectorAll(TABLES).forEach(function (el) { tableaux.push({el: el, pose: false}); });
   appliquer();
   var attente = null, larg = innerWidth;
   addEventListener('resize', function () {

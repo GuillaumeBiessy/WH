@@ -1,0 +1,4 @@
+tour	debut	statut	version	cas	tache	lambda_ml	lambda_reg	memlibre_mo	duree_processus_s	erreur
+0	2026-12-06 06:00:12	ok	3.0.0	mort1d	prep	9327.3914	9336.6825	15137	0.7	
+0	2026-12-06 06:00:13	ok	3.0.0	ltc2d	prep	1211.4077/1.0864656	752.05613/1.2581758	15137	0.6	
+0	2026-12-06 06:00:14	ok	3.0.0	hmd2d	prep	3.6918929/618.02406	3.7440924/618.74782	15127	4.7	

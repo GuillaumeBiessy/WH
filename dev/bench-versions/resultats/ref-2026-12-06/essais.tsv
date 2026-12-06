@@ -1,0 +1,5 @@
+tour	debut	statut	version	cas	tache	n_mes	inner	t_med	t_min	t_1	pic0	cur0	pic1	ws0	ws1	rheap_mb	lambda	n_val	lambda_ml	lambda_reg	memlibre_mo	duree_processus_s	R	rblas_mo	rhome	openblas_threads	erreur
+0	2026-12-06 06:24:24	ok	RA	aucun	calib	6	1	0.215	0.19	0.2	107163648	107155456	1109127168	80457728	1080524800	981.6		0			15222	2.2	4.6.2	0.2	C:/Users/GUILLA~1/R-prive/R-46~1.2-R	1	
+0	2026-12-06 06:24:26	ok	3.0.0	hmd2d	prep														3.6918929/618.02406	3.7440924/618.74782	15225	3.6					
+1	2026-12-06 06:24:30	ok	1.1.2	hmd2d	fix	1	1	262.14	262.14	262.14	124317696	124309504	1381675008	96600064	1352826880	1254	3.69189/618.024	4000			15225	263.1	4.6.2	0.2	C:/Users/GUILLA~1/R-prive/R-46~1.2-R	1	
+1	2026-12-06 06:28:53	ok	1.1.2	hmd2d	rfix	1	1	100.67	100.67	100.03	124334080	124325888	996806656	96632832	968712192	887.5	3.74409/618.748	4000			15339	201.6	4.6.2	0.2	C:/Users/GUILLA~1/R-prive/R-46~1.2-R	1	

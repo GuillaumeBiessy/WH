@@ -1,0 +1,9 @@
+version	cas	tache	fit_WH_fixed_lambda_ml	fit_WH_fixed_lambda_reg	fit_pen_reg	diag_V_compact_cpp	lambda_retenu
+2.0.0	mort1d	aic	17	0	42	17	7476.4876
+2.0.0	mort1d	bic	13	0	31	13	27363.581
+2.0.0	mort1d	gcv	15	0	36	15	8801.2327
+2.0.0	mort1d	rpred	0	1	2	2	9336.6825
+3.0.0	mort1d	aic	17	0	42	17	7476.4876
+3.0.0	mort1d	bic	13	0	31	13	27363.591
+3.0.0	mort1d	gcv	15	0	36	15	8801.2393
+3.0.0	mort1d	rpred	0	1	1	1	9336.6825

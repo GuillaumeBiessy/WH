@@ -1,0 +1,9 @@
+version	cas	tache	fit_WH_fixed_lambda_ml	fit_WH_fixed_lambda_reg	fit_pen_reg	get_valid_beta	cholesky_compact_lapack	diag_V_compact_cpp	eigenvalues_compact_lapack	find_starting_lambda	evaluations_rapportees	evaluations_refusees	lambda_premier	lambda_dernier	lambda_retenu
+3.0.0	mort1d	sel	15	0	37	37	37	1	0	0	14	0	7.50565	9327.39	9327.3914
+3.0.0	mort1d	rsel	0	14	14	0	14	1	0	0	13	0	7.50565	9336.68	9336.6825
+3.0.0	mort1d	fix	1	0	4	4	4	1	0	0	NA	NA	9327.39	9327.39	9327.3914
+3.0.0	mort1d	pred	0	0	0	0	1	0	0	0	NA	NA			9327.3914
+3.0.0	ltc2d	sel	64	0	164	164	164	2	4	3	63	0	12.4086/10.1462	1211.41/1.08647	1211.4077/1.0864656
+3.0.0	ltc2d	rsel	0	62	62	0	62	1	4	3	61	0	12.4086/10.1462	752.056/1.25818	752.05613/1.2581758
+3.0.0	ltc2d	fix	1	0	5	5	5	2	2	0	NA	NA	1211.41/1.08647	1211.41/1.08647	1211.4077/1.0864656
+3.0.0	ltc2d	rfix	0	1	1	0	1	1	2	0	NA	NA	752.056/1.25818	752.056/1.25818	752.05613/1.2581758
