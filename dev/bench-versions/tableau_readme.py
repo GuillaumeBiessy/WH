@@ -3,8 +3,10 @@
 Prints one Markdown table per example: four rows (regression / maximum likelihood, fixed
 smoothing parameters / their selection, by REML in WH), four columns (ressources-actuarielles witness, 1.1.2,
 2.0.0, 3.0.0). Each cell is the median over rounds of the per-trial median time (t_med).
-Sources, in order of precedence: resultats/ref-final-2026-11-30, then resultats/ref-2026-11-30
-(witness on the HMD table, measured there only). No OpenBLAS run is ever read.
+Sources, in order of precedence: resultats/precis-2026-12-06/precis.tsv (bench::mark timings of the
+sub-second trials, banc_precis.py, read as lire_precis of rendre_note.py does), then the essais.tsv of
+resultats/ref-2026-12-06 (WH 1.1.2 on the HMD table), ref-final-2026-11-30 and ref-2026-11-30 (witness on
+the HMD table, measured there only). No OpenBLAS run is ever read.
 
 The witness has neither likelihood nor selection: its selection row is an estimate, the number of
 fits of a BIC grid from 1e-4 to 1e8 by factors of 10 (13 in 1D, 13 x 13 in 2D) times its
@@ -18,7 +20,8 @@ import statistics
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SOURCES = ["ref-final-2026-11-30", "ref-2026-11-30"]
+PRECIS = "precis-2026-12-06"
+SOURCES = ["ref-2026-12-06", "ref-final-2026-11-30", "ref-2026-11-30"]
 CAS = [("mort1d", "`portfolio_mort` (1D, 45 ages)", 13),
        ("ltc2d", "`portfolio_LTC` (2D, 30 ages x 15 durations, 450 cells)", 169),
        ("hmd2d", "HMD France, women (2D, 100 ages x 40 years, 4,000 cells)", 169)]
@@ -33,9 +36,9 @@ COLONNES = [("RA", "ressources-actuarielles code"), ("1.1.2", "WH 1.1.2"),
 def lire():
     """{(version, case, task): [t_med per round]}, first source that measures the key wins."""
     mesures = {}
-    for s in SOURCES:
+    for s, fichier in [(PRECIS, "precis.tsv")] + [(s, "essais.tsv") for s in SOURCES]:
         vus = {}
-        with open(os.path.join(ICI, "resultats", s, "essais.tsv"), encoding="utf-8") as fh:
+        with open(os.path.join(ICI, "resultats", s, fichier), encoding="utf-8") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
                 if r["statut"] == "ok" and r["t_med"]:
                     vus.setdefault((r["version"], r["cas"], r["tache"]), []).append(float(r["t_med"]))
