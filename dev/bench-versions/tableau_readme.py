@@ -22,6 +22,7 @@ import sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 PRECIS = "precis-2026-12-06"
 SOURCES = ["ref-2026-12-06", "ref-final-2026-11-30", "ref-2026-11-30"]
+SOURCE = {}
 CAS = [("mort1d", "`portfolio_mort` (1D, 45 ages)", 13),
        ("ltc2d", "`portfolio_LTC` (2D, 30 ages x 15 durations, 450 cells)", 169),
        ("hmd2d", "HMD France, women (2D, 100 ages x 40 years, 4,000 cells)", 169)]
@@ -34,7 +35,8 @@ COLONNES = [("RA", "ressources-actuarielles code"), ("1.1.2", "WH 1.1.2"),
 
 
 def lire():
-    """{(version, case, task): [t_med per round]}, first source that measures the key wins."""
+    """{(version, case, task): [t_med per round]}, first source that measures the key wins; the
+    source of each key is kept in SOURCE."""
     mesures = {}
     for s, fichier in [(PRECIS, "precis.tsv")] + [(s, "essais.tsv") for s in SOURCES]:
         vus = {}
@@ -43,11 +45,15 @@ def lire():
                 if r["statut"] == "ok" and r["t_med"]:
                     vus.setdefault((r["version"], r["cas"], r["tache"]), []).append(float(r["t_med"]))
         for k, v in vus.items():
-            mesures.setdefault(k, v)
+            if k not in mesures:
+                mesures[k] = v
+                SOURCE[k] = s
     return mesures
 
 
 def fmt(t):
+    if t < 0.001:
+        return f"{t * 1e6:.0f} µs"
     if t < 0.01:
         return f"{t * 1000:.1f} ms"
     if t < 1:
@@ -68,6 +74,9 @@ def cellule(mesures, v, cas, tache, grille):
     t = mesures.get((v, cas, tache))
     if not t:
         return "—"
+    # the author's rule: a time under one second is only published from a precise (bench::mark) run
+    if statistics.median(t) < 1 and SOURCE[(v, cas, tache)] != PRECIS:
+        raise SystemExit(f"{v} {cas} {tache}: under 1 s but read from {SOURCE[(v, cas, tache)]}")
     return fmt(statistics.median(t)) + ("¹" if len(t) == 1 else "")
 
 
