@@ -1,330 +1,175 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# Revisiting Whittaker-Henderson Smoothing
+# WH: Revisiting Whittaker-Henderson Smoothing
 
 <!-- badges: start -->
 
+[![CRAN
+status](https://www.r-pkg.org/badges/version/WH)](https://CRAN.R-project.org/package=WH)
 [![R-CMD-check](https://github.com/GuillaumeBiessy/WH/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/GuillaumeBiessy/WH/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-## What is Whittaker-Henderson smoothing ?
+`WH` builds experience tables for life insurance risks (mortality,
+disability, long-term care, lapse…) by Whittaker-Henderson smoothing of
+observed events and exposures, by age or by age and a second variable
+such as duration or calendar year. It implements the statistical
+framework of Biessy (2025):
 
-### Origin
+- smoothing of the exact Poisson likelihood of the data, or of its
+  normal approximation;
+- automatic selection of the smoothing parameters by marginal likelihood
+  (REML);
+- credible intervals for the smoothed values;
+- extrapolation beyond the observed ages and durations, with its
+  uncertainty;
+- banded linear algebra, fast and light in memory even on tables of
+  several thousand cells.
 
-Whittaker-Henderson (WH) smoothing is a graduation method designed to
-mitigate the effects of sampling fluctuations in a vector of evenly
-spaced discrete observations. Although this method was originally
-proposed by Bohlmann (1899), it is named after Whittaker (1923), who
-applied it to graduate mortality tables, and Henderson (1924), who
-popularized it among actuaries in the United States. The method was
-later extended to two dimensions by Knorr (1984). WH smoothing may be
-used to build experience tables for a broad spectrum of life insurance
-risks, such as mortality, disability, long-term care, lapse, mortgage
-default and unemployment.
-
-### The one-dimensional case
-
-Let $\mathbf{y}$ be a vector of observations and $\mathbf{w}$ a vector
-of positive weights, both of size $n$. The estimator associated with
-Whittaker-Henderson smoothing is given by:
-
-$$
-\hat{\mathbf{y}} = \underset{\boldsymbol{\theta}}{\text{argmin}}\{F(\mathbf{y},\mathbf{w},\boldsymbol{\theta}) + R_{\lambda,q}(\boldsymbol{\theta})\}
-$$
-
-where:
-
-- $F(\mathbf{y},\mathbf{w},\boldsymbol{\theta}) = \underset{i = 1}{\overset{n}{\sum}} w_i(y_i - \theta_i)^2$
-  represents a fidelity criterion with respect to the observations,
-
-- $R_{\lambda,q}(\boldsymbol{\theta}) = \lambda \underset{i = 1}{\overset{n - q}{\sum}} (\Delta^q\boldsymbol{\theta})_i^2$
-  represents a smoothness criterion.
-
-In the latter expression, $\lambda \ge 0$ is a smoothing parameter and
-$\Delta^q$ denotes the forward difference operator of order $q$, such
-that for any $i\in\{1,\dots,n - q\}$:
-
-$$
-(\Delta^q\boldsymbol{\theta})_i = \underset{k = 0}{\overset{q}{\sum}} \begin{pmatrix}q \\ k\end{pmatrix}(- 1)^{q - k} \theta_{i + k}.
-$$
-
-Define $W = \text{Diag}(\mathbf{w})$, the diagonal matrix of weights,
-and $D_{n,q}$ as the order $q$ difference matrix of dimensions
-$(n-q) \times n$, such that
-$(D_{n,q}\boldsymbol{\theta})_i = (\Delta^q\boldsymbol{\theta})_i$ for
-all $i \in [1, n-q]$. The first- and second-order difference matrices
-are given by:
-
-$$
-D_{n,1} = \begin{bmatrix}
--1 & 1 & 0 & \ldots & 0 \\
-0 & -1 & 1 & \ldots & 0 \\
-\vdots & \vdots & \vdots & \ddots & \vdots \\
-0 & \ldots & 0 & -1 & 1 \\
-\end{bmatrix}
-\quad\text{and}\quad
-D_{n,2} = \begin{bmatrix}
-1 & -2 & 1 & 0 & \ldots & 0 \\
-0 & 1 & -2 & 1 & \ldots & 0 \\
-\vdots & \vdots & \vdots & \vdots & \ddots & \vdots \\
-0 & \ldots & 0 & 1 & -2 & 1 \\
-\end{bmatrix}.
-$$
-
-while higher-order difference matrices follow the recursive formula
-$D_{n,q} = D_{n - 1,q - 1}D_{n,1}$. The fidelity and smoothness criteria
-can be rewritten with matrix notations as:
-
-$$
-F(\mathbf{y},\mathbf{w},\boldsymbol{\theta}) = (\mathbf{y} - \boldsymbol{\theta})^TW(\mathbf{y} - \boldsymbol{\theta}) \quad \text{and} \quad R_{\lambda,q}(\boldsymbol{\theta}) = \lambda\boldsymbol{\theta}^TD_{n,q}^TD_{n,q}\boldsymbol{\theta}
-$$
-
-and the WH smoothing estimator thus becomes:
-
-$$
-\hat{\mathbf{y}} = \underset{\boldsymbol{\theta}}{\text{argmin}} \left\lbrace(\mathbf{y} - \boldsymbol{\theta})^TW(\mathbf{y} - \boldsymbol{\theta}) + \boldsymbol{\theta}^TP_{\lambda}\boldsymbol{\theta}\right\rbrace
-$$
-
-where $P_{\lambda} = \lambda D_{n,q}^TD_{n,q}$.
-
-### The two-dimensional case
-
-In the two-dimensional case, consider a matrix $Y$ of observations and a
-matrix $\Omega$ of non-negative weights, both of dimensions
-$n_x \times n_z$. The WH smoothing estimator solves:
-
-$$
-\widehat{Y} = \underset{\Theta}{\text{argmin}}\{F(Y,\Omega, \Theta) + R_{\lambda,q}(\Theta)\}
-$$
-
-where:
-
-- $F(Y,\Omega, \Theta) = \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z} \Omega_{i,j}(Y_{i,j} - \Theta_{i,j})^2$
-  represents a fidelity criterion with respect to the observations,
-
-- $R_{\lambda,q}(\Theta) = \lambda_x \sum_{j = 1}^{n_z}\sum_{i = 1}^{n_x - q_x} (\Delta^{q_x}\Theta_{\bullet,j})_i^2 + \lambda_z \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z - q_z} (\Delta^{q_z}\Theta_{i,\bullet})_j^2$
-  is a smoothness criterion with $\lambda = (\lambda_x,\lambda_z)$.
-
-This latter criterion adds row-wise and column regularization criteria
-to $\Theta$, with respective orders $q_x$ and $q_z$, weighted by
-non-negative smoothing parameters $\lambda_x$ and $\lambda_z$. In matrix
-notation, let $\mathbf{y} = \textbf{vec}(Y)$,
-$\mathbf{w} = \textbf{vec}(\Omega)$, and
-$\boldsymbol{\theta} = \textbf{vec}(\Theta)$ as the vectors obtained by
-stacking the columns of the matrices $Y$, $\Omega$, and $\Theta$,
-respectively. Additionally, denote $W = \text{Diag}(\mathbf{w})$ and
-$n = n_x \times n_z$. The fidelity and smoothness criteria become:
-
-$$
-\begin{aligned}
-F(\mathbf{y},\mathbf{w}, \boldsymbol{\theta}) &= (\mathbf{y} - \boldsymbol{\theta})^TW(\mathbf{y} - \boldsymbol{\theta}) \\
-R_{\lambda,q}(\boldsymbol{\theta}) &= \boldsymbol{\theta}^{T}(\lambda_x I_{n_z} \otimes D_{n_x,q_x}^{T}D_{n_x,q_x} + \lambda_z D_{n_z,q_z}^{T}D_{n_z,q_z} \otimes I_{n_x}) \boldsymbol{\theta}.
-\end{aligned}
-$$
-
-and the associated estimator takes the same form as in the
-one-dimensional case except
-
-$$P_{\lambda} = \lambda_x I_{n_z} \otimes D_{n_x,q_x}^{T}D_{n_x,q_x} + \lambda_z D_{n_z,q_z}^{T}D_{n_z,q_z} \otimes I_{n_x}.$$
-
-### An explicit solution
-
-If $W + P_{\lambda}$ is invertible, the WH smoothing equation admits the
-closed-form solution:
-
-$$\hat{\mathbf{y}} = (W + P_{\lambda})^{-1}W\mathbf{y}.$$
-
-Indeed, as a minimum, $\hat{\mathbf{y}}$ satisfies:
-
-$$0 = \left.\frac{\partial}{\partial \boldsymbol{\theta}}\right|_{\hat{\mathbf{y}}}\left\lbrace(\mathbf{y} - \boldsymbol{\theta})^{T}W(\mathbf{y} - \boldsymbol{\theta}) + \boldsymbol{\theta}^{T}P_{\lambda}\boldsymbol{\theta}\right\rbrace = - 2 W(y - \hat{\mathbf{y}}) +2P_{\lambda} \hat{\mathbf{y}}.$$
-
-It follows that $(W + P_{\lambda})\hat{\mathbf{y}} = W\mathbf{y}$,
-proving the above result. If $\lambda \neq 0$, $W + P_{\lambda}$ is
-invertible as long as $\mathbf{w}$ has $q$ non-zero elements in the
-one-dimensional case, and $\Omega$ has at least $q_x \times q_z$
-non-zero elements spread across $q_x$ different rows and $q_z$ different
-columns in the two-dimensional case. These conditions are always met in
-real datasets.
-
-## How to use the package?
-
-The `WH` package features a unique main function `WH`. Two arguments are
-mandatory for this function:
-
-- The vector (or matrix in the two-dimension case) `d` corresponding to
-  the number of observed events of interest by age (or by age and
-  duration in the two-dimension case). `d` should have named elements
-  (or rows and columns) for the model results to be extrapolated.
-
-- The vector (or matrix in the two-dimension case) `ec` corresponding to
-  the portfolio central exposure by age (or by age and duration in the
-  two-dimension case) whose dimensions should match those of `d`. The
-  contribution of each individual to the portfolio central exposure
-  corresponds to the time the individual was actually observed with
-  corresponding age (and duration in the two-dimension case). It always
-  ranges from 0 to 1 and is affected by individuals leaving the
-  portfolio, no matter the cause, as well as censoring and truncating
-  phenomena.
-
-Additional arguments may be supplied, whose description is given in the
-documentation of the functions.
-
-The package also embed two fictive agregated datasets to illustrate how
-to use it:
-
-- `portfolio_mortality` contains the agregated number of deaths and
-  associated central exposure by age for an annuity portfolio.
-
-- `portfolio_LTC` contains the agregated number of deaths and associated
-  central exposure by age and duration (in years) since the onset of LTC
-  for the annuitant database of a long-term care portfolio.
+## Installation
 
 ``` r
-# One-dimensional case
-WH_1d_fit <- WH(portfolio_mort$d, portfolio_mort$ec)
+# From CRAN
+install.packages("WH")
+
+# Latest version from GitHub
+# install.packages("remotes")
+remotes::install_github("GuillaumeBiessy/WH")
+```
+
+## Getting started
+
+The main function `WH()` takes the number of observed events `d` and the
+central exposure `ec`, as vectors (one dimension) or matrices (two
+dimensions) whose names give the positions of the observations,
+typically ages and durations. Two fictive datasets come with the
+package: `portfolio_mort` (deaths of an annuity portfolio by age) and
+`portfolio_LTC` (deaths of long-term care claimants by age and duration
+since the onset of the claim).
+
+``` r
+fit_1d <- WH(portfolio_mort$d, portfolio_mort$ec)
 Outer procedure completed in 14 iterations, smoothing parameters: 9327, final LAML: 32.1
-```
-
-``` r
-# Two-dimensional case
-WH_2d_fit <- WH(portfolio_LTC$d, portfolio_LTC$ec)
-Outer procedure completed in 63 iterations, smoothing parameters: 1211.41,    1.09, final LAML: 276
-```
-
-Function `WH` outputs objects of class `"WH_1d"` and `"WH_2d"` to which
-additional functions (including generic S3 methods) may be applied:
-
-- The `print` function provides a glimpse of the fitted results
-
-``` r
-WH_1d_fit
+fit_1d
 An object fitted using the WH function
 Initial data contains 45 data points:
   Observation positions:  50  to  94 
 Smoothing parameter selected: 9327 
 Associated degrees of freedom: 6.8 
-WH_2d_fit
-An object fitted using the WH function
-Initial data contains 450 data points:
-  First dimension:  70  to  99 
-  Second dimension:  0  to  14 
-Smoothing parameters selected: 1211.4    1.1 
-Associated degrees of freedom: 47 
 ```
 
-- The `plot` function generates rough plots of the model fit, the
-  associated standard deviation, the model residuals or the associated
-  degrees of freedom. See the `plot.WH_1d` and `plot.WH_2d` functions
-  help for more details.
+The smoothing parameter was selected by REML. The fitted log-hazard
+rates come with their credible intervals:
 
 ``` r
-plot(WH_1d_fit)
+plot(fit_1d)
 ```
 
-<img src="man/figures/README-plot-1.png" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-plot-1d-1.png" alt="" width="100%" style="display: block; margin: auto;" />
+
+`predict()` extrapolates the fit to new positions, here from ages 50–94
+to 40–99:
 
 ``` r
-plot(WH_1d_fit, "res")
+fit_1d |> predict(newdata = 40:99) |> plot()
 ```
 
-<img src="man/figures/README-plot-2.png" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-predict-1d-1.png" alt="" width="100%" style="display: block; margin: auto;" />
+
+The same function smooths two-dimensional tables, with one smoothing
+parameter per dimension:
 
 ``` r
-plot(WH_1d_fit, "edf")
+fit_2d <- WH(portfolio_LTC$d, portfolio_LTC$ec)
+Outer procedure completed in 63 iterations, smoothing parameters: 1211.41,    1.09, final LAML: 276
+plot(fit_2d)
 ```
 
-<img src="man/figures/README-plot-3.png" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-fit-2d-1.png" alt="" width="100%" style="display: block; margin: auto;" />
 
-``` r
+## Main options and outputs
 
-plot(WH_2d_fit)
-```
+- `lambda` fixes the smoothing parameters instead of selecting them;
+  `criterion` chooses the selection criterion among `"REML"` (default),
+  `"AIC"`, `"BIC"` and `"GCV"`.
+- `q` sets the order of the differences penalized (default `2`):
+  polynomials of degree `q - 1` are left unpenalized.
+- `reg = TRUE` smooths the crude log-rates `log(d / ec)` with weights
+  `d` (normal approximation) instead of the exact likelihood;
+  observations `y` and weights `wt` may be supplied directly to smooth
+  any other quantity.
+- A fit holds the fitted values `y_hat`, their standard deviations
+  `std_y_hat`, the residuals, the effective degrees of freedom `edf`, a
+  `diagnosis` of the fit and a `convergence` report. `plot()` displays
+  them, `vcov()` returns the variance-covariance matrix and
+  `output_to_df()` converts the results into a data frame, for instance
+  for ggplot2.
 
-<img src="man/figures/README-plot-4.png" width="100%" style="display: block; margin: auto;" />
+The vignette, `vignette("WH")`, presents the statistical framework and
+the package in detail.
 
-``` r
-plot(WH_2d_fit, "std_y_hat")
-```
+## Performance
 
-<img src="man/figures/README-plot-5.png" width="100%" style="display: block; margin: auto;" />
+Computation times of a fit with each published version of the package,
+and with the dense R code distributed on
+[ressources-actuarielles.net](https://www.ressources-actuarielles.net)
+(functions `W_H` of `WH_1.r` and `WH_2.r`), on the two datasets of the
+package and on the table of French women from the [Human Mortality
+Database](https://www.mortality.org). Times were measured on 2026-11-30
+under R 4.6.2 for Windows, with the reference BLAS and LAPACK shipped
+with R, as the median of 3 rounds, each trial in a fresh R process. WH
+selects its smoothing parameters by REML.
 
-- The `predict` function generates an extrapolation of the model. It
-  requires a `newdata` argument, a named list with one or two elements
-  corresponding to the positions of the new observations. In the
-  two-dimension case constraints are used so that the predicted values
-  matches the fitted values for the initial observations (see Carballo,
-  Durban, and Lee 2021 to understand why this is required).
+**`portfolio_mort` (1D, 45 ages)**
 
-``` r
-WH_1d_fit |> predict(newdata = 40:99) |> plot()
-```
+|  | ressources-actuarielles code | WH 1.1.2 | WH 2.0.0 | WH 3.0.0 |
+|:---|---:|---:|---:|---:|
+| Regression, fixed smoothing parameters | 0.6 ms | 1.1 ms¹ | 0.5 ms | 0.6 ms |
+| Regression, selection of the smoothing parameters | 7.4 ms² | 3.1 ms¹ | 1.1 ms | 1.4 ms |
+| Maximum likelihood, fixed smoothing parameters | — | 1.4 ms¹ | 1.0 ms | 1.0 ms |
+| Maximum likelihood, selection of the smoothing parameters | — | 16 ms¹ | 4.6 ms | 9.3 ms |
 
-<img src="man/figures/README-predict-1.png" width="100%" style="display: block; margin: auto;" />
+**`portfolio_LTC` (2D, 30 ages x 15 durations, 450 cells)**
 
-``` r
-WH_2d_fit |> predict(newdata = list(age = 60:109, duration = 0:19)) |> plot()
-```
+|  | ressources-actuarielles code | WH 1.1.2 | WH 2.0.0 | WH 3.0.0 |
+|:---|---:|---:|---:|---:|
+| Regression, fixed smoothing parameters | 220 ms | 100 ms¹ | 8.3 ms | 5.3 ms |
+| Regression, selection of the smoothing parameters | 37.2 s² | 300 ms¹ | 34 ms | 59 ms |
+| Maximum likelihood, fixed smoothing parameters | — | 500 ms¹ | 15 ms | 11 ms |
+| Maximum likelihood, selection of the smoothing parameters | — | 1.35 s¹ | 94 ms | 120 ms |
 
-<img src="man/figures/README-predict-2.png" width="100%" style="display: block; margin: auto;" />
+**HMD France, women (2D, 100 ages x 40 years, 4,000 cells)**
 
-- The `vcov` may be used to retrieve the variance-covariance matrix of
-  the model if necessary.
+|  | ressources-actuarielles code | WH 1.1.2 | WH 2.0.0 | WH 3.0.0 |
+|:---|---:|---:|---:|---:|
+| Regression, fixed smoothing parameters | 2.9 min¹ | — | 1.79 s | 290 ms |
+| Regression, selection of the smoothing parameters | 8.1 h² | 1.9 min¹ | 3.19 s | 1.36 s |
+| Maximum likelihood, fixed smoothing parameters | — | — | 3.27 s | 550 ms |
+| Maximum likelihood, selection of the smoothing parameters | — | 5.1 min¹ | 6.54 s | 2.75 s |
 
-- Finally the `output_to_df` function converts an `"WH_1d"` or `"WH_2d"`
-  object into a `data.frame`. Information about the fit is discarded in
-  the process. This function may be useful to produce better
-  visualizations from the data, for example using the ggplot2 package.
+¹ Single round. ² Estimate: the ressources-actuarielles code does not
+select its smoothing parameter; the time shown is that of a selection by
+BIC over a grid from $10^{-4}$ to $10^{8}$ by factors of 10, that is 13
+fits in 1D and 169 in 2D, each costing the measured time of one fit. — :
+not available, as the ressources-actuarielles code has no maximum
+likelihood framework, or not measured with the reference BLAS (WH 1.1.2
+at fixed smoothing parameters on the HMD table). In 2D, the selection of
+WH 1.1.2 reduces the problem to 200 parameters by default, an
+approximation.
 
-``` r
-WH_1d_df <- WH_1d_fit |> output_to_df()
-WH_2d_df <- WH_2d_fit |> output_to_df()
-```
+On the HMD table, a fit at fixed smoothing parameters with the
+ressources-actuarielles code also takes about 1 GB of memory, against 20
+MB with WH 3.0.0.
 
-## Further WH smoothing theory
+## Reference
 
-See the upcoming paper available
-[here](https://hal.science/hal-04124043)
+<div id="refs" class="references csl-bib-body hanging-indent">
 
-## References
+<div id="ref-biessy2025revisiting" class="csl-entry">
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-entry-spacing="0">
-
-<div id="ref-bohlmann1899ausgleichungsproblem" class="csl-entry">
-
-Bohlmann, Georg. 1899. “Ein Ausgleichungsproblem.” *Nachrichten von Der
-Gesellschaft Der Wissenschaften Zu Göttingen, Mathematisch-Physikalische
-Klasse* 1899: 260–71.
-
-</div>
-
-<div id="ref-carballo2021prediction" class="csl-entry">
-
-Carballo, Alba, Maria Durban, and Dae-Jin Lee. 2021. “Out-of-Sample
-Prediction in Multidimensional p-Spline Models.” *Mathematics* 9 (15):
-1761.
-
-</div>
-
-<div id="ref-henderson1924new" class="csl-entry">
-
-Henderson, Robert. 1924. “A New Method of Graduation.” *Transactions of
-the Actuarial Society of America* 25: 29–40.
-
-</div>
-
-<div id="ref-knorr1984multidimensional" class="csl-entry">
-
-Knorr, Frank E. 1984. “Multidimensional Whittaker-Henderson Graduation.”
-*Transactions of Society of Actuaries* 36: 213–55.
-
-</div>
-
-<div id="ref-whittaker1923new" class="csl-entry">
-
-Whittaker, Edmund Taylor. 1923. “On a New Method of Graduation.”
-*Proceedings of the Edinburgh Mathematical Society* 41: 63–75.
+Biessy, Guillaume. 2025. “Whittaker-Henderson Smoothing Revisited: A
+Modern Statistical Framework for Practical Use.” *ASTIN Bulletin: The
+Journal of the IAA*. <https://arxiv.org/abs/2306.06932>.
 
 </div>
 

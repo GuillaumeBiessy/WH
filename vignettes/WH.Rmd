@@ -1,8 +1,8 @@
 ---
-title: "Revisiting Whittaker-Henderson Smoothing"
+title: "Whittaker-Henderson Smoothing Revisited"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Revisiting Whittaker-Henderson Smoothing}
+  %\VignetteIndexEntry{Whittaker-Henderson Smoothing Revisited}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: biblio.bib
@@ -12,7 +12,7 @@ bibliography: biblio.bib
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "",
-  fig.width = 10, 
+  fig.width = 10,
   fig.asp = 0.618,
   fig.align = "center",
   out.width = "100%"
@@ -21,18 +21,20 @@ knitr::opts_chunk$set(
 library(WH)
 ```
 
-## What is Whittaker-Henderson smoothing ?
-
-### Origin
+## Introduction
 
 Whittaker-Henderson (WH) smoothing is a graduation method designed to mitigate the effects of sampling fluctuations in a vector of evenly spaced discrete observations. Although this method was originally proposed by @bohlmann1899ausgleichungsproblem, it is named after @whittaker1923new, who applied it to graduate mortality tables, and @henderson1924new, who popularized it among actuaries in the United States. The method was later extended to two dimensions by @knorr1984multidimensional. WH smoothing may be used to build experience tables for a broad spectrum of life insurance risks, such as mortality, disability, long-term care, lapse, mortgage default and unemployment.
 
+This vignette summarizes the statistical framework for WH smoothing proposed by @biessy2025revisiting, as implemented in the package, then shows how to use the package. The paper covers further methods that the package does not implement, such as other algorithms for the selection of the smoothing parameters and rank reduction.
+
+## Whittaker-Henderson smoothing
+
 ### The one-dimensional case
 
-Let $\mathbf{y}$ be a vector of observations and $\mathbf{w}$ a vector of positive weights, both of size $n$. The estimator associated with Whittaker-Henderson smoothing is given by:
+Let $\mathbf{y}$ be a vector of observations and $\mathbf{w}$ a vector of non-negative weights, both of size $n$. The estimator associated with Whittaker-Henderson smoothing is given by:
 
 $$
-\hat{\mathbf{y}} = \underset{\boldsymbol{\theta}}{\text{argmin}}\{F(\mathbf{y},\mathbf{w},\boldsymbol{\theta}) + R_{\lambda,q}(\boldsymbol{\theta})\}
+\hat{\mathbf{y}} = \underset{\boldsymbol{\theta}}{\text{argmin}}\left\lbrace F(\mathbf{y},\mathbf{w},\boldsymbol{\theta}) + R_{\lambda,q}(\boldsymbol{\theta})\right\rbrace
 $$
 
 where:
@@ -62,7 +64,7 @@ D_{n,2} = \begin{bmatrix}
 0 & 1 & -2 & 1 & \ldots & 0 \\
 \vdots & \vdots & \vdots & \vdots & \ddots & \vdots \\
 0 & \ldots & 0 & 1 & -2 & 1 \\
-\end{bmatrix}.
+\end{bmatrix}
 $$
 
 while higher-order difference matrices follow the recursive formula $D_{n,q} = D_{n - 1,q - 1}D_{n,1}$. The fidelity and smoothness criteria can be rewritten with matrix notations as:
@@ -84,25 +86,29 @@ where $P_{\lambda} = \lambda D_{n,q}^TD_{n,q}$.
 In the two-dimensional case, consider a matrix $Y$ of observations and a matrix $\Omega$ of non-negative weights, both of dimensions $n_x \times n_z$. The WH smoothing estimator solves:
 
 $$
-\widehat{Y} = \underset{\Theta}{\text{argmin}}\{F(Y,\Omega, \Theta) + R_{\lambda,q}(\Theta)\}
+\widehat{Y} = \underset{\Theta}{\text{argmin}}\left\lbrace F(Y,\Omega, \Theta) + R_{\lambda,q}(\Theta)\right\rbrace
 $$
 
 where:
 
 - $F(Y,\Omega, \Theta) = \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z} \Omega_{i,j}(Y_{i,j} - \Theta_{i,j})^2$ represents a fidelity criterion with respect to the observations,
 
-- $R_{\lambda,q}(\Theta) = \lambda_x \sum_{j = 1}^{n_z}\sum_{i = 1}^{n_x - q_x} (\Delta^{q_x}\Theta_{\bullet,j})_i^2 + \lambda_z \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z - q_z} (\Delta^{q_z}\Theta_{i,\bullet})_j^2$ is a smoothness criterion with $\lambda = (\lambda_x,\lambda_z)$.
+- $R_{\lambda,q}(\Theta)$ represents a smoothness criterion, with $\lambda = (\lambda_x,\lambda_z)$:
 
-This latter criterion adds row-wise and column regularization criteria to $\Theta$, with respective orders $q_x$ and $q_z$, weighted by non-negative smoothing parameters $\lambda_x$ and $\lambda_z$. In matrix notation, let $\mathbf{y} = \textbf{vec}(Y)$, $\mathbf{w} = \textbf{vec}(\Omega)$, and $\boldsymbol{\theta} = \textbf{vec}(\Theta)$ as the vectors obtained by stacking the columns of the matrices $Y$, $\Omega$, and $\Theta$, respectively. Additionally, denote $W = \text{Diag}(\mathbf{w})$ and $n = n_x \times n_z$. The fidelity and smoothness criteria become:
+$$
+R_{\lambda,q}(\Theta) = \lambda_x \sum_{j = 1}^{n_z}\sum_{i = 1}^{n_x - q_x} (\Delta^{q_x}\Theta_{\bullet,j})_i^2 + \lambda_z \sum_{i = 1}^{n_x}\sum_{j = 1}^{n_z - q_z} (\Delta^{q_z}\Theta_{i,\bullet})_j^2.
+$$
+
+This latter criterion adds column-wise and row-wise regularization criteria to $\Theta$, with respective orders $q_x$ and $q_z$, weighted by non-negative smoothing parameters $\lambda_x$ and $\lambda_z$. In matrix notation, let $\mathbf{y} = \textbf{vec}(Y)$, $\mathbf{w} = \textbf{vec}(\Omega)$, and $\boldsymbol{\theta} = \textbf{vec}(\Theta)$ be the vectors obtained by stacking the columns of the matrices $Y$, $\Omega$, and $\Theta$, respectively. Additionally, denote $W = \text{Diag}(\mathbf{w})$ and $n = n_x \times n_z$. The fidelity and smoothness criteria become:
 
 $$
 \begin{aligned}
 F(\mathbf{y},\mathbf{w}, \boldsymbol{\theta}) &= (\mathbf{y} - \boldsymbol{\theta})^TW(\mathbf{y} - \boldsymbol{\theta}) \\
-R_{\lambda,q}(\boldsymbol{\theta}) &= \boldsymbol{\theta}^{T}(\lambda_x I_{n_z} \otimes D_{n_x,q_x}^{T}D_{n_x,q_x} + \lambda_z D_{n_z,q_z}^{T}D_{n_z,q_z} \otimes I_{n_x}) \boldsymbol{\theta}.
+R_{\lambda,q}(\boldsymbol{\theta}) &= \boldsymbol{\theta}^{T}(\lambda_x I_{n_z} \otimes D_{n_x,q_x}^{T}D_{n_x,q_x} + \lambda_z D_{n_z,q_z}^{T}D_{n_z,q_z} \otimes I_{n_x}) \boldsymbol{\theta}
 \end{aligned}
 $$
 
-and the associated estimator takes the same form as in the one-dimensional case except 
+and the associated estimator takes the same form as in the one-dimensional case except
 
 $$P_{\lambda} = \lambda_x I_{n_z} \otimes D_{n_x,q_x}^{T}D_{n_x,q_x} + \lambda_z D_{n_z,q_z}^{T}D_{n_z,q_z} \otimes I_{n_x}.$$
 
@@ -114,27 +120,112 @@ $$\hat{\mathbf{y}} = (W + P_{\lambda})^{-1}W\mathbf{y}.$$
 
 Indeed, as a minimum, $\hat{\mathbf{y}}$ satisfies:
 
-$$0 = \left.\frac{\partial}{\partial \boldsymbol{\theta}}\right|_{\hat{\mathbf{y}}}\left\lbrace(\mathbf{y} - \boldsymbol{\theta})^{T}W(\mathbf{y} - \boldsymbol{\theta}) + \boldsymbol{\theta}^{T}P_{\lambda}\boldsymbol{\theta}\right\rbrace = - 2 W(y - \hat{\mathbf{y}}) +2P_{\lambda} \hat{\mathbf{y}}.$$
+$$0 = \left.\frac{\partial}{\partial \boldsymbol{\theta}}\right|_{\hat{\mathbf{y}}}\left\lbrace(\mathbf{y} - \boldsymbol{\theta})^{T}W(\mathbf{y} - \boldsymbol{\theta}) + \boldsymbol{\theta}^{T}P_{\lambda}\boldsymbol{\theta}\right\rbrace = - 2 W(\mathbf{y} - \hat{\mathbf{y}}) +2P_{\lambda} \hat{\mathbf{y}}.$$
 
-It follows that $(W + P_{\lambda})\hat{\mathbf{y}} = W\mathbf{y}$, proving the above result. If $\lambda \neq 0$, $W + P_{\lambda}$ is invertible as long as $\mathbf{w}$ has $q$ non-zero elements in the one-dimensional case, and $\Omega$ has at least $q_x \times q_z$ non-zero elements spread across $q_x$ different rows and $q_z$ different columns in the two-dimensional case. These conditions are always met in real datasets.
+It follows that $(W + P_{\lambda})\hat{\mathbf{y}} = W\mathbf{y}$, proving the above result.
 
+When all smoothing parameters are positive, the penalty leaves unpenalized the polynomials of degree at most $q - 1$ in the one-dimensional case, and the linear combinations of the monomials $x^a z^b$, $a < q_x$, $b < q_z$, in the two-dimensional case. $W + P_{\lambda}$ is invertible as long as the positions with a positive weight determine these polynomials, which requires at least $q$ such positions in the one-dimensional case and at least $q_x \times q_z$ in the two-dimensional case. In the two-dimensional case, this count is not sufficient: for $q_x = q_z = 2$, four positive weights on the diagonal of the table leave the polynomial $x - z$ undetermined, while a $q_x \times q_z$ block of positive weights is enough. Real datasets meet these conditions; the package nonetheless refuses, with an explicit error, positions of positive weight too few to determine these polynomials, and any system too close to singularity for its solution to be accurate.
+
+## How to measure uncertainty in smoothing results?
+
+The explicit solution shows that $\mathbb{E}(\hat{\mathbf{y}}) = (W + P_{\lambda})^{-1}W\mathbb{E}(\mathbf{y}) \ne \mathbb{E}(\mathbf{y})$ when $\lambda \ne 0$: the penalty introduces a smoothing bias, which prevents the construction of confidence intervals centered on $\mathbb{E}(\mathbf{y})$ for finite samples. WH smoothing is more naturally interpreted in a Bayesian framework. Suppose that $\mathbf{y} \mid \boldsymbol{\theta} \sim \mathcal{N}(\boldsymbol{\theta}, \sigma^2W^{-})$ and $\boldsymbol{\theta} \sim \mathcal{N}(0, \sigma^2P_{\lambda}^{-})$ for some $\sigma > 0$, where $^{-}$ denotes a generalized inverse. The (improper) prior expresses a belief about the smoothness of $\boldsymbol{\theta}$, and the posterior density is:
+
+$$f(\boldsymbol{\theta} \mid \mathbf{y}) \propto \exp\left(- \frac{1}{2\sigma^2}\left[(\mathbf{y} - \boldsymbol{\theta})^{T}W(\mathbf{y} - \boldsymbol{\theta}) + \boldsymbol{\theta}^TP_{\lambda}\boldsymbol{\theta}\right]\right).$$
+
+Its mode, the maximum a posteriori estimate, is the WH smoothing estimator $\hat{\mathbf{y}}$, and the posterior distribution is exactly $\mathcal{N}(\hat{\mathbf{y}}, \sigma^2(W + P_{\lambda})^{-1})$. If the weights are the inverses of the variances of the observations, $\sigma^2 = 1$ and credible intervals at level $1 - \alpha$ take the form:
+
+$$\mathbb{E}(\mathbf{y}) \mid \mathbf{y} \in \left[\hat{\mathbf{y}} \pm \Phi^{-1}(1 - \alpha / 2)\sqrt{\textbf{diag}\left\lbrace(W + P_{\lambda})^{-1}\right\rbrace}\right]$$
+
+where $\Phi$ is the cumulative distribution function of the standard normal distribution. Such intervals have good frequentist coverage [@marra2012coverage]. The weights must therefore be proportional to the inverse variances of the observations, not chosen empirically. The trace of the hat matrix $H = (W + P_{\lambda})^{-1}W$ gives the effective degrees of freedom of the model, the non-parametric analog of a number of parameters, and its diagonal the share of each observation in its own fitted value.
+
+## Which observation and weight vectors to use?
+
+Experience tables are estimated from a longitudinal follow-up of individuals, subject to left truncation and right censoring. Assuming that the hazard rate $\mu$ is constant over each year of age (or each cell of the table in the two-dimensional case), the log-likelihood of the model with one parameter $\boldsymbol{\theta} = \ln\boldsymbol{\mu}$ per position takes the form:
+
+$$\ell(\boldsymbol{\theta}) = \boldsymbol{\theta}^{T}\mathbf{d} - \exp(\boldsymbol{\theta})^{T}\mathbf{e}_c$$
+
+where $\mathbf{d}$ is the vector of observed events and $\mathbf{e}_c$ the vector of central exposures, the total time individuals were observed at each position. These are the likelihood equations of a Poisson generalized linear model, although derived under different assumptions. The maximum likelihood estimator is the log crude rate $\ln(\mathbf{d} / \mathbf{e}_c)$, asymptotically normal as the number of individuals grows:
+
+$$\ln(\mathbf{d} / \mathbf{e}_c) \sim \mathcal{N}(\ln\boldsymbol{\mu}, W^{-1}) \quad \text{with} \quad W = \text{Diag}(\mathbf{d}).$$
+
+This justifies applying WH smoothing to the observations $\mathbf{y} = \ln(\mathbf{d} / \mathbf{e}_c)$ with weights $\mathbf{w} = \mathbf{d}$ and $\sigma^2 = 1$, which gives credible intervals for $\ln\boldsymbol{\mu}$; credible intervals for $\boldsymbol{\mu}$ follow by exponentiating their bounds. This is the regression framework of the package (`reg = TRUE`).
+
+## How to improve the accuracy of smoothing with limited data?
+
+With limited data, the normal approximation above introduces a bias. Generalized WH smoothing works with the exact likelihood instead, and maximizes the penalized log-likelihood:
+
+$$\ell_P(\boldsymbol{\theta}) = \ell(\boldsymbol{\theta}) - \frac{1}{2}\boldsymbol{\theta}^{T}P_{\lambda}\boldsymbol{\theta}.$$
+
+No closed-form solution exists. Newton's algorithm iterates:
+
+$$\boldsymbol{\theta}_{k + 1} = \boldsymbol{\theta}_k + (W_k + P_{\lambda})^{-1}\left[\mathbf{d} - \exp(\boldsymbol{\theta}_k) \odot \mathbf{e}_c - P_{\lambda}\boldsymbol{\theta}_k\right] \quad \text{with} \quad W_k = \text{Diag}(\exp(\boldsymbol{\theta}_k) \odot \mathbf{e}_c),$$
+
+which can be rewritten as a WH smoothing:
+
+$$\boldsymbol{\theta}_{k + 1} = (W_k + P_{\lambda})^{-1}W_k\mathbf{z}_k \quad \text{where} \quad \mathbf{z}_k = \boldsymbol{\theta}_k + W_k^{-1}\left[\mathbf{d} - \exp(\boldsymbol{\theta}_k) \odot \mathbf{e}_c\right].$$
+
+Started from the log crude rates $\boldsymbol{\theta}_0 = \ln(\mathbf{d} / \mathbf{e}_c)$, so that $W_0 = \text{Diag}(\mathbf{d})$ and $\mathbf{z}_0 = \ln(\mathbf{d} / \mathbf{e}_c)$, the first iteration is exactly the regression framework, and the following ones refine the observations and weights. This algorithm is known as Penalized Iteratively Reweighted Least Squares (PIRLS). The posterior distribution of $\boldsymbol{\theta}$ is approximately $\mathcal{N}(\hat{\boldsymbol{\theta}}, (W_{\hat{\boldsymbol{\theta}}} + P_{\lambda})^{-1})$, which gives asymptotic credible intervals of the same form as above.
+
+On simulated portfolios, the gap between the two frameworks shrinks as the portfolio grows. It is small for annuity portfolios even of 20,000 lives, but large for long-term care portfolios, which have fewer events per data point: with 20,000 lives, the fit of the regression framework is almost as far from the maximum likelihood fit as an unpenalized polynomial is, and it overestimates mortality (observed deaths are 86.9 % of the expected ones). Weighting by the observed events overweights high crude rates; generalized WH smoothing preserves total event counts by construction. It is therefore the default framework of the package.
+
+## How to select the smoothing parameters?
+
+The smoothing parameters drive the result: too small, the fit follows the sampling fluctuations; too large, it degenerates into a polynomial. Choosing them by eye is unreliable, especially in two dimensions. Two classes of statistical criteria are available:
+
+* prediction-based criteria, which aim at minimizing the prediction error, such as the Akaike Information Criterion (AIC) and Generalized Cross-Validation (GCV);
+* likelihood-based criteria, which maximize the marginal likelihood of the data, known as REML in the normal case.
+
+Prediction-based criteria converge slowly towards the optimal smoothing parameters. On 100 simulated replicates of an annuity portfolio, the marginal likelihood selects stable and plausible effective degrees of freedom, whereas AIC and especially GCV often select overly complex models; the GCV profile may even show two local minima, the global one at about 35 degrees of freedom, an implausibly complex mortality curve. The package therefore selects the smoothing parameters by marginal likelihood by default; AIC, GCV and also BIC remain available.
+
+In the regression framework, the marginal likelihood is the likelihood of the data for the smoothing parameters, the coefficients being integrated out:
+
+$$\mathcal{L}^m(\lambda) = f(\mathbf{y} \mid \lambda) = \int f(\mathbf{y} \mid \boldsymbol{\theta}) f(\boldsymbol{\theta} \mid \lambda)\text{d}\boldsymbol{\theta}.$$
+
+With $\sigma^2 = 1$, its logarithm has the closed form:
+
+$$\ell^m(\lambda) = - \frac{1}{2}\left[(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda})^{T}W(\mathbf{y} - \hat{\boldsymbol{\theta}}_{\lambda}) + \hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W + P_{\lambda}| - \ln|P_{\lambda}|_{+} + C\right]$$
+
+where $\hat{\boldsymbol{\theta}}_{\lambda} = (W + P_{\lambda})^{-1}W\mathbf{y}$, $|P_{\lambda}|_{+}$ is the product of the non-zero eigenvalues of $P_{\lambda}$, and $C$ is a constant independent of $\lambda$. In the maximum likelihood framework, the marginal likelihood has no closed form, and is replaced by its Laplace approximation (LAML):
+
+$$\ell^m_{\text{LAML}}(\lambda) = \ell(\hat{\boldsymbol{\theta}}_{\lambda}) - \frac{1}{2}\left[\hat{\boldsymbol{\theta}}_{\lambda}^{T}P_{\lambda}\hat{\boldsymbol{\theta}}_{\lambda} + \ln|W_{\lambda} + P_{\lambda}| - \ln|P_{\lambda}|_{+} - q\ln(2\pi)\right]$$
+
+where $\hat{\boldsymbol{\theta}}_{\lambda}$ now maximizes the penalized log-likelihood, $W_{\lambda} = \text{Diag}(\exp(\hat{\boldsymbol{\theta}}_{\lambda}) \odot \mathbf{e}_c)$, and $q$ is replaced by $q_x q_z$ in the two-dimensional case. The package maximizes this criterion by outer iteration, the most principled strategy: for each value of the smoothing parameters, a full PIRLS fit gives $\hat{\boldsymbol{\theta}}_{\lambda}$ (inner loop), while a derivative-free optimizer searches the logarithm of the smoothing parameters (outer loop): Brent's method over $[10^{-6}, 10^{12}]$ in the one-dimensional case, the Nelder-Mead algorithm in the two-dimensional case.
+
+## How to extrapolate the smoothing?
+
+Extrapolation extends the smoothing to new positions, say $n_+$ positions including the $n$ observed ones. It is defined as the WH smoothing of the extended problem in which the new positions get a zero weight:
+
+$$\hat{\mathbf{y}}_+ = \underset{\boldsymbol{\theta}_+}{\text{argmin}}\left\lbrace(\mathbf{y}_+ - \boldsymbol{\theta}_+)^TW_+(\mathbf{y}_+ - \boldsymbol{\theta}_+) + \boldsymbol{\theta}_+^TP_+\boldsymbol{\theta}_+\right\rbrace$$
+
+where $\mathbf{y}_+$ and $W_+$ extend $\mathbf{y}$ and $W$ with zeros, $P_+$ is the penalty matrix of the extended grid, and the smoothing parameters are those of the fit. In the maximum likelihood framework, $\mathbf{y}$ and $W$ are replaced by $\mathbf{z}_k$ and $W_k$ at convergence of the PIRLS algorithm. The variance of the extrapolated values adds two terms: a propagation term, the uncertainty of the fit transferred to the new positions, and an innovation term, $(P_+^{22})^{-1}$, the uncertainty of the prior on the new positions, where $P_+^{22}$ is the block of $P_+$ for the new positions. The innovation term is substantial and should not be neglected.
+
+* In the one-dimensional case, the extension leaves the fitted values and their variance unchanged on the observed positions. Beyond them, the fitted values are continued by a polynomial of degree $q - 1$, and the innovation term grows with the distance to the observations, as the variance of a random walk of order $q$ started at the nearest boundary.
+
+* In the two-dimensional case, the same extension would modify the fitted values on the observed positions and underestimate their uncertainty. The package therefore constrains the extrapolation to keep the fitted values unchanged on the observed positions [see @carballo2021prediction]: the extrapolated values are $-(P_+^{22})^{-1}P_+^{21}\hat{\mathbf{y}}$, where $P_+^{21}$ is the block of $P_+$ linking the new positions to the observed ones.
+
+## How to choose the order of the penalization?
+
+The order $q$ of the differences shapes both the smoothed trend and its extrapolation. With $q = 2$, the default, the prior states that the log-hazard rate evolves linearly, hence exponentially on the original scale, as in the Gompertz model. Higher orders allow more flexibility and may slightly improve information criteria such as AIC, but may induce erratic behavior outside the data range; second-order differences are a robust compromise between smoothness, interpretability and extrapolation stability.
+
+## How is the computation made efficient?
+
+The matrix $W + P_{\lambda}$ is banded: in the one-dimensional case, its half-bandwidth is $q$, and in the two-dimensional case $q_z n_x$ (during the selection of the smoothing parameters, the package orders the two dimensions to make it smaller). Stored in banded form, with $(b + 1) \times n$ coefficients for a half-bandwidth $b$ instead of $n^2$, it is factorized by a banded Cholesky decomposition in $O(b^2 n)$ operations instead of $O(n^3)$, which makes the selection of the smoothing parameters fast and light in memory even on tables of several thousand cells.
 
 ## How to use the package?
 
-
 The `WH` package features a unique main function `WH`. Two arguments are mandatory for this function:
 
-* The vector (or matrix in the two-dimension case) `d` corresponding to the number of observed events of interest by age (or by age and duration in the two-dimension case). `d` should have named elements (or rows and columns) for the model results to be extrapolated.
+* The vector (or matrix in the two-dimensional case) `d` corresponding to the number of observed events of interest by age (or by age and duration in the two-dimensional case). Its names (or row and column names) give the positions of the observations, which are used for extrapolation and in the outputs. Data without names get default positions $1, 2, \dots$, with a warning.
 
-* The vector (or matrix in the two-dimension case) `ec` corresponding to the portfolio central exposure by age (or by age and duration in the two-dimension case) whose dimensions should match those of `d`. The contribution of each individual to the portfolio central exposure corresponds to the time the individual was actually observed with corresponding age (and duration in the two-dimension case). It always ranges from 0 to 1 and is affected by individuals leaving the portfolio, no matter the cause, as well as censoring and truncating phenomena.
+* The vector (or matrix in the two-dimensional case) `ec` corresponding to the portfolio central exposure by age (or by age and duration in the two-dimensional case) whose dimensions should match those of `d`. The contribution of each individual to the portfolio central exposure corresponds to the time the individual was actually observed with corresponding age (and duration in the two-dimensional case). It always ranges from 0 to 1 and is affected by individuals leaving the portfolio, no matter the cause, as well as censoring and truncating phenomena.
 
-Additional arguments may be supplied, whose description is given in the documentation of the functions.
+Additional arguments may be supplied, whose description is given in the documentation of the functions: `lambda` to fix the smoothing parameters instead of selecting them, `criterion` to choose the selection criterion among `"REML"` (default), `"AIC"`, `"BIC"` and `"GCV"`, `q` for the order of the penalization (default `2`), and `reg = TRUE` to use the regression framework instead of the maximum likelihood one. Observations `y` and weights `wt` may also be supplied directly instead of `d` and `ec`, to apply WH smoothing outside of the survival analysis framework.
 
-The package also embed two fictive agregated datasets to illustrate how to use it:
+The package also embeds two fictive aggregated datasets to illustrate how to use it:
 
-* `portfolio_mortality` contains the agregated number of deaths and associated central exposure by age for an annuity portfolio.
+* `portfolio_mort` contains the aggregated number of deaths and associated central exposure by age for an annuity portfolio.
 
-* `portfolio_LTC` contains the agregated number of deaths and associated central exposure by age and duration (in years) since the onset of LTC for the annuitant database of a long-term care portfolio.
+* `portfolio_LTC` contains the aggregated number of deaths and associated central exposure by age and duration (in years) since the onset of LTC for the annuitant database of a long-term care portfolio.
 
 ```{r fit-1d}
 # One-dimensional case
@@ -166,14 +257,14 @@ plot(WH_2d_fit)
 plot(WH_2d_fit, "std_y_hat")
 ```
 
-* The `predict` function generates an extrapolation of the model. It requires a `newdata` argument, a named list with one or two elements corresponding to the positions of the new observations. In the two-dimension case constraints are used so that the predicted values matches the fitted values for the initial observations [see @carballo2021prediction to understand why this is required].
+* The `predict` function generates an extrapolation of the model. It requires a `newdata` argument giving the positions of the new observations: a vector in the one-dimensional case, a named list of two vectors in the two-dimensional case. The positions should lie on the regular grid of the observations, but need not be contiguous, and the observed positions are added to them automatically.
 
 ```{r predict}
 WH_1d_fit |> predict(newdata = 40:99) |> plot()
 WH_2d_fit |> predict(newdata = list(age = 60:109, duration = 0:19)) |> plot()
 ```
 
-* The `vcov` may be used to retrieve the variance-covariance matrix of the model if necessary.
+* The `vcov` function may be used to retrieve the variance-covariance matrix of the fitted values, and of the extrapolated values as well, if necessary.
 
 * Finally the `output_to_df` function converts an `"WH_1d"` or `"WH_2d"` object into a `data.frame`. Information about the fit is discarded in the process. This function may be useful to produce better visualizations from the data, for example using the ggplot2 package.
 
@@ -182,8 +273,6 @@ WH_1d_df <- WH_1d_fit |> output_to_df()
 WH_2d_df <- WH_2d_fit |> output_to_df()
 ```
 
-## Further WH smoothing theory
-
-See the upcoming paper available [here](https://hal.science/hal-04124043)
+Every fit carries a `convergence` component, which describes the iterations of the fit and of the selection of the smoothing parameters. A warning is emitted when the selection or the fit did not converge, or when a selected smoothing parameter lies within a factor 10 of $10^{-6}$ or $10^{12}$.
 
 ## References {-}

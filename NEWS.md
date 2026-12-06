@@ -52,6 +52,8 @@ This version fixes the defects found in 2.0.0, makes extrapolation accurate howe
 
 * The `lambda_start_ratio` argument, which sets the starting values of a 2D selection, is documented in `WH()`.
 
+* The vignette follows the published paper, Biessy (2025, ASTIN Bulletin): credible intervals, observation and weight vectors, generalized (maximum likelihood) WH smoothing, selection of the smoothing parameters by marginal likelihood, extrapolation, choice of the penalty order and banded computation, then the use of the package as of 3.0.0. The README is rewritten as a short introduction with a performance comparison.
+
 # WH 2.0.0
 
 This version introduces a complete overhaul of the package, with substantial improvements to both the core computational engine and the user-facing interface.
