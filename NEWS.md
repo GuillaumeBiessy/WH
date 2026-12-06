@@ -44,7 +44,7 @@ This version fixes the defects found in 2.0.0, makes extrapolation accurate howe
 
 ## Computational changes
 
-* The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables: on the Human Mortality Database table of French women, 100 ages x 40 years, a fit at fixed smoothing parameters is about 6 times faster than in 2.0.0, and an AIC, BIC or GCV selection 8 to 9 times faster.
+* The diagonal of the variance-covariance matrix is computed by the selected inverse of Takahashi et al. (1973), in O(p q²) instead of O(p² q) operations, with the same banded storage. Final fits and AIC, BIC or GCV selections are several times faster on large 2D tables: on the Human Mortality Database table of French women, 100 ages x 40 years, a fit at fixed smoothing parameters is about 8 times faster than in 2.0.0, and an AIC, BIC or GCV selection 8 to 9 times faster.
 
 * The variance of 2D extrapolated values is computed in C++ by a loop over the new cells or over the observed ones, whichever are fewer, with banded solves and vectors of the size of the grid only: `predict()` on the Human Mortality Database table of French women, 100 ages x 40 years extended to 110 x 60, is about 2.7 times faster than in 2.0.0.
 
