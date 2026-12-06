@@ -10,7 +10,8 @@ comes from the multithreaded OpenBLAS of that container.
 * Local Windows 11: R 4.6.1 and R 4.6.2 with the reference BLAS and LAPACK; R-devel (r90926) with the reference
   BLAS and LAPACK, without suggested packages, with OpenBLAS 0.3.29, and with Intel oneMKL 2023.2 and 2026.2
   (sequential, AVX, AVX2 and AVX-512 code paths).
-* R-hub: gcc-asan, clang-asan, clang-ubsan (no sanitizer report), macos-arm64, clang23, gcc16, lto.
+* R-hub: gcc-asan, clang-asan, clang-ubsan (no sanitizer report), nold, macos-arm64, clang23, gcc16, lto. The
+  valgrind run was still in progress at submission time.
 
 ## Reverse dependencies
 
